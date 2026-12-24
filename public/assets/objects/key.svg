@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 43 45">
+  <!-- key.png redrawn (43 x 45 px at 100 px/unit). Drawn white with soft shading and coloured in
+       code: near-black for a key, red for the wrong one (key-red.png). The key is laid out
+       pointing right from its ring, then turned to point down-left. -->
+  <defs>
+    <linearGradient id="shade" gradientUnits="userSpaceOnUse" x1="8" y1="6" x2="34" y2="40">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset="1" stop-color="#bdbdbd"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(29.6 13.4) rotate(135)" fill="url(#shade)">
+    <!-- Ring with its hole -->
+    <path fill-rule="evenodd" d="M-11 0 A11 11 0 1 0 11 0 A11 11 0 1 0 -11 0 Z M-4.6 0 A4.6 4.6 0 1 1 4.6 0 A4.6 4.6 0 1 1 -4.6 0 Z"/>
+    <!-- Shaft, rounded at the tip, growing out of the ring -->
+    <path d="M9 -3.3 H31.2 A3.3 3.3 0 0 1 31.2 3.3 H9 Q10.4 0 9 -3.3 Z"/>
+    <!-- Bit: two teeth below the shaft near the tip -->
+    <path d="M20.5 -3 V-9.2 Q20.5 -10.2 21.5 -10.2 H23.6 Q24.6 -10.2 24.6 -9.2 V-6.6 H26.2 V-9.2 Q26.2 -10.2 27.2 -10.2 H29.3 Q30.3 -10.2 30.3 -9.2 V-3 Z"/>
+  </g>
+</svg>

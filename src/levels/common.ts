@@ -1,0 +1,94 @@
+import type { WoodName, WoodPlacement } from '../objects/wood';
+
+type Wood = [WoodName, WoodPlacement];
+
+/**
+ * The room most levels share (Level*.unity > Sticks and Grass): cracks on the ceiling and
+ * walls, tufts of grass on the floor. Grass positions are world (the Grass group sits at
+ * y 0.76).
+ */
+export const ROOM_DECOR: Wood[] = [
+  ['wood_15', { x: 2.25, y: 3.3, scale: [2, 2] }],
+  ['wood_15', { x: 7.2, y: -0.4, scale: [2, 2], angle: 101.8 }],
+  ['wood_16', { x: -3.55, y: 2.94, scale: [2, 2], angle: -35 }],
+  ['wood_43', { x: 5.51, y: 3.36 }],
+  ['wood_26', { x: -0.32, y: 3.58, angle: -31.7 }],
+  ['wood_26', { x: -6.22, y: 3.12, scale: [1.33, 1.33], angle: 39.2 }],
+  ['wood_35', { x: 6.62, y: 0.79, angle: -72.3, flipX: true, flipY: true }],
+  ['wood_14', { x: -6.48, y: 1.51, angle: -17.7 }],
+
+  ['wood_1', { x: 4.25, y: -2.2 }],
+  ['wood_2', { x: -2.45, y: -2.27 }],
+  ['wood_3', { x: -4.75, y: -2.24 }],
+  ['wood_6', { x: 4.7, y: -2.37, scale: [1.3, 1.3] }],
+  ['wood_7', { x: -1.98, y: -2.36, scale: [1.3, 1.3] }],
+  ['wood_8', { x: 1.67, y: -2.32, scale: [1.3, 1.3] }],
+  ['wood_6', { x: 6.95, y: -2.32, scale: [2, 2] }],
+];
+
+/** Room decor with some pieces moved (pieces whose name appears only once in it). */
+export function decorWith(changes: [WoodName, Partial<WoodPlacement>][]): Wood[] {
+  return ROOM_DECOR.map(([name, p]) => {
+    const c = changes.find(([n]) => n === name);
+    return [name, c ? { ...p, ...c[1] } : p];
+  });
+}
+
+/**
+ * Solid wooden pieces (woods/*.prefab): their default scale and BoxCollider2D
+ * [width, height, offsetX, offsetY] in the piece's own units.
+ */
+const PREFABS: Partial<Record<WoodName, { scale: [number, number]; body: [number, number, number, number]; circle?: number }>> = {
+  wood_4: { scale: [1.5, 1.5], body: [2.0329, 0.1969, -0.0007, 0.0019] },
+  wood_5: { scale: [1.5, 1.5], body: [2.07, 0.21, 0, 0] },
+  wood_13: { scale: [1.26, 2.2], body: [1.678, 0.2046, -0.011, -0.0077] },
+  wood_18: { scale: [1.5, 1.5], body: [1.6686, 0.191, -0.0037, -0.0024] },
+  wood_19: { scale: [1.5, 1.5], body: [1.6419, 0.1926, -0.0039, 0.0271] },
+  wood_21: { scale: [1.5, 1.5], body: [2.0533, 0.1867, -0.0083, 0.005] },
+  wood_22: { scale: [1.53, 2.23], body: [1.6772, 0.203, -0.0164, -0.0135] },
+  wood_25: { scale: [1.5, 1.5], body: [2.0402, 0.1948, 0.0099, 0.0028] },
+  wood_27: { scale: [1.5, 1.5], body: [0.8113, 0.1969, -0.0056, 0.0009] },
+  wood_30: { scale: [1.5, 1.5], body: [0.8193, 0.1937, -0.0014, 0.0042] },
+  wood_32: { scale: [1.5, 1.5], body: [0.8189, 0.1877, 0.0044, 0.0078] },
+  wood_36: { scale: [1.88, 1.88], body: [0.8241, 0.418, 0.001, -0.006] },
+  wood_40: { scale: [1.5, 1.5], body: [0.408, 0.1969, 0.011, -0.0011] },
+  wood_42: { scale: [1.5, 1.5], body: [0.3902, 0.2049, -0.001, -0.0021] },
+  // A round block (CircleCollider2D radius 0.19); body is only its bounding box.
+  wood_47: { scale: [1.7, 1.7], body: [0.38, 0.38, 0, 0], circle: 0.19 },
+};
+
+/**
+ * A solid piece placed like the prefab instance in a scene: scale only when overridden; angle in
+ * degrees, counter-clockwise like Unity; flipX
+ * and flipY mirror the picture (SpriteRenderer.m_FlipX / m_FlipY), not the collider.
+ */
+export function prefab(
+  name: WoodName,
+  x: number,
+  y: number,
+  opts: { scale?: [number, number]; angle?: number; flipX?: boolean; flipY?: boolean } = {},
+): Wood {
+  const p = PREFABS[name];
+  if (!p) throw new Error(`no prefab data for ${name}`);
+  return [name, { x, y, scale: opts.scale ?? p.scale, angle: opts.angle, flipX: opts.flipX, flipY: opts.flipY, body: p.body, circle: p.circle }];
+}
+
+/** Prefab collider data, for pieces placed outside the woods list (the floating deck). */
+export function prefabData(name: WoodName) {
+  const p = PREFABS[name];
+  if (!p) throw new Error(`no prefab data for ${name}`);
+  return p;
+}
+
+/** The platforms of the start and exit (Woods in most levels). */
+export const START_AND_EXIT: Wood[] = [
+  prefab('wood_13', -7.66, -1.87),
+  prefab('wood_21', -7.5, 0.12),
+  prefab('wood_22', -7.25, -2.28),
+  prefab('wood_25', 6.89, -0.37),
+];
+
+/** Door.prefab where most levels have it. */
+export const DOOR = { x: 6.133, y: -1.462 };
+/** BoyStartPosition: behind the left black edge; he walks in 1 unit onto the upper step. */
+export const BOY_START = { x: -8.28, y: -1.24 };

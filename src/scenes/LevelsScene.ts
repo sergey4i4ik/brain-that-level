@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { layoutFor } from '../levels';
 import { prefs, TOTAL_LEVELS } from '../storage';
 import { button, frameBox, label, linearAlpha, screenFrame, UIScene } from '../ui';
 
@@ -37,7 +38,9 @@ export class LevelsScene extends UIScene {
     // The grid lives in its own world area (far right) and is shown through a
     // second camera whose viewport is the scroll view: that clips it and lets us scroll.
     const ox = 100000;
-    const reached = prefs.reachedLevel;
+    const PORTED_TINT = 0x5fd35f;
+    // TEMP: every level open while porting. Back to prefs.reachedLevel later.
+    const reached = TOTAL_LEVELS || prefs.reachedLevel;
     const gridW = COLS * CELL + (COLS - 1) * GAP_X;
     const rows = Math.ceil(TOTAL_LEVELS / COLS);
     const contentH = PAD_TOP + rows * CELL + (rows - 1) * GAP_Y;
@@ -52,9 +55,11 @@ export class LevelsScene extends UIScene {
       const y = PAD_TOP + CELL / 2 + row * (CELL + GAP_Y);
 
       // frame_small.png: 5px border on 70px -> ~8.6 on 120.
-      const frame = frameBox(this, x, y, CELL, CELL, (CELL * 5) / 70, i === reached ? REACHED_TINT : 0xffffff);
+      const frame = frameBox(this, x, y, CELL, CELL, (CELL * 5) / 70, i === reached ? REACHED_TINT : layoutFor(i) ? PORTED_TINT : 0xffffff);
       const num = label(this, x, y, String(i), 65, { bold: false });
       gridObjects.push(frame, num);
+      // TEMP: ported levels in green while porting.
+      if (layoutFor(i)) num.setTint(PORTED_TINT);
 
       if (i > reached) {
         // Locked: frame dimmed, Button disabled (Unity default disabled tint on the text).

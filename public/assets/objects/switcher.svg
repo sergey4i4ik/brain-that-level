@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 99 123">
+  <!-- switcher.png#switcher_0 redrawn (the 93 x 117 px slice at 100 px/unit, 3 px around for the
+       soft shadow): a lever on a wall plate. The plate's flat left side sits against the wall and
+       carries a glowing red strip; a half ring sticks out of it and the lever arm with its red
+       knob points up-right. Turned on, it is mirrored top to bottom in code. -->
+  <defs>
+    <!-- Runs on past the left edge, into the wall -->
+    <path id="plate" d="M-3 0 H10 A9.5 9.5 0 0 1 19.5 9.5 V107.5 A9.5 9.5 0 0 1 10 117 H-3 Z"/>
+    <path id="ring" d="M19.5 25.5 A33 33 0 0 1 19.5 91.5 V74 A15.5 15.5 0 0 0 19.5 43 Z"/>
+    <clipPath id="plateIn"><use href="#plate"/></clipPath>
+    <clipPath id="ringIn"><use href="#ring"/></clipPath>
+    <!-- Steel bevel, lit from the upper left like the spikes -->
+    <linearGradient id="bevel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9a9a9a"/>
+      <stop offset="0.5" stop-color="#5e5e5e"/>
+      <stop offset="1" stop-color="#2e2e2e"/>
+    </linearGradient>
+    <linearGradient id="strip" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a0300"/>
+      <stop offset="0.5" stop-color="#ff2a12"/>
+      <stop offset="1" stop-color="#3a0300"/>
+    </linearGradient>
+    <radialGradient id="knob" cx="0.38" cy="0.32" r="0.75">
+      <stop offset="0" stop-color="#ff9a80"/>
+      <stop offset="0.35" stop-color="#e8200c"/>
+      <stop offset="1" stop-color="#4a0300"/>
+    </radialGradient>
+    <filter id="glow" x="-80%" y="-10%" width="260%" height="120%">
+      <feGaussianBlur stdDeviation="1.6"/>
+    </filter>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1.4"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.6"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g filter="url(#shadow)">
+    <!-- Lever arm, from inside the ring up to the knob -->
+    <path d="M44 43 L79 13" stroke="#050505" stroke-width="6.5" stroke-linecap="round"/>
+    <path d="M46.5 39.6 L76 14.4" stroke="#8a8a8a" stroke-width="0.9" stroke-linecap="round" opacity="0.6"/>
+
+    <!-- Half ring -->
+    <use href="#ring" fill="#050505"/>
+    <use href="#ring" fill="none" stroke="url(#bevel)" stroke-width="2.6" stroke-linejoin="round" clip-path="url(#ringIn)"/>
+    <path d="M21.5 28 A30.5 30.5 0 0 1 47 41.5" fill="none" stroke="#e6e6e6" stroke-width="0.8" stroke-linecap="round" opacity="0.45"/>
+
+    <!-- Wall plate with its glowing strip -->
+    <use href="#plate" fill="#050505"/>
+    <use href="#plate" fill="none" stroke="url(#bevel)" stroke-width="2.6" clip-path="url(#plateIn)"/>
+    <rect x="5" y="15" width="8" height="88" rx="4" fill="#ff2a12" opacity="0.55" filter="url(#glow)"/>
+    <rect x="5" y="15" width="8" height="88" rx="4" fill="url(#strip)"/>
+    <path d="M7.4 30 V88" stroke="#ffb3a0" stroke-width="0.9" stroke-linecap="round" opacity="0.45"/>
+
+    <!-- Knob -->
+    <circle cx="80" cy="12" r="11.5" fill="url(#knob)"/>
+    <ellipse cx="76" cy="7.4" rx="3.1" ry="2" fill="#fff" opacity="0.75" transform="rotate(-30 76 7.4)"/>
+  </g>
+</svg>

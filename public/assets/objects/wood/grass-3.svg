@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 56">
+  <!-- wood_3 (wood.png 52x56): blades drawn as tapered curves on a small mound, flat at the bottom -->
+  <path d="M11.38 56 C12.38 48.16 41.63 48.16 42.63 56 Z"/>
+  <path d="M12.38 56 Q10.87 28.96 2 4 Q14.86 28.96 19.63 56 Z"/>
+  <path d="M17.1 56 Q15.38 38.77 12 22 Q18.57 38.77 22.9 56 Z"/>
+  <path d="M20.38 56 Q21.01 28.5 24 1 Q24.99 28.5 27.63 56 Z"/>
+  <path d="M26.38 56 Q29.63 33.03 41 12 Q33.61 33.03 33.63 56 Z"/>
+  <path d="M31.1 56 Q32.9 41.96 33 28 Q36.09 41.96 36.9 56 Z"/>
+  <path d="M34.38 56 Q38.77 37.57 51 22 Q42.76 37.57 41.63 56 Z"/>
+</svg>

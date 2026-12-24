@@ -51,11 +51,32 @@ export function frameBox(scene: Phaser.Scene, x: number, y: number, w: number, h
   return g;
 }
 
-/** Framed icon (border + SVG glyph) of the given size; the border is 8/150 of the size like the PNGs. */
-export function iconBox(scene: Phaser.Scene, x: number, y: number, size: number, key: string) {
-  const glyph = scene.add.image(0, 0, key).setDisplaySize(size, size);
+/** Simple icon glyphs drawn in code, in a 150x150 box like the original PNGs. */
+export type DrawnGlyph = 'menu' | 'pause' | 'play';
+
+export function glyph(scene: Phaser.Scene, name: DrawnGlyph, size: number, color = 0xffffff) {
+  const k = size / 150;
+  const g = scene.add.graphics().fillStyle(color, 1);
+  const o = -size / 2; // centre the 150-unit box on (0, 0)
+  if (name === 'menu') {
+    for (const y of [31, 67, 103]) g.fillRoundedRect(o + 22 * k, o + y * k, 106 * k, 16 * k, 8 * k);
+  } else if (name === 'pause') {
+    g.fillRect(o + 39 * k, o + 36 * k, 22 * k, 78 * k).fillRect(o + 89 * k, o + 36 * k, 22 * k, 78 * k);
+  } else {
+    g.fillTriangle(o + 52 * k, o + 35 * k, o + 52 * k, o + 115 * k, o + 108 * k, o + 75 * k);
+  }
+  return g;
+}
+
+/**
+ * Framed icon of the given size: border (8/150 of the size, like the PNGs) plus either a
+ * glyph drawn in code or an SVG texture key.
+ */
+export function iconBox(scene: Phaser.Scene, x: number, y: number, size: number, icon: DrawnGlyph | string) {
+  const drawn = icon === 'menu' || icon === 'pause' || icon === 'play';
+  const inner = drawn ? glyph(scene, icon, size) : scene.add.image(0, 0, icon).setDisplaySize(size, size);
   const border = frameBox(scene, 0, 0, size, size, (size * 8) / 150);
-  return scene.add.container(x, y, [border, glyph]);
+  return scene.add.container(x, y, [border, inner]);
 }
 
 type Visual = Phaser.GameObjects.Components.AlphaSingle & Phaser.GameObjects.GameObject;

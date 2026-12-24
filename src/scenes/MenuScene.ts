@@ -1,6 +1,5 @@
 import { startMusic } from '../audio';
 import { t } from '../i18n';
-import { prefs } from '../storage';
 import { LINE_H, LINE_W } from '../textures';
 import { button, label, UIScene } from '../ui';
 
@@ -48,7 +47,10 @@ export class MenuScene extends UIScene {
   private onAction(action: Action) {
     switch (action) {
       case 'continuePlay':
-        this.scene.start('Level', { level: prefs.reachedLevel });
+        // Unity continues from prefs.reachedLevel. There is no real progress yet (levels cannot be
+        // completed), so Play always starts level 1 for now.
+        // TODO: switch back to prefs.reachedLevel once levels can be finished.
+        this.scene.start('Level', { level: 1 });
         break;
       case 'levels':
         this.scene.start('Levels');

@@ -48,3 +48,16 @@ export function playSound(key: string) {
 }
 
 export const playClick = () => playSound('click');
+
+// GameManager.PlayStopWalkingSound: a looping footsteps track while the boy walks on the ground.
+let walking: Phaser.Sound.BaseSound | undefined;
+
+export function setWalkingSound(on: boolean) {
+  const play = on && prefs.sounds && game.cache.audio.exists('walking');
+  if (play && !walking?.isPlaying) {
+    walking ??= game.sound.add('walking', { loop: true });
+    walking.play();
+  } else if (!play && walking?.isPlaying) {
+    walking.stop();
+  }
+}

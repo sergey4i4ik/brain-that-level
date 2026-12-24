@@ -1,0 +1,110 @@
+import Phaser from 'phaser';
+import { prefabData } from '../levels/common';
+import { Body, boundsOf, type MBody, mv, staticRect } from '../physics';
+import { wu, wx, wy } from '../world';
+import type { Boy } from './Boy';
+import { addWood, type WoodName } from './wood';
+
+// woods/wood_27_floating.prefab (FloatingDeckScript): a plank that glides back and forth between
+// two points, carrying the boy when he stands on it. From where it is placed it first goes to
+// `to` (taking the share of `duration` that distance needs), then to `from` and back, each way
+// taking `duration` seconds, linearly.
+
+
+export interface FloatingDeckPlacement {
+  x: number;
+  y: number;
+  /** Ends of the run: x (or y when vertical), world units. */
+  from: number;
+  to: number;
+  /** Seconds per full run. */
+  duration: number;
+  vertical?: boolean;
+  wood?: WoodName;
+  /** A key lying on it (parented to it in Unity), offset from the deck in world units. */
+  key?: { dx: number; dy: number };
+}
+
+export class FloatingDeck {
+  readonly image: Phaser.GameObjects.Image;
+  /** How close (px) the boy's feet must be to the top to count as standing on it. */
+  static readonly STAND_TOLERANCE = 4;
+  /** Once he stands on it, he stays on it within this (px) until he jumps or walks off. */
+  static readonly KEEP_TOLERANCE = 24;
+  /** How far (px) his feet may be pressed into it and still count as standing on it. */
+  static readonly SINK_TOLERANCE = 12;
+  /** Whether he stood on it last frame. */
+  private carrying = false;
+  /** Solid body (Matter). */
+  readonly solid: MBody;
+  private bodyOffset: { x: number; y: number };
+  /** Things that ride along with it (keys lying on it). */
+  readonly riders: { move(dx: number, dy: number): void }[] = [];
+  private last: { x: number; y: number };
+
+  /** (ox, oy): screen position of the world origin. */
+  constructor(scene: Phaser.Scene, ox: number, oy: number, p: FloatingDeckPlacement) {
+    const name = p.wood ?? 'wood_27';
+    const { scale, body } = prefabData(name);
+    const [w, h, bx, by] = body;
+    this.image = addWood(scene, ox, oy, name, { x: p.x, y: p.y, scale });
+    this.bodyOffset = { x: wx(bx * scale[0]), y: wy(by * scale[1]) };
+    this.solid = staticRect(scene, this.image.x + this.bodyOffset.x, this.image.y + this.bodyOffset.y, wu(w * scale[0]), wu(h * scale[1]), 'deck');
+    this.last = { x: this.image.x, y: this.image.y };
+
+    const key = p.vertical ? 'y' : 'x';
+    const toScreen = (v: number) => (p.vertical ? oy + wy(v) : ox + wx(v));
+    const from = toScreen(p.from);
+    const to = toScreen(p.to);
+    const ms = p.duration * 1000;
+    const first = (Math.abs(this.image[key] - to) / Math.abs(to - from)) * ms;
+    const back = () =>
+      scene.tweens.add({
+        targets: this.image,
+        [key]: from,
+        duration: ms,
+        ease: 'Linear',
+        onComplete: () => scene.tweens.add({ targets: this.image, [key]: to, duration: ms, ease: 'Linear', onComplete: back }),
+      });
+    scene.tweens.add({ targets: this.image, [key]: to, duration: first, ease: 'Linear', onComplete: back });
+  }
+
+  /**
+   * Called every frame after the boy's update: moves the solid body with the picture (with its
+   * velocity, so boxes on it ride along by friction) and carries the boy if he stands on it. In
+   * Unity he was parented to the deck: he moves with it, keeps no vertical speed of his own
+   * (so it does not toss him when it turns back) and stays on the ground.
+   */
+  update(boy?: Boy) {
+    const dx = this.image.x - this.last.x;
+    const dy = this.image.y - this.last.y;
+    for (const r of this.riders) r.move(dx, dy);
+    this.last = { x: this.image.x, y: this.image.y };
+    Body.setPosition(this.solid, { x: this.image.x + this.bodyOffset.x, y: this.image.y + this.bodyOffset.y }, true);
+    const on = !!boy?.alive && this.isStandingOn(boy);
+    this.carrying = on;
+    if (!boy || !on) return;
+    boy.onDeck = true;
+    // Feet exactly on top (rather than following dy), so he neither sinks in going up nor
+    // lifts off going down.
+    boy.carry(dx, this.solid.bounds.min.y - boundsOf(boy.body).bottom);
+    // Going down he moves with it, so he does not drop behind it and land again every few
+    // frames; going up he has no vertical speed of his own (that would read as a jump).
+    Body.setVelocity(boy.body, { x: boy.body.velocity.x, y: Math.max(0, this.solid.velocity.y) });
+  }
+
+  private isStandingOn(boy: Boy) {
+    // Jumping off: moving up faster than the deck ever does.
+    if (boy.body.velocity.y < -mv(1.5)) return false;
+    const b = boundsOf(boy.body);
+    const top = this.solid.bounds.min.y;
+    return (
+      // Above the top by up to the tolerance, or pressed into it a little (rising, it pushes
+      // into his feet before the physics separates them).
+      top - b.bottom <= (this.carrying ? FloatingDeck.KEEP_TOLERANCE : FloatingDeck.STAND_TOLERANCE) &&
+      b.bottom - top <= FloatingDeck.SINK_TOLERANCE &&
+      b.right > this.solid.bounds.min.x &&
+      b.left < this.solid.bounds.max.x
+    );
+  }
+}

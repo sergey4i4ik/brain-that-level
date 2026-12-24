@@ -4,6 +4,9 @@ import { initI18n } from '../i18n';
 import { initAudio } from '../audio';
 import { createUiTextures } from '../textures';
 
+/** Dev builds open this level on start (see the end of create()). */
+const DEV_START_LEVEL = 31;
+
 /** Loads fonts, translations and the assets the menu needs, then shows the splash. */
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -18,8 +21,9 @@ export class BootScene extends Phaser.Scene {
     this.load.audio('click', 'sounds/click.mp3');
     this.load.audio('button', 'sounds/button.mp3');
     this.load.image('bg-bubbles', 'images/bg-bubbles.png');
-    // Icon glyphs as SVG, rasterised at 2x their on-screen size (borders are drawn in code).
-    for (const key of ['pause', 'pause_play', 'menu', 'music', 'sound', 'restart']) {
+    // Curved icon glyphs as SVG, rasterised at 2x their on-screen size. Borders and the
+    // simple glyphs (menu, pause, play) are drawn in code, see ui.ts.
+    for (const key of ['music', 'sound', 'restart']) {
       this.load.svg(key, `icons/${key}.svg`, { width: 320, height: 320 });
     }
   }
@@ -34,8 +38,16 @@ export class BootScene extends Phaser.Scene {
     createUiTextures(this);
 
     await loadFonts();
-    // Dev shortcut: ?scene=Menu opens a scene directly.
-    const dev = import.meta.env.DEV ? new URLSearchParams(location.search).get('scene') : null;
-    this.scene.start(dev ?? 'Splash');
+    if (!import.meta.env.DEV) {
+      this.scene.start('Splash');
+      return;
+    }
+    // Dev: skip the splash and menu and open a level straight away (DEV_START_LEVEL, or
+    // ?level=61). ?scene=Splash / ?scene=Menu opens that scene instead. The pause menu leads
+    // back to the main menu and the level list.
+    const params = new URLSearchParams(location.search);
+    const scene = params.get('scene');
+    if (scene) this.scene.start(scene);
+    else this.scene.start('Level', { level: Number(params.get('level')) || DEV_START_LEVEL });
   }
 }

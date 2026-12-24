@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 10">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fc1904"/>
+      <stop offset="1" stop-color="#9b0f02"/>
+    </linearGradient>
+  </defs>
+  <path d="M1 10 V7 A6.5 7 0 0 1 7.5 0 H116.5 A6.5 7 0 0 1 123 7 V10 Z" fill="url(#g)"/>
+</svg>

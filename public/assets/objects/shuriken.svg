@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-154 -135.5 308 271">
+  <!-- Lance.png redrawn: a six-bladed shuriken, 300 x 263 px at the original's 100 px/unit, centred
+       on 0,0, with 4 px around for the soft shadow. Each blade is the spike's blade (spike.svg);
+       round bites part the blades; a steel hub sits in the middle. -->
+  <defs>
+    <path id="star" d="M80.6 -30.3 L149.5 0 L80.6 30.3 A20.3 20.3 0 1 0 66.54 54.65L66.54 54.65 L74.75 129.47 L14.06 84.95 A20.3 20.3 0 1 0 -14.06 84.95L-14.06 84.95 L-74.75 129.47 L-66.54 54.65 A20.3 20.3 0 1 0 -80.6 30.3L-80.6 30.3 L-149.5 0 L-80.6 -30.3 A20.3 20.3 0 1 0 -66.54 -54.65L-66.54 -54.65 L-74.75 -129.47 L-14.06 -84.95 A20.3 20.3 0 1 0 14.06 -84.95L14.06 -84.95 L74.75 -129.47 L66.54 -54.65 A20.3 20.3 0 1 0 80.6 -30.3 Z"/>
+    <clipPath id="inside"><use href="#star"/></clipPath>
+    <linearGradient id="bevel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9a9a9a"/>
+      <stop offset="0.5" stop-color="#5e5e5e"/>
+      <stop offset="1" stop-color="#2e2e2e"/>
+    </linearGradient>
+    <radialGradient id="hub" cx="0.42" cy="0.38" r="0.7">
+      <stop offset="0" stop-color="#8c8c8c"/>
+      <stop offset="0.7" stop-color="#4c4c4c"/>
+      <stop offset="1" stop-color="#2a2a2a"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d0d0d0"/>
+      <stop offset="1" stop-color="#5a5a5a"/>
+    </linearGradient>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1.6"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.6"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g filter="url(#shadow)">
+    <use href="#star" fill="#050505"/>
+    <use href="#star" fill="none" stroke="url(#bevel)" stroke-width="9" stroke-linejoin="round" clip-path="url(#inside)"/>
+    <path d="M84.5 -23.2 L138.5 0 L84.5 23.2 M62.34 61.58 L69.25 119.94 L22.16 84.78 M-22.16 84.78 L-69.25 119.94 L-62.34 61.58 M-84.5 23.2 L-138.5 0 L-84.5 -23.2 M-62.34 -61.58 L-69.25 -119.94 L-22.16 -84.78 M22.16 -84.78 L69.25 -119.94 L62.34 -61.58" fill="none" stroke="#000" stroke-width="0.8" opacity="0.6"/>
+    <path d="M82.6 -27.4 L144.5 -0.4" stroke="#e6e6e6" stroke-width="0.9" stroke-linecap="round" opacity="0.45"/>
+    <path d="M137 0 L148 0" stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity="0.8"/>
+    <path d="M65.03 57.83 L72.6 124.94" stroke="#e6e6e6" stroke-width="0.9" stroke-linecap="round" opacity="0.45"/>
+    <path d="M68.5 118.65 L74 128.17" stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity="0.8"/>
+    <path d="M-17.57 85.23 L-71.9 125.34" stroke="#e6e6e6" stroke-width="0.9" stroke-linecap="round" opacity="0.45"/>
+    <path d="M-68.5 118.65 L-74 128.17" stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity="0.8"/>
+    <path d="M-82.6 27.4 L-144.5 0.4" stroke="#e6e6e6" stroke-width="0.9" stroke-linecap="round" opacity="0.45"/>
+    <path d="M-137 0 L-148 0" stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity="0.8"/>
+    <path d="M-65.03 -57.83 L-72.6 -124.94" stroke="#e6e6e6" stroke-width="0.9" stroke-linecap="round" opacity="0.45"/>
+    <path d="M-68.5 -118.65 L-74 -128.17" stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity="0.8"/>
+    <path d="M17.57 -85.23 L71.9 -125.34" stroke="#e6e6e6" stroke-width="0.9" stroke-linecap="round" opacity="0.45"/>
+    <path d="M68.5 -118.65 L74 -128.17" stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity="0.8"/>
+    <circle r="24" fill="url(#hub)"/>
+    <circle r="22.5" fill="none" stroke="url(#ring)" stroke-width="2.4"/>
+    <circle r="26.5" fill="none" stroke="#000" stroke-width="2" opacity="0.7"/>
+  </g>
+</svg>

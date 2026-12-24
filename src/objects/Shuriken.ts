@@ -1,0 +1,100 @@
+import Phaser from 'phaser';
+import { wu, wx, wy } from '../world';
+
+// Lance.prefab: the whole Lance.png (300 x 263 px at 100 px/unit), scale 0.5, spinning clockwise
+// (LanceScript: one turn per rotateSpeed seconds). Some levels make it vanish and come back:
+// it shows for startHideTime, fades out (0.5 s), comes back showBackTime after the fade-out
+// began, fading in (0.5 s), shows for 2 s, and so on. Unity kills all through the fade-out and
+// not at all during the fade-in; here it follows what the player sees: fading out it stops
+// killing below KILL_ALPHA.out, fading in it starts above KILL_ALPHA.in.
+// The SVG has 4 px of room around it for the shadow.
+const VIEW = { w: 308, h: 271 };
+const FADE_MS = 500;
+const SHOW_AGAIN_MS = 2000;
+const KILL_ALPHA = { out: 0.36, in: 0.65 };
+
+// Touch area in the picture's pixels (centre 0, 0): the core inside the bites between the
+// blades, and each blade's head (shoulder, tip, shoulder), repeated every 60°.
+const CORE_R = 52;
+const BLADE: [number, number][] = [[80.6, -30.3], [149.5, 0], [80.6, 30.3]];
+
+export interface ShurikenPlacement {
+  x: number;
+  y: number;
+  scale?: number;
+  /** Seconds per turn (rotateSpeed). */
+  turn?: number;
+  /** Vanishes and comes back (isHidding): seconds shown first, seconds away. */
+  hiding?: { start?: number; away?: number };
+}
+
+export function preloadShuriken(load: Phaser.Loader.LoaderPlugin) {
+  load.svg('shuriken', 'assets/objects/shuriken.svg', { scale: 2 });
+}
+
+/** A spinning shuriken (Lance): touching it kills the boy. */
+export class Shuriken {
+  readonly image: Phaser.GameObjects.Image;
+  /** Can kill: shown, or fading out. */
+  private active = true;
+  private degPerMs: number;
+  private k: number;
+
+  /** (ox, oy): screen position of the world origin. */
+  constructor(scene: Phaser.Scene, ox: number, oy: number, p: ShurikenPlacement) {
+    const s = p.scale ?? 0.5;
+    this.k = wu(s / 100);
+    this.degPerMs = 360 / ((p.turn ?? 1.5) * 1000);
+    this.image = scene.add
+      .image(ox + wx(p.x), oy + wy(p.y), 'shuriken')
+      .setDisplaySize(wu((VIEW.w / 100) * s), wu((VIEW.h / 100) * s));
+    if (p.hiding) this.hideAfter(scene, (p.hiding.start ?? 2) * 1000, (p.hiding.away ?? 2) * 1000);
+  }
+
+  /** Shown for showMs, then fades out, stays away for awayMs, fades back in, and repeats. */
+  private hideAfter(scene: Phaser.Scene, showMs: number, awayMs: number) {
+    scene.time.delayedCall(showMs, () => {
+      scene.tweens.add({
+        targets: this.image,
+        alpha: 0,
+        duration: FADE_MS,
+        onUpdate: () => (this.active = this.image.alpha >= KILL_ALPHA.out),
+        onComplete: () => {
+          this.active = false;
+          // showBackTime counts from the start of the fade-out (LanceScript.HideSelf).
+          scene.time.delayedCall(Math.max(0, awayMs - FADE_MS), () => {
+            scene.tweens.add({
+              targets: this.image,
+              alpha: 1,
+              duration: FADE_MS,
+              onUpdate: () => (this.active = this.image.alpha > KILL_ALPHA.in),
+              onComplete: () => {
+                this.active = true;
+                this.hideAfter(scene, SHOW_AGAIN_MS, awayMs);
+              },
+            });
+          });
+        },
+      });
+    });
+  }
+
+  update(dtMs: number) {
+    this.image.angle += this.degPerMs * dtMs;
+  }
+
+  /** Whether a screen-space rectangle touches it. */
+  touches(rect: Phaser.Geom.Rectangle) {
+    if (!this.active) return false;
+    const { x: cx, y: cy, rotation } = this.image;
+    if (Phaser.Geom.Intersects.CircleToRectangle(new Phaser.Geom.Circle(cx, cy, CORE_R * this.k), rect)) return true;
+    for (let i = 0; i < 6; i++) {
+      const a = rotation + (i * Math.PI) / 3;
+      const cos = Math.cos(a);
+      const sin = Math.sin(a);
+      const [p, q, r] = BLADE.map(([x, y]) => [cx + (x * cos - y * sin) * this.k, cy + (x * sin + y * cos) * this.k]);
+      if (Phaser.Geom.Intersects.RectangleToTriangle(rect, new Phaser.Geom.Triangle(p[0], p[1], q[0], q[1], r[0], r[1]))) return true;
+    }
+    return false;
+  }
+}

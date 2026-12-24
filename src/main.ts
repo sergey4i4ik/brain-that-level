@@ -11,18 +11,24 @@ import { LanguagesScene } from './scenes/LanguagesScene';
 import { PurchasesScene } from './scenes/PurchasesScene';
 import { LevelScene } from './scenes/LevelScene';
 import { PauseScene } from './scenes/PauseScene';
+import { ControlsScene } from './scenes/ControlsScene';
+import { BoyLabScene } from './scenes/BoyLabScene';
 
-new Phaser.Game({
+const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
   backgroundColor: '#000000',
+  input: { activePointers: 3 }, // hold an arrow and jump at the same time
   scale: {
     mode: Phaser.Scale.EXPAND,
     autoCenter: Phaser.Scale.CENTER_BOTH,
     width: GAME_WIDTH,
     height: GAME_HEIGHT,
   },
-  scene: [BootScene, SplashScene, MenuScene, LevelsScene, SettingsScene, LanguagesScene, PurchasesScene, LevelScene, PauseScene],
+  scene: [BootScene, SplashScene, MenuScene, LevelsScene, SettingsScene, LanguagesScene, PurchasesScene, LevelScene, ControlsScene, PauseScene, ...(import.meta.env.DEV ? [BoyLabScene] : [])],
 });
 
 setupOrientation();
+
+// Dev only: lets the browser console and test scripts reach the game.
+if (import.meta.env.DEV) (window as unknown as { __game: Phaser.Game }).__game = game;

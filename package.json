@@ -20,6 +20,7 @@
   "dependencies": {
     "@capacitor/android": "^9.2.1",
     "@capacitor/core": "^9.2.1",
+    "@capacitor/haptics": "^9.0.0",
     "phaser": "^4.3.0"
   }
 }

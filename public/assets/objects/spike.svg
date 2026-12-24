@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 104 77">
+  <!-- Lance.png#Lance_1 redrawn: a shuriken blade pointing right (rotated in the level), 96 x 69
+       px at the original's 100 px/unit, with 4 px around for the soft shadow. The base runs out
+       past the left edge, into the floor or wall it sticks out of. -->
+  <defs>
+    <path id="blade" d="M-6 16.6 H0 C6 19.8 21 19 26.6 5.7 L95.5 36 L26.6 66.3 C21 53 6 52.2 0 55.4 H-6 Z"/>
+    <clipPath id="inside"><use href="#blade"/></clipPath>
+    <!-- Steel bevel: light along the upper edge, dark along the lower -->
+    <linearGradient id="bevel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9a9a9a"/>
+      <stop offset="0.5" stop-color="#5e5e5e"/>
+      <stop offset="1" stop-color="#2e2e2e"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-15%" width="120%" height="130%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1.6"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.6"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g filter="url(#shadow)">
+    <use href="#blade" fill="#050505"/>
+    <!-- Bevel band just inside the outline -->
+    <use href="#blade" fill="none" stroke="url(#bevel)" stroke-width="9" stroke-linejoin="round" clip-path="url(#inside)"/>
+    <!-- Edge between the bevel and the dark face -->
+    <path d="M30.5 13.2 L84.5 36 L30.5 58.8" fill="none" stroke="#000" stroke-width="0.8" opacity="0.6"/>
+    <!-- Glints: along the upper edge and at the point -->
+    <path d="M28.6 8.6 L90.5 35.6" stroke="#e6e6e6" stroke-width="0.9" stroke-linecap="round" opacity="0.55"/>
+    <path d="M83 36 L94 36" stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity="0.8"/>
+  </g>
+</svg>
