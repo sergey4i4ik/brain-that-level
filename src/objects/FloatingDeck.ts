@@ -21,6 +21,8 @@ export interface FloatingDeckPlacement {
   duration: number;
   vertical?: boolean;
   wood?: WoodName;
+  /** Its own localScale instead of the prefab's. */
+  scale?: [number, number];
   /** Waits for start() (FloatingDeckScript.autoStart off). */
   autoStart?: boolean;
   /** Not there (hidden, not solid) until it is first started (Level27: SetActive(false)). */
@@ -61,7 +63,9 @@ export class FloatingDeck {
   /** (ox, oy): screen position of the world origin. */
   constructor(scene: Phaser.Scene, ox: number, oy: number, p: FloatingDeckPlacement) {
     const name = p.wood ?? 'wood_27';
-    const { scale, body } = prefabData(name);
+    const data = prefabData(name);
+    const body = data.body;
+    const scale = p.scale ?? data.scale;
     const [w, h, bx, by] = body;
     this.image = addWood(scene, ox, oy, name, { x: p.x, y: p.y, scale });
     this.bodyOffset = { x: wx(bx * scale[0]), y: wy(by * scale[1]) };
@@ -98,6 +102,17 @@ export class FloatingDeck {
     toEnd((Math.abs(this.image[key] - to) / Math.abs(to - from)) * ms);
   }
 
+  /** GameObject.SetActive(false): stopped, out of sight and not solid. */
+  hide() {
+    this.stop();
+    this.image.setVisible(false);
+    this.solid.collisionFilter.mask = 0;
+  }
+
+  get visible() {
+    return this.image.visible;
+  }
+
   /** FloatingDeckScript.StopMove: stays where it is. */
   stop() {
     this.started = false;
@@ -125,7 +140,8 @@ export class FloatingDeck {
   }
 
   private carry(boy: Boy, dx: number) {
-    const on = boy.alive && this.isStandingOn(boy);
+    // Hidden (not solid): nothing to stand on.
+    const on = boy.alive && this.solid.collisionFilter.mask !== 0 && this.isStandingOn(boy);
     if (on) this.carrying.add(boy);
     else this.carrying.delete(boy);
     if (!on) return;

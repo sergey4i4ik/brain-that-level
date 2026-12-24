@@ -67,21 +67,28 @@ export class FloorButton {
   /** Its click has played for this press: set when fully down, cleared once fully back up. */
   private clicked = false;
   private baseBody: MBody;
+  /** Hung from the ceiling (localScale.y -1): pressed from below, the cap sliding up. */
+  private flip: boolean;
   /** Shown and solid (GameObject.SetActive). */
   active = true;
 
-  /** (ox, oy): screen position of the world origin; (x, y): the prefab's world position. */
-  constructor(scene: Phaser.Scene, ox: number, oy: number, x: number, y: number, onPressed: (button: FloorButton) => void, locked = () => false) {
+  /**
+   * (ox, oy): screen position of the world origin; (x, y): the prefab's world position. Flipped,
+   * everything mirrors around y.
+   */
+  constructor(scene: Phaser.Scene, ox: number, oy: number, x: number, y: number, onPressed: (button: FloorButton) => void, locked = () => false, flip = false) {
     this.scene = scene;
+    this.flip = flip;
+    const d = flip ? -1 : 1;
     this.onPressed = onPressed;
     this.locked = locked;
     const sx = ox + wx(x);
-    this.upY = oy + wy(y + TOP.y);
+    this.upY = oy + wy(y + TOP.y * d);
     // Cap first: the base is drawn over it, hiding the cap as it sinks.
-    this.top = scene.add.image(sx, this.upY, 'button-top').setDisplaySize(wu(TOP.w), wu(TOP.h));
-    this.base = scene.add.image(sx, oy + wy(y + BASE.y), 'button-base').setDisplaySize(wu(BASE.w), wu(BASE.h));
+    this.top = scene.add.image(sx, this.upY, 'button-top').setDisplaySize(wu(TOP.w), wu(TOP.h)).setFlipY(flip);
+    this.base = scene.add.image(sx, oy + wy(y + BASE.y * d), 'button-base').setDisplaySize(wu(BASE.w), wu(BASE.h)).setFlipY(flip);
 
-    const poly = (pts: number[][], cy: number) => pts.map(([px, py]) => ({ x: sx + wx(px), y: cy + wy(py) }));
+    const poly = (pts: number[][], cy: number) => pts.map(([px, py]) => ({ x: sx + wx(px), y: cy + wy(py * d) }));
     this.cap = staticPolygon(scene, poly(TOP_POLY, this.upY), 'button');
     this.baseBody = staticPolygon(scene, poly(BASE_POLY, this.base.y), 'button');
     this.capDy = this.cap.position.y - this.upY;
@@ -107,11 +114,12 @@ export class FloorButton {
   }
 
   private isOn(body: MBody) {
-    // Moving up (jumping off) does not count.
-    if (body.velocity.y < -0.5) return false;
+    // Moving away (jumping off) does not count.
+    const d = this.flip ? -1 : 1;
+    if (body.velocity.y * d < -0.5) return false;
     const b = boundsOf(body);
     const c = this.cap.bounds;
-    const gap = c.min.y - b.bottom;
+    const gap = this.flip ? b.top - c.max.y : c.min.y - b.bottom;
     return gap <= STAND_TOLERANCE && gap >= -SINK_TOLERANCE && b.right > c.min.x && b.left < c.max.x;
   }
 
@@ -119,7 +127,7 @@ export class FloorButton {
     this.scene.tweens.killTweensOf(this.top);
     this.scene.tweens.add({
       targets: this.top,
-      y: this.upY + wu(TRAVEL),
+      y: this.upY + wu(TRAVEL) * (this.flip ? -1 : 1),
       duration: 200,
       ease: 'Linear',
       onComplete: () => {

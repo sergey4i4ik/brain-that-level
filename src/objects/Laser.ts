@@ -23,6 +23,8 @@ export interface LaserPlacement {
    * `duration` s, waits 0.2 s, switches off for 1.5 s, back on, and the same way back.
    */
   sweep?: { to: number; duration: number };
+  /** Starts with the ray out (LazerScript.autoStart, default on). */
+  autoStart?: boolean;
 }
 
 const SWEEP = { waitMs: 500, endMs: 200, offMs: 1500 };
@@ -77,7 +79,7 @@ export class Laser {
     g.fillStyle(EMITTER.color).fillTriangle(0, -s / 2, s / 2, s / 2, -s / 2, s / 2);
     g.lineStyle(1, 0x000000, 0.5).strokeTriangle(0, -s / 2, s / 2, s / 2, -s / 2, s / 2);
 
-    this.on();
+    if (p.autoStart ?? true) this.on();
     if (p.sweep) this.sweep(this.x, ox + wx(p.sweep.to), p.sweep.duration * 1000);
   }
 

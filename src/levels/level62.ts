@@ -1,0 +1,53 @@
+import { BOY_START, decorMoved, DOOR, prefab } from './common';
+import type { LevelApi, LevelLayout } from './layout';
+
+/**
+ * Level62.Reset: the lights go out over and over: 1.5 s clear, darkening in 1 s (OutExpo), 0.5 s
+ * dark, back over 1.5 s (InQuad). Over everything but the controls and title.
+ */
+function start(lv: LevelApi) {
+  const { scene } = lv;
+  const cam = scene.cameras.main;
+  const dark = scene.add.rectangle(cam.width / 2, cam.height / 2, cam.width, cam.height, 0x000000).setAlpha(0).setScrollFactor(0).setDepth(5);
+  scene.tweens.chain({
+    targets: dark,
+    loop: -1,
+    tweens: [
+      { alpha: 1, delay: 1500, duration: 1000, ease: 'Expo.easeOut' },
+      { alpha: 0, delay: 500, duration: 1500, ease: 'Quad.easeIn' },
+    ],
+  });
+}
+
+/**
+ * Level62.unity: small shurikens glide back and forth (one along the floor, three up and down),
+ * and every few seconds the room goes dark. The lever up on the left opens the door.
+ */
+export const level62: LevelLayout = {
+  woods: [
+    ...decorMoved({ 2: { x: -2.34, y: 2.96 } }), // wood_16
+    prefab('wood_21', -7.3168, 0.12, { scale: [1.677, 1.5] }),
+    prefab('wood_25', 6.89, -0.37),
+    prefab('wood_13', -7.66, -1.87),
+    prefab('wood_22', -7.25, -2.28),
+    prefab('wood_40', 4.4390583, -1.0809336),
+    prefab('wood_42', 2.4529881, -0.4060553),
+    prefab('wood_42', -1.51, -0.27),
+    prefab('wood_42', -6.49, 1.28),
+    prefab('wood_40', 0.5826112, -0.8302645),
+    prefab('wood_40', -3.78, -0.64),
+    prefab('wood_21', -4.4984, 2.08, { scale: [0.8536741, 1.5] }),
+    prefab('wood_21', -3.81, 3.1986468, { scale: [0.9970499, 1.5], angle: 90 }),
+  ],
+  // LanceMovers (FloatingDeckScript) carrying small shurikens (0.4, a turn a second).
+  shurikens: [
+    { x: -0.27, y: -1.87, scale: 0.4, turn: 1, move: { from: -5.34, to: 4.73, duration: 4 } },
+    { x: 4.59, y: 1.88, scale: 0.4, turn: 1, move: { from: 2.82, to: -0.13, duration: 2, vertical: true } },
+    { x: 2.45, y: 0.99, scale: 0.4, turn: 1, move: { from: 2.82, to: 0.41, duration: 3, vertical: true } },
+    { x: -1.42, y: 1.86, scale: 0.4, turn: 1, move: { from: 2.82, to: 0.47, duration: 3, vertical: true } },
+  ],
+  switchers: [{ x: -4.233, y: 2.693, mirror: true, action: 'openDoor' }],
+  door: DOOR,
+  onStart: start,
+  boy: BOY_START,
+};

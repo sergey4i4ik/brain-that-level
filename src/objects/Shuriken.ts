@@ -39,6 +39,9 @@ export function preloadShuriken(load: Phaser.Loader.LoaderPlugin) {
 
 /** A spinning shuriken (Lance): touching it kills the boy. */
 export class Shuriken {
+  private timer?: Phaser.Time.TimerEvent;
+  private awayMs = 2000;
+  private scene!: Phaser.Scene;
   readonly image: Phaser.GameObjects.Image;
   /** Can kill: shown, or fading out. */
   private active = true;
@@ -70,12 +73,22 @@ export class Shuriken {
         onComplete: () => scene.tweens.add({ targets: this.image, [key]: from, duration: ms, ease: 'Linear', yoyo: true, repeat: -1 }),
       });
     }
-    if (p.hiding) this.hideAfter(scene, (p.hiding.start ?? 2) * 1000, (p.hiding.away ?? 2) * 1000);
+    this.awayMs = (p.hiding?.away ?? 2) * 1000;
+    this.scene = scene;
+    if (p.hiding) this.hideAfter(scene, (p.hiding.start ?? 2) * 1000, this.awayMs);
+  }
+
+  /** LanceScript.HideSelf: fades away now (Level53's lever), back after its usual time away. */
+  hideSelf() {
+    if (!this.active) return;
+    this.timer?.remove();
+    this.scene.tweens.killTweensOf(this.image);
+    this.hideAfter(this.scene, 0, this.awayMs);
   }
 
   /** Shown for showMs, then fades out, stays away for awayMs, fades back in, and repeats. */
   private hideAfter(scene: Phaser.Scene, showMs: number, awayMs: number) {
-    scene.time.delayedCall(showMs, () => {
+    this.timer = scene.time.delayedCall(showMs, () => {
       scene.tweens.add({
         targets: this.image,
         alpha: 0,
@@ -84,7 +97,7 @@ export class Shuriken {
         onComplete: () => {
           this.active = false;
           // showBackTime counts from the start of the fade-out (LanceScript.HideSelf).
-          scene.time.delayedCall(Math.max(0, awayMs - FADE_MS), () => {
+          this.timer = scene.time.delayedCall(Math.max(0, awayMs - FADE_MS), () => {
             scene.tweens.add({
               targets: this.image,
               alpha: 1,

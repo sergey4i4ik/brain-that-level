@@ -7,9 +7,9 @@ import { PX_PER_UNIT } from './world';
 
 // The bundled matter-js library (present at runtime, missing from Phaser's typings).
 const lib = (Phaser.Physics.Matter as unknown as {
-  Matter: { Body: typeof MatterJS.Body; Bodies: typeof MatterJS.Bodies; Vertices: typeof MatterJS.Vertices };
+  Matter: { Body: typeof MatterJS.Body; Bodies: typeof MatterJS.Bodies; Vertices: typeof MatterJS.Vertices; Query: typeof MatterJS.Query };
 }).Matter;
-export const { Body, Bodies, Vertices } = lib;
+export const { Body, Bodies, Vertices, Query } = lib;
 export type MBody = MatterJS.BodyType;
 
 const STEPS_PER_S = 60;

@@ -32,6 +32,10 @@ export interface JumperPlacement {
   y: number;
   /** Wider foot and cap (localScale.x of Bottom, default 0.63, and of the cap, default 0.5). */
   wide?: { foot: number; cap: number };
+  /** Throw speed (jumpForce, default 9.5). */
+  force?: number;
+  /** Upside down under the ceiling (localScale.y -1, gravityScale -1): throws down. */
+  flip?: boolean;
 }
 
 export class Jumper {
@@ -50,21 +54,28 @@ export class Jumper {
   /** Bodies resting on it last frame (a landing is a new one). */
   private on = new Set<MBody>();
 
+  private force: number;
+  /** 1, or -1 upside down: every height is turned over. */
+  private s: number;
+
   constructor(scene: Phaser.Scene, ox: number, oy: number, p: JumperPlacement) {
+    this.force = p.force ?? THROW;
     this.scene = scene;
+    const s = (this.s = p.flip ? -1 : 1);
     const x = ox + wx(p.x);
     const rootY = oy + wy(p.y);
-    const cy = rootY + wy((BODY.top + BODY.bottom) / 2);
+    const cy = rootY + s * wy((BODY.top + BODY.bottom) / 2);
     this.rootDy = rootY - cy;
     this.legs = [-1, 1].map((s) => scene.add.rectangle(x + wx(s * LEGS.x), rootY, wu(LEGS.w), 1, 0x000000));
     const footW = p.wide?.foot ?? FOOT.w;
     const capW = p.wide ? p.wide.cap * 1.24 : CAP.w;
-    this.foot = scene.add.rectangle(x, rootY + wy(FOOT.y), wu(footW), wu(FOOT.h), 0x000000);
-    this.cap = scene.add.image(x, rootY + wy(CAP.y), 'button-top').setDisplaySize(wu(capW), wu(CAP.h));
+    this.foot = scene.add.rectangle(x, rootY + s * wy(FOOT.y), wu(footW), wu(FOOT.h), 0x000000);
+    this.cap = scene.add.image(x, rootY + s * wy(CAP.y), 'button-top').setDisplaySize(wu(capW), wu(CAP.h)).setFlipY(s < 0);
     this.body = scene.matter.add.rectangle(x, cy, wu(footW), wu(BODY.top - BODY.bottom), { label: 'jumper', ...MATERIAL });
     Body.setMass(this.body, MASS);
     // It slides but never tips over.
     Body.setInertia(this.body, Infinity);
+    if (s < 0) this.body.gravityScale = { x: 1, y: -1 };
     this.draw();
   }
 
@@ -75,7 +86,8 @@ export class Jumper {
   update(bodies: MBody[], boys: Boy[]) {
     if (this.rider) {
       // Riding the cap: held on it (his picture follows the cap) until thrown.
-      Body.setVelocity(this.rider, { x: this.rider.velocity.x, y: Math.min(this.rider.velocity.y, 0) });
+      const vy = this.rider.velocity.y;
+      Body.setVelocity(this.rider, { x: this.rider.velocity.x, y: this.s > 0 ? Math.min(vy, 0) : Math.max(vy, 0) });
       if (this.riderBoy) this.riderBoy.sink = -wu(this.press.y);
     } else {
       const now = new Set(bodies.filter((b) => this.isOn(b)));
@@ -87,10 +99,10 @@ export class Jumper {
   }
 
   private isOn(body: MBody) {
-    if (body.velocity.y < -0.5) return false;
+    if (body.velocity.y * this.s < -0.5) return false;
     const b = boundsOf(body);
-    const top = this.body.bounds.min.y;
-    const gap = top - b.bottom;
+    // Upside down: what presses up against its underside.
+    const gap = this.s > 0 ? this.body.bounds.min.y - b.bottom : b.top - this.body.bounds.max.y;
     // Anywhere on the cap's top, even standing on its edge (a few px overlap, not a corner).
     const c = this.body.bounds;
     const overlap = Math.min(b.right, c.max.x) - Math.max(b.left, c.min.x);
@@ -111,7 +123,7 @@ export class Jumper {
           duration: PRESS.upMs,
           onComplete: () => {
             playSound('jump');
-            Body.setVelocity(rider, { x: rider.velocity.x, y: -mv(THROW) });
+            Body.setVelocity(rider, { x: rider.velocity.x, y: -mv(this.force) * this.s });
             if (this.riderBoy) this.riderBoy.sink = 0;
             this.rider = this.riderBoy = undefined;
             this.on.clear();
@@ -125,14 +137,14 @@ export class Jumper {
   private draw() {
     const x = this.body.position.x;
     const rootY = this.body.position.y + this.rootDy;
-    const capY = rootY + wy(CAP.y + this.press.y);
-    const footY = rootY + wy(FOOT.y);
+    const capY = rootY + this.s * wy(CAP.y + this.press.y);
+    const footY = rootY + this.s * wy(FOOT.y);
     this.cap.setPosition(x, capY);
     this.foot.setPosition(x, footY);
     // The legs stretch from the foot to the cap, so the spring squashes and stretches.
     for (const [i, leg] of this.legs.entries()) {
       leg.setPosition(x + wx((i === 0 ? -1 : 1) * LEGS.x), (capY + footY) / 2);
-      leg.setSize(wu(LEGS.w), Math.max(1, footY - capY));
+      leg.setSize(wu(LEGS.w), Math.max(1, Math.abs(footY - capY)));
     }
   }
 }

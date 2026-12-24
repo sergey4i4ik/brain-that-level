@@ -2,7 +2,7 @@ import { BOY_START, prefab, ROOM_DECOR, type Wood } from './common';
 import type { LevelLayout } from './layout';
 
 // Room decor with two pieces moved to the far right end, and more of it along the long room.
-const decor: Wood[] = [
+export const WIDE_DECOR: Wood[] = [
   ...ROOM_DECOR.map(([name, p], i): Wood => [name, i === 1 ? { ...p, x: 18.05 } : i === 6 ? { ...p, x: 17.04, y: 1.09 } : p]),
   ['wood_16', { x: 15.47, y: 3.39, scale: [2, 2], angle: 63.3, flipX: true }],
   ['wood_26', { x: 9.15, y: 3.02, angle: -31.7, flipX: true }],
@@ -15,6 +15,16 @@ const decor: Wood[] = [
   ['wood_7', { x: 12.24, y: -2.36, scale: [1.3, 1.3] }],
   ['wood_8', { x: 14.46, y: -2.32, scale: [1.3, 1.3] }],
 ];
+
+/** The long room's frame (MovingLevel levels). */
+export const WIDE_FRAME: LevelLayout['frame'] = {
+  floor: [5.5447, -3.34, 30.056, 1.75],
+  ceil: [6.2443, 3.86, 28.468, 0.71],
+  rightWall: [18.036, 1.93, 1.58, 4.5],
+  rightOver: [19.25, 0.01, 1.57, 8.23],
+  finishWall: [20.01, 0.02, 1.11, 8.4],
+};
+export const WIDE_SCROLL: LevelLayout['scroll'] = { maxX: 11, bg: { x: 5.71, scaleX: 1.49 } };
 
 // Three groups of small shurikens (Lance at the group's 0.5 scale): three low, three high.
 const LOW = [0, 5.08, 10.26];
@@ -31,17 +41,11 @@ const group = (gx: number, low: number[], high: number[]) => [
  * the far right.
  */
 export const level32: LevelLayout = {
-  scroll: { maxX: 11, bg: { x: 5.71, scaleX: 1.49 } },
+  scroll: WIDE_SCROLL,
   boyTune: { speed: 1.35, jump: 5.5, gravity: 0.3 },
-  frame: {
-    floor: [5.5447, -3.34, 30.056, 1.75],
-    ceil: [6.2443, 3.86, 28.468, 0.71],
-    rightWall: [18.036, 1.93, 1.58, 4.5],
-    rightOver: [19.25, 0.01, 1.57, 8.23],
-    finishWall: [20.01, 0.02, 1.11, 8.4],
-  },
+  frame: WIDE_FRAME,
   woods: [
-    ...decor,
+    ...WIDE_DECOR,
     prefab('wood_21', -7.5, 0.12),
     prefab('wood_25', 17.74, -0.37),
     prefab('wood_13', -7.66, -1.87),

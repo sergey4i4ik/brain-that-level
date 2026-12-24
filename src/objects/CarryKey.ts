@@ -80,14 +80,23 @@ export class CarryKey {
   private follow() {
     const boy = this.holder!;
     const dir = boy.sprite.flipX ? -1 : 1;
+    // Upside down, his hands are above his centre and everything mirrors top to bottom.
+    const up = boy.antigravity ? -1 : 1;
     const p = boy.body.position;
-    this.image.setPosition(p.x + wx(HOLD.x * dir), p.y + wy(HOLD.y));
+    this.image.setPosition(p.x + wx(HOLD.x * dir), p.y + wy(HOLD.y) * up);
     // Unity turns it 45° counter-clockwise in his frame; facing left mirrors that.
-    this.image.setFlipX(dir > 0).setAngle(-HOLD.angle * dir);
+    this.image.setFlipX(dir > 0).setFlipY(up < 0).setAngle(-HOLD.angle * dir * up);
   }
 
   /** Back where it lay, in its own colour (KeyScript.Reset). */
+  /** Level49: straight from one boy's hands into another's. */
+  handTo(boy: Boy) {
+    playSound('special');
+    this.holder = boy;
+    this.follow();
+  }
+
   private reset() {
-    this.image.setPosition(this.home.x, this.home.y).setFlipX(true).setAngle(REST_ANGLE).setTint(KEY_TINT).setVisible(true);
+    this.image.setPosition(this.home.x, this.home.y).setFlipX(true).setFlipY(false).setAngle(REST_ANGLE).setTint(KEY_TINT).setVisible(true);
   }
 }

@@ -15,6 +15,9 @@ const BODY = { w: 0.8082, h: 0.7841, x: -0.0112, y: 0.0042 };
 // scale 1.7 by default), with linear and angular damping 0.35. It rolls; the boy can stand on
 // it and walk it along, balancing.
 const BALL = { radius: 0.19, scale: 1.7, damping: 0.35 };
+// woods/wood_27_moving.prefab: a loose plank, the same dynamic MovingObject (its collider
+// 0.8113 x 0.1969 at the prefab's 1.05 x 1.5; levels stretch it).
+const PLANK = { w: 0.8113, h: 0.1969, x: -0.0056, y: 0.0009, scale: [1.05, 1.5] as [number, number] };
 const MASS = 10;
 // MovingObjectScript with canPickUp: the special key picks the box up when its centre is within
 // 0.7 of the boy's (beside him, not under him); held, it shrinks to 0.4 and rides at his middle
@@ -32,11 +35,22 @@ export interface CratePlacement {
     /** Linear damping (default 0.35). */ damping?: number;
     /** Rigidbody2D gravityScale (default 1). */ gravity?: number;
     /** Rigidbody2D mass (default 10). */ mass?: number;
+    /** Bounciness (BoucingObject material: 0.8; default 0). */ bounce?: number;
   };
+  /** Rigidbody2D mass of a box (default 10). */
+  mass?: number;
+  /** Linear damping of a box (default 0). */
+  damping?: number;
   /** localScale of the box (default 1). */
   scale?: number;
   /** The special key picks it up and puts it down (canPickUp, a box only). */
   pickable?: boolean;
+  /** Rigidbody2D gravityScale of a box (default 1; -1 falls up). */
+  gravity?: number;
+  /** Never turns (Rigidbody2D constraints: freeze rotation). */
+  noRotate?: boolean;
+  /** A loose plank (wood_27_moving) instead, at this localScale.x (default 1.05). */
+  plank?: { scaleX?: number };
 }
 
 export class Crate {
@@ -51,11 +65,14 @@ export class Crate {
   private scale: { x: number; y: number };
   /** Box size against the prefab's (localScale). */
   private size = 1;
+  /** How it was placed (to make copies: a box cloner). */
+  readonly placement: CratePlacement;
   /** Where its body started (MovingObjectScript.Reset). */
   private start: { x: number; y: number };
 
   constructor(scene: Phaser.Scene, ox: number, oy: number, p: CratePlacement) {
     this.scene = scene;
+    this.placement = p;
     this.pickable = !!p.pickable && !p.ball;
     if (p.ball) {
       const k = p.ball.scale ?? BALL.scale;
@@ -66,7 +83,17 @@ export class Crate {
         label: 'ball',
         ...MATERIAL,
         frictionAir: (p.ball.damping ?? BALL.damping) / 60,
+        restitution: p.ball.bounce ?? 0,
       }, 160);
+    } else if (p.plank) {
+      const sx = p.plank.scaleX ?? PLANK.scale[0];
+      const sy = PLANK.scale[1];
+      this.image = addWood(scene, ox, oy, 'wood_27', { x: p.x, y: p.y, scale: [sx, sy] });
+      this.offset = { x: wx(PLANK.x * sx), y: wy(PLANK.y * sy) };
+      this.body = scene.matter.add.rectangle(this.image.x + this.offset.x, this.image.y + this.offset.y, wu(PLANK.w * sx), wu(PLANK.h * sy), {
+        label: 'crate',
+        ...MATERIAL,
+      });
     } else {
       const k = (this.size = p.scale ?? 1);
       this.image = addWood(scene, ox, oy, 'wood_17', { x: p.x, y: p.y, scale: [k, k] });
@@ -74,12 +101,27 @@ export class Crate {
       this.body = scene.matter.add.rectangle(this.image.x + this.offset.x, this.image.y + this.offset.y, wu(BODY.w * k), wu(BODY.h * k), {
         label: 'crate',
         ...MATERIAL,
+        frictionAir: (p.damping ?? 0) / 60,
       });
     }
-    Body.setMass(this.body, p.ball?.mass ?? MASS);
-    if (p.ball?.gravity !== undefined) this.body.gravityScale = { x: p.ball.gravity, y: p.ball.gravity };
+    Body.setMass(this.body, p.ball?.mass ?? p.mass ?? MASS);
+    if (p.noRotate) Body.setInertia(this.body, Infinity);
+    const g = p.ball?.gravity ?? p.gravity;
+    if (g !== undefined) this.body.gravityScale = { x: g, y: g };
     this.scale = { x: this.image.scaleX, y: this.image.scaleY };
     this.start = { x: this.body.position.x, y: this.body.position.y };
+  }
+
+  /** Bouncing.FreezeState: held still in the air (static), or let go. */
+  setFrozen(on: boolean) {
+    Body.setStatic(this.body, on);
+    if (!on) Body.setMass(this.body, this.placement.ball?.mass ?? this.placement.mass ?? MASS);
+  }
+
+  /** LevelScript.ToggleMovingObjectsGravity: falls the other way. */
+  flipGravity() {
+    const g = this.body.gravityScale;
+    this.body.gravityScale = { x: g.x, y: -g.y };
   }
 
   /** MovingObjectScript.Reset: back where it started, still. */

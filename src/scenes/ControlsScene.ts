@@ -14,6 +14,8 @@ export interface ControlsHandlers {
   move(dir: -1 | 0 | 1): void;
   /** On press, like ArrowScript Direction.Jump. */
   jump(): void;
+  /** The jump button let go (Level75 walks with it). */
+  jumpRelease?(): void;
   /** On release, like ArrowScript Direction.Special. */
   special(): void;
   pause(): void;
@@ -62,6 +64,8 @@ type Shape = 'left' | 'right' | 'up' | 'circle';
 interface Pressable {
   objects: Phaser.GameObjects.GameObject[];
   draw(pressed: boolean): void;
+  /** Its colour when not pressed (Level71 turns the special button red). */
+  color?: { value: number };
 }
 
 /**
@@ -72,6 +76,8 @@ export class ControlsScene extends Phaser.Scene {
   private handlers!: ControlsHandlers;
   private visible: Record<ControlButton, boolean> = { left: true, right: true, jump: true, special: false, pause: true };
   private views = new Map<ControlButton, Pressable>();
+  /** Buttons recoloured by the level (kept across a rebuild). */
+  private colors = new Map<ControlButton, number>();
   private zones = new Map<'pad' | 'pad2' | 'jump' | 'special' | 'pause', Phaser.GameObjects.Zone>();
   /** Screen x of each arrow, to pick the direction under the finger. */
   private arrowX = { left: 0, right: 0 };
@@ -94,6 +100,7 @@ export class ControlsScene extends Phaser.Scene {
     this.keyDirs = [];
     this.moveDir = 0;
     this.held.clear();
+    this.colors.clear();
   }
 
   create() {
@@ -125,6 +132,15 @@ export class ControlsScene extends Phaser.Scene {
       }
     }
     this.syncZones();
+  }
+
+  /** Recolours a round button (the special one): its colour when not pressed. */
+  setButtonColor(name: ControlButton, color: number) {
+    this.colors.set(name, color);
+    const view = this.views.get(name);
+    if (!view?.color) return;
+    view.color.value = color;
+    view.draw(false);
   }
 
   /** Show or hide every button at once. */
@@ -172,7 +188,7 @@ export class ControlsScene extends Phaser.Scene {
     this.arrowX = { left: X(m === 1 ? ARROWS.outer : ARROWS.inner), right: X(m === 1 ? ARROWS.inner : ARROWS.outer) };
     this.views.set('left', this.drawButton(this.arrowX.left, y, 'left', 0xffffff));
     this.views.set('right', this.drawButton(this.arrowX.right, y, 'right', 0xe0e0e0));
-    this.views.set('special', this.drawButton(X(SPECIAL.x), y, 'circle', 0xffffff));
+    this.views.set('special', this.drawButton(X(SPECIAL.x), y, 'circle', this.colors.get('special') ?? 0xffffff));
     this.views.set('jump', this.drawButton(X(JUMP.x), y, 'up', 0xe0e0e0));
 
     /** Zone hugging an icon of the given size (world units) centred at (x, y). */
@@ -260,10 +276,11 @@ export class ControlsScene extends Phaser.Scene {
     const fg = this.add.graphics({ x, y });
 
     if (shape === 'circle') {
+      const tint = { value: color };
       const draw = (pressed: boolean) =>
-        fg.clear().fillStyle(pressed ? PRESSED_COLOR : color, 1).fillCircle(0, 0, wu(CIRCLE.d) / 2);
+        fg.clear().fillStyle(pressed ? PRESSED_COLOR : tint.value, 1).fillCircle(0, 0, wu(CIRCLE.d) / 2);
       draw(false);
-      return { objects: [bg, fg], draw };
+      return { objects: [bg, fg], draw, color: tint };
     }
 
     // Triangle pointing right in local space; 'left' is flipped, 'up' rotated.
@@ -343,6 +360,7 @@ export class ControlsScene extends Phaser.Scene {
     if (!this.held.delete(name)) return;
     this.redrawPressed();
     if (fire && name === 'special') this.handlers.special();
+    if (name === 'jump') this.handlers.jumpRelease?.();
   }
 
   private onPointerMove(p: Phaser.Input.Pointer) {

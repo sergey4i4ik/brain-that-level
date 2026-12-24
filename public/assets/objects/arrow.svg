@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 506 55">
+  <!-- arrow.png (506 x 55) traced: black shaft and fletching, a steel head pointing right. -->
+  <defs>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d9d9d9"/>
+      <stop offset="0.45" stop-color="#8a8a8a"/>
+      <stop offset="1" stop-color="#2a2a2a"/>
+    </linearGradient>
+    <linearGradient id="vane" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a3a3a"/>
+      <stop offset="0.5" stop-color="#111"/>
+      <stop offset="1" stop-color="#3a3a3a"/>
+    </linearGradient>
+  </defs>
+  <!-- nock and shaft -->
+  <rect x="3" y="20.5" width="12" height="9" rx="4" fill="#1a1a1a"/>
+  <rect x="10" y="22" width="436" height="6.5" rx="2" fill="#1c1c1c"/>
+  <!-- fletching: two vanes, back edges notched -->
+  <path d="M28 5 L46 8 Q78 13 108 23 L36 23 L42 15 Z" fill="url(#vane)" stroke="#555" stroke-width="0.8"/>
+  <path d="M28 46 L46 43 Q78 38 108 28 L36 28 L42 36 Z" fill="url(#vane)" stroke="#555" stroke-width="0.8"/>
+  <!-- bindings -->
+  <g fill="#262626">
+    <rect x="106" y="20" width="28" height="10.5" rx="2.5"/>
+    <rect x="380" y="20" width="58" height="10.5" rx="2.5"/>
+  </g>
+  <g stroke="#444" stroke-width="1">
+    <path d="M112 20.5v9.5M118 20.5v9.5M124 20.5v9.5M130 20.5v9.5"/>
+    <path d="M388 20.5v9.5M396 20.5v9.5M404 20.5v9.5M412 20.5v9.5M420 20.5v9.5M428 20.5v9.5"/>
+  </g>
+  <!-- head -->
+  <path d="M436 25.25 L446 11 L502 25.25 L446 39.5 Z" fill="url(#steel)" stroke="#333" stroke-width="1"/>
+  <path d="M446 11 L452 25.25 L446 39.5" fill="none" stroke="#555" stroke-width="1"/>
+</svg>

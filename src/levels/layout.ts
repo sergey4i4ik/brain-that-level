@@ -1,19 +1,33 @@
 import type { FloorButton } from '../objects/FloorButton';
 import type { Key } from '../objects/Key';
-import type { CarryKeyPlacement } from '../objects/CarryKey';
-import type { CratePlacement } from '../objects/Crate';
+import type { Scales, ScalesPlacement } from '../objects/Scales';
+import type { ControlsScene } from '../scenes/ControlsScene';
+import type { BoosterPlacement } from '../objects/Booster';
+import type { CarryKey, CarryKeyPlacement } from '../objects/CarryKey';
+import type { Crate, CratePlacement } from '../objects/Crate';
+import type { Boy } from '../objects/Boy';
 import type { FloatingDeck, FloatingDeckPlacement } from '../objects/FloatingDeck';
 import type { JumperPlacement } from '../objects/Jumper';
-import type { MagnetPlacement } from '../objects/Magnet';
-import type { LaserPlacement } from '../objects/Laser';
+import type { Magnet, MagnetPlacement } from '../objects/Magnet';
+import type { ArrowGun, ArrowGunPlacement } from '../objects/ArrowGun';
+import type { HiddingWoodPlacement } from '../objects/HiddingWood';
+import type { Laser, LaserPlacement } from '../objects/Laser';
 import type { LooseKeyPlacement } from '../objects/LooseKey';
-import type { ShurikenPlacement } from '../objects/Shuriken';
-import type { SpikePlacement } from '../objects/Spike';
+import type { Shuriken, ShurikenPlacement } from '../objects/Shuriken';
+import type { Spike, SpikePlacement } from '../objects/Spike';
 import type { Switcher, SwitcherPlacement } from '../objects/Switcher';
-import type { TeleportPlacement } from '../objects/Teleport';
+import type { Teleport, TeleportPlacement } from '../objects/Teleport';
 import type { WoodName, WoodPlacement } from '../objects/wood';
 
 /** What a level contains, in Unity world units (y up, origin at the screen centre). */
+/** A Bg sprite: its position and localScale (Bg is 0.86 x 0.7 in a usual room). */
+export interface ScrollBg {
+  x: number;
+  scaleX: number;
+  y?: number;
+  scaleY?: number;
+}
+
 export interface LevelLayout {
   /** Decoration and platforms (objects/wood SVGs), in drawing order. */
   woods: [WoodName, WoodPlacement][];
@@ -23,6 +37,12 @@ export interface LevelLayout {
   floating?: FloatingDeckPlacement[];
   /** Boxes that fall and can be pushed (wood_17, MovingObject). */
   crates?: CratePlacement[];
+  /** Triangles that throw a bouncing ball up, sliding along their lines (Booster prefab). */
+  boosters?: BoosterPlacement[];
+  /** A bouncing ball (crates[i]) thrown up by boosters with this impulse (Bouncing.boosterForce). */
+  bouncing?: { crate: number; force: number };
+  /** Hanging scales that sink under boxes and slide a wood along (Scales prefab). */
+  scales?: ScalesPlacement[];
   /** Springs that throw the boy up (Jumper prefab); he can push them along. */
   jumpers?: JumperPlacement[];
   /**
@@ -31,6 +51,14 @@ export interface LevelLayout {
    * (Level34: the ball starts inside it).
    */
   tube?: { x: number; y: number; every?: number; limit?: number; scale?: number };
+  /** The special key turns the boy's gravity over (LevelScript.canToggleBoyGravity). */
+  gravityToggle?: boolean;
+  /** A move key pressed or let go (LevelScript.SetBoyMove): -1, 0 or 1. */
+  onMove?: (lv: LevelApi, dir: number) => void;
+  /** The jump key pressed while the boy stands (LevelScript.CheckBoyJump). */
+  onJump?: (lv: LevelApi) => void;
+  /** Or runs the level's own special (LevelScript.SpecialKey overridden). */
+  special?: (lv: LevelApi) => void;
   /** The special key puts the ball (crates[0]) back where it started (Level34.SpecialKey). */
   specialResetsBall?: boolean;
   /** A magnet on a track under the ceiling, driven from a joystick (Magnet, Joystick, LevelControls). */
@@ -39,6 +67,17 @@ export interface LevelLayout {
   spikes?: SpikePlacement[];
   /** Keys to collect (Key prefab): floor buttons only work once every key is picked up. */
   keys?: { x: number; y: number }[];
+  /**
+   * Solid pieces a level script shows and hides (SetActive): lv.toggles[i].set(on). Shown at
+   * the start unless `hidden`.
+   */
+  toggleWoods?: { wood: [WoodName, WoodPlacement]; hidden?: boolean }[];
+  /** Guns on the walls shooting arrows (ArrowGun prefab). */
+  arrowGuns?: ArrowGunPlacement[];
+  /** Blocks that appear for a while and fade (Hidding: Level39). */
+  hiddingWoods?: HiddingWoodPlacement[];
+  /** The camera turned upside down (Level38.Prepare: rotation 180°). */
+  upsideDown?: boolean;
   /** Keys that fall and get pushed about, opening the door at a touch (Level37). */
   looseKeys?: LooseKeyPlacement[];
   /**
@@ -58,8 +97,14 @@ export interface LevelLayout {
    * A level wider than the screen (MovingLevel): the camera follows the boy along x between 0
    * and maxX (MovingEndPosition), and the background is this wide, centred at bg.x.
    */
-  scroll?: { maxX: number; bg: { x: number; scaleX: number } };
+  scroll?: { maxX: number; maxY?: number; bg: ScrollBg | ScrollBg[] };
+  /** Planks that grow spikes when the boy lands on them, unless locked (PicksWood). */
+  picksWoods?: { x: number; y: number; wood: 'wood_40' | 'wood_42'; locked?: boolean }[];
   /** The boy's own walking speed, jump and gravity scale (BoyScript / Rigidbody2D, units/s). */
+  /** The controls mixed up (Level75): left arrow walks right, right arrow jumps, jump walks left. */
+  swapControls?: boolean;
+  /** The boy jumps in the air as well (canBoyMultiJump). */
+  multiJump?: boolean;
   boyTune?: { speed?: number; jump?: number; gravity?: number };
   /** The camera zoomed in this many times, following the boy (Level27: orthographicSize / 4). */
   zoom?: number;
@@ -70,7 +115,8 @@ export interface LevelLayout {
   /** Teleports (Teleport prefab), each sending to the one its target names. */
   teleports?: TeleportPlacement[];
   /** Floor buttons: Button.prefab positions and what a full press does. */
-  buttons?: { x: number; y: number; action: LevelAction; /** restrictedTags Boy: only things press it, not the boy. */ noBoy?: boolean }[];
+  buttons?: { x: number; y: number; action: LevelAction; /** restrictedTags Boy: only things press it, not the boy. */ noBoy?: boolean;
+    /** Hung from the ceiling (localScale.y -1): y is then the prefab's y - 2.29, the cap at y + 2.29. */ flip?: boolean }[];
   /** For pressInOrder: indices into buttons, in the order they must be pressed (Level10.buttonsOrder). */
   buttonOrder?: number[];
   /** Wall levers (Switcher prefab): bumping one switches it on and runs its action. */
@@ -81,14 +127,14 @@ export interface LevelLayout {
    */
   hiddenWoods?: { group: 1 | 2; wood: [WoodName, WoodPlacement] }[];
   /** Frame parts moved or resized in this level (Frame prefab overrides), world units. */
-  frame?: Partial<Record<FramePart, [number, number, number, number]>>;
+  frame?: Partial<Record<FramePart, [number, number, number, number] | null>>;
   /**
    * More rooms beside the main one (MultiLevel: MainZone (1) and on), each with its own
    * background and frame, x world units to the right. Everything in them is placed in world
    * units too (x + room x). The camera shows the room the boy is in, jumping there when a
    * teleport takes him over; only the main room's finish wall ends the level.
    */
-  rooms?: { x: number; frame?: Partial<Record<FramePart, [number, number, number, number]>> }[];
+  rooms?: { x: number; frame?: Partial<Record<FramePart, [number, number, number, number] | null>> }[];
   /** More solid black blocks drawn with the frame: [centre x, centre y, width, height]. */
   extraFrame?: [number, number, number, number][];
   /** The boy fades out and back in, over and over (Level14: 0.3 s fades, 2 s each way). */
@@ -99,7 +145,16 @@ export interface LevelLayout {
    * More boys (LevelScript.multiBoys Sync, boysPositions): they stand still at the start and
    * then all obey the same controls; any of them reaching the exit finishes the level.
    */
-  moreBoys?: { x: number; y: number }[];
+  moreBoys?: {
+    x: number;
+    y: number;
+    /** Upside down (BoyScript.ToggleGravity at the start). */
+    antigravity?: boolean;
+    /** Not moved by the controls (multiBoys None: only the level script moves him). */
+    independent?: boolean;
+  }[];
+  /** The other boys go the opposite way (multiBoys Async). */
+  mirrorBoys?: boolean;
   /**
    * More boys taking turns (multiBoys Switching): idle at the start; the special button hands
    * the controls to the next one (LevelScript.ToggleBoys).
@@ -122,6 +177,38 @@ export interface LevelApi {
   decks: FloatingDeck[];
   /** Starts slidingWoods[i] on its way. */
   slides: (() => void)[];
+  /** toggleWoods: show or hide each. */
+  toggles: { set(on: boolean): void; readonly visible: boolean }[];
+  lasers: Laser[];
+  /** For level scripts that need more (timers, text). */
+  scene: Phaser.Scene;
+  /** A key to collect, added during play (Level41); removeKey takes one away unpicked. */
+  addKey(x: number, y: number): Key;
+  removeKey(key: Key): void;
+  teleports: Teleport[];
+  arrowGuns: ArrowGun[];
+  /** GameManager.RestartLevel: straight back to the start (time ran out). */
+  restart(): void;
+  /** The level is over (won or lost): timers should stop. */
+  readonly over: boolean;
+  shurikens: Shuriken[];
+  /** A shuriken added during play (Level58), and taken away. */
+  addShuriken(p: ShurikenPlacement): Shuriken;
+  removeShuriken(s: Shuriken): void;
+  boys: Boy[];
+  carryKeys: CarryKey[];
+  /** LevelScript.CheckPickPut: the special key's usual pick up / put down. */
+  pickPut(): void;
+  magnet?: Magnet;
+  spikes: Spike[];
+  crates: Crate[];
+  scales: Scales[];
+  /** The on-screen controls (Level71 hides and recolours them). */
+  controls: ControlsScene;
+  boy?: Boy;
+  /** LevelScript.ToggleBoyGravity: the special sound and the boy turned over. */
+  toggleGravity(): void;
+  openDoor(): void;
   switchers: Switcher[];
   buttons: FloorButton[];
   keys: Key[];

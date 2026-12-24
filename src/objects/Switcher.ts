@@ -29,6 +29,8 @@ export interface SwitcherPlacement<A = unknown> {
   twoSides?: boolean;
   /** Not there at the start (inactive GameObject) until the level shows it. */
   hidden?: boolean;
+  /** Switched on, it goes back off by itself after this many seconds (autoTurnOnTime). */
+  autoOff?: number;
 }
 
 export function preloadSwitcher(load: Phaser.Loader.LoaderPlugin) {
@@ -37,6 +39,8 @@ export function preloadSwitcher(load: Phaser.Loader.LoaderPlugin) {
 }
 
 export class Switcher {
+  private autoOff: number;
+  private autoTimer?: Phaser.Time.TimerEvent;
   /** The wall plate and half ring: fixed. */
   readonly base: Phaser.GameObjects.Image;
   /** The arm and knob: mirrored top to bottom when on. */
@@ -59,6 +63,7 @@ export class Switcher {
     this.onSwitched = onSwitched;
     this.mirror = mirror;
     this.twoSides = !!p.twoSides;
+    this.autoOff = p.autoOff ?? 0;
     const cx = ox + wx(x);
     const cy = oy + wy(y);
     // Same frame for both; the lever goes under the plate, its foot hidden by the ring.
@@ -132,8 +137,22 @@ export class Switcher {
     return body;
   }
 
+  /** SwitcherScript.SetState: the lever set on or off, quietly, without running anything. */
+  setState(on: boolean) {
+    this.autoTimer?.remove();
+    if (on === this.isOn) return;
+    this.isOn = on;
+    this.lever.setFlipY(on);
+    if (this.active) {
+      this.scene.matter.world.remove(on ? this.off : this.on);
+      this.scene.matter.world.add(on ? this.on : this.off);
+    }
+  }
+
   /** SwitcherScript.Switch: flip, click, run the level's function. */
   switch(on: boolean) {
+    this.autoTimer?.remove();
+    if (on && this.autoOff > 0) this.autoTimer = this.scene.time.delayedCall(this.autoOff * 1000, () => this.switch(false));
     if (on !== this.isOn) {
       this.isOn = on;
       this.lever.setFlipY(on);

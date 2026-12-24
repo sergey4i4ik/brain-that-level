@@ -28,15 +28,16 @@ export interface SpikePlacement {
    * sink: which way it goes in (default down; PeakHidding: left, or right with rotate;
    * PeakVHidding with rotate hangs from the ceiling and goes up).
    */
-  hiding?: { move?: number; waitUp?: number; waitDown?: number; sink?: 'down' | 'up' | 'left' | 'right' };
+  hiding?: { move?: number; waitUp?: number; waitDown?: number; sink?: 'down' | 'up' | 'left' | 'right'; /** Stays up until forceHide (autoStart off). */ auto?: boolean };
 }
 
 const RISE_MS = 100;
 
 // The prefab's collider is solid (not a trigger): balls and boxes rest on and are pushed by it.
 // The boy passes into it instead, so the touch test above still kills him rather than the solid
-// stopping him at its edge: bodies sharing a negative collision group never collide.
-export const NO_SPIKE_COLLISION = -1;
+// stopping him at its edge: spikes have their own collision category, left out of the boy's mask.
+// (Not a shared negative group: that would also keep two boys from colliding, Level40.)
+export const SPIKE_CATEGORY = 0x0002;
 
 export function preloadSpike(load: Phaser.Loader.LoaderPlugin) {
   load.svg('spike', 'assets/objects/spike.svg', { scale: 3 });
@@ -61,6 +62,8 @@ export class Spike {
   private solids: { body: MBody; x: number; y: number }[];
   /** Screen px per picture px. */
   private k: number;
+  /** Moved along with what it hangs from (Level46's ceiling), screen px. */
+  private shift = { x: 0, y: 0 };
 
   /** (ox, oy): screen position of the world origin. */
   constructor(scene: Phaser.Scene, ox: number, oy: number, p: SpikePlacement) {
@@ -91,7 +94,7 @@ export class Spike {
     });
     this.solids = this.triangles.map((t) => {
       const body = staticPolygon(scene, [{ x: t.x1, y: t.y1 }, { x: t.x2, y: t.y2 }, { x: t.x3, y: t.y3 }], 'spike');
-      body.collisionFilter.group = NO_SPIKE_COLLISION;
+      body.collisionFilter.category = SPIKE_CATEGORY;
       return { body, x: body.position.x, y: body.position.y };
     });
 
@@ -105,7 +108,7 @@ export class Spike {
       const height = sink === 'down' || sink === 'up' ? bh : bw;
       this.depth = wu(height + 0.1);
       this.moveMs = (h.move ?? 1.75) * 1000;
-      this.sinkAfter((h.waitDown ?? 0.5) * 1000, wu(height + 0.1), (h.move ?? 1.75) * 1000, (h.waitUp ?? 0.5) * 1000, (h.waitDown ?? 0.5) * 1000);
+      if (h.auto !== false) this.sinkAfter((h.waitDown ?? 0.5) * 1000, wu(height + 0.1), (h.move ?? 1.75) * 1000, (h.waitUp ?? 0.5) * 1000, (h.waitDown ?? 0.5) * 1000);
     }
   }
 
@@ -153,8 +156,8 @@ export class Spike {
   }
 
   private place() {
-    const dx = this.sinkDir.x * this.drop;
-    const dy = this.sinkDir.y * this.drop;
+    const dx = this.sinkDir.x * this.drop + this.shift.x;
+    const dy = this.sinkDir.y * this.drop + this.shift.y;
     this.image.setPosition(this.base.x + dx, this.base.y + dy);
     // Sinking, it goes into what it stands out of: the part past its base is cut off, so it does
     // not show through on the far side of a thin plank (a hanging one rising above its shelf).
@@ -167,12 +170,29 @@ export class Spike {
     for (const s of this.solids) Body.setPosition(s.body, { x: s.x + dx, y: s.y + dy });
   }
 
+  /** Shown and deadly (GameObject.SetActive). */
+  shown = true;
+
+  setShown(on: boolean) {
+    if (on === this.shown) return;
+    this.shown = on;
+    this.image.setVisible(on);
+    for (const s of this.solids) s.body.collisionFilter.mask = on ? 0xffffffff : 0;
+  }
+
+  /** Moves it by (x, y) screen px from where it was placed. */
+  setShift(x: number, y: number) {
+    this.shift = { x, y };
+    this.place();
+  }
+
   /** Whether a screen-space rectangle touches the blade. */
   touches(rect: Phaser.Geom.Rectangle) {
+    if (!this.shown) return false;
     // The triangles are where it stands up; test the rectangle shifted back by the sinking.
-    const r = this.drop
-      ? new Phaser.Geom.Rectangle(rect.x - this.sinkDir.x * this.drop, rect.y - this.sinkDir.y * this.drop, rect.width, rect.height)
-      : rect;
+    const mx = this.sinkDir.x * this.drop + this.shift.x;
+    const my = this.sinkDir.y * this.drop + this.shift.y;
+    const r = mx || my ? new Phaser.Geom.Rectangle(rect.x - mx, rect.y - my, rect.width, rect.height) : rect;
     return this.triangles.some((t) => Phaser.Geom.Intersects.RectangleToTriangle(r, t));
   }
 }

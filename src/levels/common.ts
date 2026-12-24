@@ -86,6 +86,15 @@ export function prefabData(name: WoodName) {
   return p;
 }
 
+/** Room decor (ROOM_DECOR, by index) with pieces moved or left out (null), shifted by dx. */
+export function roomDecor(dx: number, moved: Record<number, Partial<Wood[1]> | null>): Wood[] {
+  return ROOM_DECOR.flatMap(([name, p], i): Wood[] => {
+    if (moved[i] === null) return [];
+    const q = { ...p, ...moved[i] };
+    return [[name, { ...q, x: q.x + dx }]];
+  });
+}
+
 /** The platforms of the start and exit (Woods in most levels). */
 export const START_AND_EXIT: Wood[] = [
   prefab('wood_13', -7.66, -1.87),

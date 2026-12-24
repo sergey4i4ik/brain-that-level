@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { playSound, setWalkingSound } from '../audio';
 import { tapFeedback } from '../haptics';
 import { Body, boundsOf, contactsOf, GRAVITY, type MBody, mv } from '../physics';
-import { NO_SPIKE_COLLISION } from './Spike';
+import { SPIKE_CATEGORY } from './Spike';
 import { wu, wx, wy } from '../world';
 import {
   animKey,
@@ -90,11 +90,21 @@ export class Boy {
   private jumpSpeed = JUMP;
   /** How far (px) his picture is drawn below his body (riding a spring's cap down). */
   sink = 0;
+  /** Falling upwards, upside down, standing on ceilings (BoyScript.ToggleGravity). */
+  antigravity = false;
+  /** His gravity scale (a level may change it). */
+  private gravity = 1;
   /** Takes the controls (false: an idle boy waiting for his turn). */
   private controlled = true;
   private frozen = false;
   private move: -1 | 0 | 1 = 0;
   private wantJump = false;
+  /** Jumps in the air too (BoyScript.canMultiJump: LevelScript.canBoyMultiJump). */
+  multiJump = false;
+  /** Stands still whatever the controls say (BoyScript.Freeze: Level71 while it records). */
+  held = false;
+  /** Reaching the exit finishes the level (BoyScript.canFinish: Level76 leaves it to the other boy). */
+  canFinish = true;
   /** The last time he stood where he could jump from. */
   private lastCouldJump = -Infinity;
   private endX: number;
@@ -126,7 +136,7 @@ export class Boy {
       // Slightly rounded corners, so he does not snag on the seams between pieces.
       chamfer: { radius: 1.5 },
       // Passes into spikes' solids, so touching them kills him (Spike).
-      collisionFilter: { group: NO_SPIKE_COLLISION, category: 1, mask: 0xffffffff },
+      collisionFilter: { category: 1, mask: 0xffffffff ^ SPIKE_CATEGORY },
     });
     Body.setMass(this.body, MASS);
     Body.setInertia(this.body, Infinity);
@@ -154,6 +164,26 @@ export class Boy {
     Body.setVelocity(this.body, { x, y });
   }
 
+  /** His size against the usual (Level77 shrinks him to half). */
+  private size = 1;
+
+  /**
+   * Grows or shrinks him (transform.localScale: Level77), his feet staying where they are.
+   */
+  setSize(k: number) {
+    const f = k / this.size;
+    if (f === 1) return;
+    const up = this.antigravity ? -1 : 1;
+    const h = this.body.bounds.max.y - this.body.bounds.min.y;
+    Body.scale(this.body, f, f);
+    Body.setMass(this.body, MASS);
+    Body.setInertia(this.body, Infinity);
+    Body.translate(this.body, { x: 0, y: (up * (h - h * f)) / 2 });
+    this.lift *= f;
+    this.sprite.setScale((wu(0.01) / TEX_SCALE) * k);
+    this.size = k;
+  }
+
   /** -1 left, 1 right, 0 stop (from the arrows). */
   setMove(dir: -1 | 0 | 1) {
     this.move = dir;
@@ -163,7 +193,17 @@ export class Boy {
   tune(t: { speed?: number; jump?: number; gravity?: number }) {
     if (t.speed !== undefined) this.speed = t.speed;
     if (t.jump !== undefined) this.jumpSpeed = t.jump;
-    if (t.gravity !== undefined) this.body.gravityScale = { x: t.gravity, y: t.gravity };
+    if (t.gravity !== undefined) {
+      this.gravity = t.gravity;
+      this.body.gravityScale = { x: t.gravity, y: t.gravity * (this.antigravity ? -1 : 1) };
+    }
+  }
+
+  /** BoyScript.ToggleGravity: gravity pulls him up instead (or back down), and he turns over. */
+  toggleGravity() {
+    this.antigravity = !this.antigravity;
+    this.body.gravityScale = { x: this.gravity, y: this.gravity * (this.antigravity ? -1 : 1) };
+    this.sprite.setFlipY(this.antigravity);
   }
 
   /** Jump on the next update, if standing on something. */
@@ -218,6 +258,21 @@ export class Boy {
   /** Still in play: not dead and not gone through the exit. */
   get alive() {
     return !this.frozen;
+  }
+
+  /**
+   * Drawn into a black hole (BlackWhole.SuckBoy): out of play, he glides to (x, y) in 1 s and
+   * shrinks away (InExpo), then done().
+   */
+  suck(x: number, y: number, done: () => void) {
+    if (this.frozen) return;
+    this.frozen = true;
+    this.scene.matter.world.remove(this.body);
+    setWalkingSound(false);
+    const s = this.sprite;
+    s.anims.stop();
+    s.scene.tweens.add({ targets: s, x, y, duration: 1000, ease: 'Linear' });
+    s.scene.tweens.add({ targets: s, scale: 0, duration: 1000, ease: 'Expo.easeIn', onComplete: done });
   }
 
   /** Dies (BoyScript.Die): sound, the soul animation, then done() (the level restarts). */
@@ -309,10 +364,12 @@ export class Boy {
   /** Called every frame after the physics step (BoyScript.Update). */
   update() {
     if (this.frozen) return;
-    this.sprite.setPosition(this.body.position.x, this.body.position.y - this.lift + this.sink);
+    const up = this.antigravity ? -1 : 1;
+    this.sprite.setPosition(this.body.position.x, this.body.position.y - (this.lift - this.sink) * up);
     const contacts = contactsOf(this.scene, this.body);
     // What he stands on (BoyScript.ChechColliding: normal.y > 0.85, |normal.x| < 0.55).
-    this.ground = contacts.filter((c) => c.ny > 0.85 && Math.abs(c.nx) < 0.55).map((c) => c.other);
+    // Upside down: what is above him (normal.y < -0.85).
+    this.ground = contacts.filter((c) => c.ny * up > 0.85 && Math.abs(c.nx) < 0.55).map((c) => c.other);
     if (!this.started) {
       if (this.body.position.x > this.endX) {
         this.setVelocity(0, this.body.velocity.y);
@@ -324,6 +381,14 @@ export class Boy {
 
     // An idle boy keeps whatever speed he has (it dies down) and stays still.
     if (!this.controlled) return;
+    if (this.held) {
+      this.move = 0;
+      this.wantJump = false;
+      this.setVelocity(0, this.body.velocity.y);
+      setWalkingSound(false);
+      this.animate(0, 0);
+      return;
+    }
     const grounded = this.ground.length > 0 || this.onButton || this.onDeck;
     if (this.move !== 0) this.sprite.setFlipX(this.move < 0);
 
@@ -333,9 +398,9 @@ export class Boy {
     // nothing: he must land first.
     const now = this.scene.time.now;
     if (grounded && (this.onButton || this.onDeck || Math.abs(vy) < mv(JUMP_MAX_VY))) this.lastCouldJump = now;
-    if (this.wantJump && now - this.lastCouldJump <= COYOTE_MS) {
+    if (this.wantJump && (this.multiJump || now - this.lastCouldJump <= COYOTE_MS)) {
       this.lastCouldJump = -Infinity;
-      vy = -mv(this.jumpSpeed);
+      vy = -mv(this.jumpSpeed) * up;
       playSound('jump');
     }
     this.wantJump = false;
@@ -372,8 +437,9 @@ export class Boy {
     // As in BoyScript: on the ground the walk/idle clips, in the air rising or falling. Resting
     // contacts leave a tiny vy jitter, so rising means clearly moving up (screen y grows down).
     if (grounded) this.lastGrounded = now;
-    const rising = vy < -mv(JUMP_MAX_VY);
+    const vyUp = vy * up;
+    const rising = vyUp < -mv(JUMP_MAX_VY);
     const onGround = !rising && now - this.lastGrounded <= GROUND_GRACE_MS;
-    this.animate(this.move, onGround ? 0 : vy < 0 ? 1 : -1);
+    this.animate(this.move, onGround ? 0 : vyUp < 0 ? 1 : -1);
   }
 }

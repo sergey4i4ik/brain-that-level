@@ -1,0 +1,127 @@
+import Phaser from 'phaser';
+import { playClick } from '../audio';
+import { haloTexture } from '../halo';
+import { staticRect } from '../physics';
+import { wu, wx } from '../world';
+
+// LevelControls.prefab: a machine's own controls, shown in the level while the boy touches the
+// joystick: grey-rimmed white arrows left and right (1 either side) and a circle between them
+// (the middle button), drawn over everything.
+// The white icons (Unity's inner shapes); the grey rim is now the shared soft halo.
+// Over the grey level the controls' usual grey would blend in: here halo and pressed fill are
+// near-black instead.
+const DARK = { color: 0x1c1c1e, css: '#1c1c1e' };
+const PANEL = { arrow: { w: 0.775 * 0.82, h: 0.71 * 0.82 }, circle: { r: 0.3 } };
+
+// Joystick.prefab: joystick.png at 0.7 (0.68 x 1.02), solid; touching it shows the controls
+// (ButtonsPanel: toggles them on touching and on leaving). joystick.svg: the PNG traced.
+const STICK = { w: 0.68 * 0.7, h: 1.02 * 0.7 };
+
+export function preloadJoystick(load: Phaser.Loader.LoaderPlugin) {
+  load.svg('joystick', 'assets/objects/joystick.svg', { scale: 3 });
+}
+
+/** What the panel's buttons do (IControls: MoveLeft / MoveRight, StopMoving, MoveDown). */
+export interface PanelActions {
+  side(dir: -1 | 1): void;
+  stop(): void;
+  middle(): void;
+}
+
+/** A joystick standing in the level and the panel it brings up while the boy touches it. */
+export class JoystickPanel {
+  private scene: Phaser.Scene;
+  private panel: Phaser.GameObjects.Container;
+  private joystick: Phaser.GameObjects.Rectangle;
+  private act: PanelActions;
+
+  /** (x, y): the joystick, (px, py): the panel's centre, screen px. */
+  constructor(scene: Phaser.Scene, x: number, y: number, px: number, py: number, act: PanelActions) {
+    this.scene = scene;
+    this.act = act;
+    this.joystick = this.buildJoystick(x, y);
+    this.panel = this.buildPanel(px, py);
+  }
+
+  /** Called every frame: the panel shown while the boy touches the joystick. */
+  update(boyRect: Phaser.Geom.Rectangle | undefined) {
+    const touching = !!boyRect && Phaser.Geom.Rectangle.Overlaps(this.joystick.getBounds(), boyRect);
+    if (touching !== this.panel.visible) {
+      if (!touching) this.act.stop();
+      this.panel.setVisible(touching);
+    }
+  }
+
+  private buildJoystick(x: number, y: number) {
+    const w = wu(STICK.w);
+    const h = wu(STICK.h);
+    this.scene.add.image(x, y, 'joystick').setDisplaySize(w, h);
+    staticRect(this.scene, x, y, w, h, 'joystick');
+    // Its area, a little larger, to tell when he touches it.
+    return this.scene.add.rectangle(x, y, w + 6, h + 6).setVisible(false);
+  }
+
+  private buildPanel(x: number, y: number) {
+    const s = this.scene;
+    const c = s.add.container(x, y).setDepth(2).setVisible(false);
+    // White icons with the same soft halo as the level controls (near-black here), turning
+    // near-black while pressed.
+    const button = (bx: number, key: string, w: number, h: number, path: (g: CanvasRenderingContext2D | Phaser.GameObjects.Graphics) => void) => {
+      const bg = s.add.image(bx, 0, haloTexture(s, key, w, h, (ctx) => path(ctx), DARK.css));
+      const fg = s.add.graphics({ x: bx, y: 0 });
+      const draw = (pressed: boolean) => {
+        fg.clear().fillStyle(pressed ? DARK.color : 0xffffff, 1);
+        path(fg);
+      };
+      draw(false);
+      const zone = s.add.zone(bx, 0, w + wu(0.2), h + wu(0.2)).setInteractive();
+      c.add([bg, fg, zone]);
+      return { zone, draw };
+    };
+    const aw = wu(PANEL.arrow.w);
+    const ah = wu(PANEL.arrow.h);
+    for (const dir of [-1, 1] as const) {
+      const tri = (g: CanvasRenderingContext2D | Phaser.GameObjects.Graphics) => {
+        const p = [(dir * aw) / 2, 0, (-dir * aw) / 2, -ah / 2, (-dir * aw) / 2, ah / 2];
+        if (g instanceof Phaser.GameObjects.Graphics) g.fillTriangle(p[0], p[1], p[2], p[3], p[4], p[5]);
+        else {
+          g.beginPath();
+          g.moveTo(p[0], p[1]);
+          g.lineTo(p[2], p[3]);
+          g.lineTo(p[4], p[5]);
+          g.closePath();
+        }
+      };
+      const { zone, draw } = button(wx(dir), dir < 0 ? 'magnet-halo-left' : 'magnet-halo-right', aw, ah, tri);
+      const release = () => {
+        draw(false);
+        this.act.stop();
+      };
+      zone.on('pointerdown', () => {
+        draw(true);
+        this.act.side(dir);
+      });
+      zone.on('pointerup', release);
+      zone.on('pointerout', (p: Phaser.Input.Pointer) => p.isDown && release());
+    }
+    const r = wu(PANEL.circle.r);
+    const round = (g: CanvasRenderingContext2D | Phaser.GameObjects.Graphics) => {
+      if (g instanceof Phaser.GameObjects.Graphics) g.fillCircle(0, 0, r);
+      else {
+        g.beginPath();
+        g.arc(0, 0, r, 0, Math.PI * 2);
+        g.closePath();
+      }
+    };
+    const drop = button(0, 'magnet-halo-circle', r * 2, r * 2, round);
+    drop.zone.on('pointerdown', () => drop.draw(true));
+    drop.zone.on('pointerout', (p: Phaser.Input.Pointer) => p.isDown && drop.draw(false));
+    drop.zone.on('pointerup', () => {
+      drop.draw(false);
+      playClick();
+      this.act.middle();
+    });
+    return c;
+  }
+
+}

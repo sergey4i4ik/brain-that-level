@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { playSound } from '../audio';
-import { boundsOf, staticPolygon } from '../physics';
+import { boundsOf, staticPolygon, type MBody } from '../physics';
 import { wu, wx, wy } from '../world';
 import type { Boy } from './Boy';
 
@@ -11,6 +11,8 @@ import type { Boy } from './Boy';
 // other base and fades in (0.3 s). The other one does not send him back until he steps off it.
 
 const FRAME = { y: 0.15, w: 0.9, h: 1.15, color: 0x003464 };
+// Teleport.SetColors: a cloner's frame is dark green, its and its target's inside dark grey.
+const CLONER = { frame: 0x014d00, bg: 0x242424 };
 const BG = { y: 0.15, w: 0.8, h: 1.05, color: 0x000000, alpha: 0.96 };
 const BASE = { y: -0.4, scale: 0.85, w: 1.34, h: 0.13 };
 // Button_0's PolygonCollider2D, around its centre (y up), before its scale.
@@ -29,8 +31,15 @@ export interface TeleportPlacement {
   y: number;
   /** Base offset below the root when a level moves it (default -0.4). */
   baseY?: number;
+  /** Not there until the level shows it (an inactive GameObject: Level40.ShowTeleport). */
+  hidden?: boolean;
   /** Index of the paired teleport in the level's list (none: it only receives). */
   target?: number;
+  /**
+   * A cloner (clonnerType Boy): a boy standing in it is not sent but copied: a new boy appears on
+   * the target, if nothing stands there, and takes the controls (Teleport.Clone).
+   */
+  cloner?: true | 'box';
 }
 
 export class Teleport {
@@ -42,36 +51,101 @@ export class Teleport {
   private arrived = new Set<Boy>();
   /** Boys on their way out (fading). */
   private static busy = new Set<Boy>();
+  private parts: Phaser.GameObjects.Components.Visible[] = [];
+  private body: MBody;
+  private frame: Phaser.GameObjects.Rectangle;
+  private bg: Phaser.GameObjects.Rectangle;
+  readonly cloner: boolean;
+  /** Copies boxes instead of boys (clonnerType MovingObject). */
+  readonly clonesBoxes: boolean;
+  /** Set by the level for a cloner: makes the copy standing on `at` (of `box` for a box cloner). */
+  onClone?: (at: Teleport, box?: MBody) => void;
+  private arrivedBoxes = new Set<MBody>();
+  active = true;
 
   /** (ox, oy): screen position of the world origin. */
   constructor(scene: Phaser.Scene, ox: number, oy: number, p: TeleportPlacement) {
     this.scene = scene;
     const cx = ox + wx(p.x);
-    scene.add.rectangle(cx, oy + wy(p.y + FRAME.y), wu(FRAME.w), wu(FRAME.h), FRAME.color);
-    scene.add.rectangle(cx, oy + wy(p.y + BG.y), wu(BG.w), wu(BG.h), BG.color, BG.alpha);
+    this.cloner = !!p.cloner;
+    this.clonesBoxes = p.cloner === 'box';
+    this.frame = scene.add.rectangle(cx, oy + wy(p.y + FRAME.y), wu(FRAME.w), wu(FRAME.h), this.cloner ? CLONER.frame : FRAME.color);
+    this.bg = scene.add.rectangle(cx, oy + wy(p.y + BG.y), wu(BG.w), wu(BG.h), this.cloner ? CLONER.bg : BG.color, this.cloner ? 1 : BG.alpha);
+    this.parts.push(this.frame, this.bg);
     const by = oy + wy(p.y + (p.baseY ?? BASE.y));
-    scene.add.image(cx, by, 'button-base').setDisplaySize(wu(BASE.w * BASE.scale), wu(BASE.h * BASE.scale));
-    const body = staticPolygon(
+    this.parts.push(scene.add.image(cx, by, 'button-base').setDisplaySize(wu(BASE.w * BASE.scale), wu(BASE.h * BASE.scale)));
+    const body = (this.body = staticPolygon(
       scene,
       BASE_POLY.map(([px, py]) => ({ x: cx + wx(px * BASE.scale), y: by + wy(py * BASE.scale) })),
       'teleport',
-    );
+    ));
     this.base = { x: cx, y: by, top: body.bounds.min.y, halfW: (body.bounds.max.x - body.bounds.min.x) / 2 };
     Teleport.busy.clear();
+    if (p.hidden) this.setActive(false);
+  }
+
+  /** A cloner's target: dark grey inside. */
+  markClonerTarget() {
+    this.bg.setFillStyle(CLONER.bg, 1);
+  }
+
+  /** Where a boy appears on it: centre x and the base's top (screen px). */
+  get landing() {
+    return { x: this.base.x, top: this.base.top };
+  }
+
+  /** Teleport.SomethingOn: a boy (or a box) standing on it. */
+  occupied(boys: Boy[], boxes: MBody[] = []) {
+    return boys.some((b) => b.alive && this.isStandingOn(b)) || boxes.some((b) => this.bodyOn(b));
+  }
+
+  /** A box cloner, every frame: a box set down in its middle is copied onto the target. */
+  updateBoxes(boxes: MBody[], boys: Boy[]) {
+    if (!this.active || !this.clonesBoxes || !this.target?.active) return;
+    for (const b of boxes) {
+      if (!this.bodyOn(b)) {
+        this.arrivedBoxes.delete(b);
+        continue;
+      }
+      if (this.arrivedBoxes.has(b)) continue;
+      if (Math.hypot(b.position.x - this.base.x, b.position.y - this.base.y) / wu(1) >= CENTRE_RANGE + 0.2) continue;
+      this.arrivedBoxes.add(b);
+      if (!this.target.occupied(boys, boxes)) this.onClone?.(this.target, b);
+    }
+  }
+
+  private bodyOn(body: MBody) {
+    const b = boundsOf(body);
+    return Math.abs(b.bottom - this.base.top) <= STAND_TOLERANCE + 2 && b.right > this.base.x - this.base.halfW && b.left < this.base.x + this.base.halfW;
+  }
+
+  /** GameObject.SetActive: hidden, it neither shows, stands, sends nor receives. */
+  setActive(on: boolean) {
+    if (on === this.active) return;
+    this.active = on;
+    for (const o of this.parts) o.setVisible(on);
+    this.body.collisionFilter.mask = on ? 0xffffffff : 0;
   }
 
   /** Every frame after the boys' update: sends a boy standing in the middle of it away. */
   update(boys: Boy[]) {
+    if (!this.active || this.clonesBoxes) return;
     for (const boy of boys) {
       const on = boy.alive && this.isStandingOn(boy);
       if (!on) {
         this.arrived.delete(boy);
         continue;
       }
-      if (!this.target || this.arrived.has(boy) || Teleport.busy.has(boy)) continue;
+      if (!this.target?.active || this.arrived.has(boy) || Teleport.busy.has(boy)) continue;
       const dx = (boy.body.position.x - this.base.x) / wu(1);
       const dy = (boy.body.position.y - this.base.y) / wu(1);
-      if (Math.hypot(dx, dy) < CENTRE_RANGE) this.send(boy);
+      if (Math.hypot(dx, dy) >= CENTRE_RANGE) continue;
+      if (!this.cloner) this.send(boy);
+      else {
+        // Once per stepping on; nothing comes out where someone already stands.
+        this.arrived.add(boy);
+        if (!this.target.occupied(boys)) this.onClone?.(this.target);
+      }
     }
   }
 
