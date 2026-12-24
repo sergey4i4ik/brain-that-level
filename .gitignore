@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Unity source project (reference only, will be removed)
+TicTacToe/
