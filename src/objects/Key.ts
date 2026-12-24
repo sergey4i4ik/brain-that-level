@@ -24,13 +24,14 @@ const BOB = { height: 0.05, ms: 900 };
 
 export function preloadKey(load: Phaser.Loader.LoaderPlugin) {
   load.svg('key', 'assets/objects/key.svg', { scale: 4 });
-  load.audio('key', 'assets/sounds/key.mp3');
 }
 
 /** A key to collect (KeyScript, canPickUp off): the boy picks it up by touching it. */
 export class Key {
   readonly image: Phaser.GameObjects.Image;
   picked = false;
+  /** Drawn and touchable (Level21 hides it under a button). */
+  shown = true;
   private circles: Phaser.Geom.Circle[];
   private base: { x: number; y: number };
   /** Bobbing height (px, up). */
@@ -63,7 +64,12 @@ export class Key {
   }
 
   touches(rect: Phaser.Geom.Rectangle) {
-    return !this.picked && this.circles.some((c) => Phaser.Geom.Intersects.CircleToRectangle(c, rect));
+    return this.shown && !this.picked && this.circles.some((c) => Phaser.Geom.Intersects.CircleToRectangle(c, rect));
+  }
+
+  setShown(on: boolean) {
+    this.shown = on;
+    if (!this.picked) this.image.setVisible(on);
   }
 
   /** KeyScript.Picked: key sound, shrinks away. */

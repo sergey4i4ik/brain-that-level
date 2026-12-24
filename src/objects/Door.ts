@@ -12,10 +12,6 @@ const SCALE = 0.83;
 const BODY = { w: 0.29, h: 2.32 };
 const OPEN_MS = 1000;
 
-export function preloadDoor(load: Phaser.Loader.LoaderPlugin) {
-  load.audio('door', 'assets/sounds/door.mp3');
-}
-
 export class Door {
   readonly sprite: Phaser.GameObjects.Image;
   /** Solid body (Matter). */

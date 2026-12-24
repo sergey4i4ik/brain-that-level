@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { initSfx, synthJump, synthSpecial, synthButton, synthClick, synthDie, synthDoor, synthFinish, synthKey, synthTeleport, synthWalking } from './sfx';
 import { prefs } from './storage';
 
 // Port of the audio part of GameManager.cs: looping music at 0.1 volume + one-shot sounds.
@@ -8,6 +9,7 @@ let musicLoading = false;
 
 export function initAudio(g: Phaser.Game) {
   game = g;
+  initSfx(g);
 }
 
 /**
@@ -44,20 +46,33 @@ export function setSounds(on: boolean) {
 }
 
 export function playSound(key: string) {
-  if (prefs.sounds) game.sound.play(key);
+  if (!prefs.sounds) return;
+  // Made in code (they were button, door, die, teleport, key, finish, jump and special .mp3).
+  if (key === 'button') synthButton();
+  else if (key === 'door') synthDoor();
+  else if (key === 'die') synthDie();
+  else if (key === 'teleport') synthTeleport();
+  else if (key === 'key') synthKey();
+  else if (key === 'finish') synthFinish();
+  else if (key === 'jump') synthJump();
+  // The special key: rising when it turns something on (picks up), lower when off (puts down).
+  else if (key === 'special' || key === 'special-up') synthSpecial(true);
+  else if (key === 'special-down') synthSpecial(false);
+  else game.sound.play(key);
 }
 
-export const playClick = () => playSound('click');
+/** The UI click, made in code (it was click.mp3). */
+export const playClick = () => {
+  if (prefs.sounds) synthClick();
+};
 
-// GameManager.PlayStopWalkingSound: a looping footsteps track while the boy walks on the ground.
-let walking: Phaser.Sound.BaseSound | undefined;
+// GameManager.PlayStopWalkingSound: footsteps while the boy walks on the ground (made in code;
+// it was walking.mp3).
+let walkingOn = false;
 
 export function setWalkingSound(on: boolean) {
-  const play = on && prefs.sounds && game.cache.audio.exists('walking');
-  if (play && !walking?.isPlaying) {
-    walking ??= game.sound.add('walking', { loop: true });
-    walking.play();
-  } else if (!play && walking?.isPlaying) {
-    walking.stop();
-  }
+  const play = on && prefs.sounds;
+  if (play === walkingOn) return;
+  walkingOn = play;
+  synthWalking(play);
 }

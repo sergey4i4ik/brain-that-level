@@ -26,6 +26,14 @@ const BASE_POLY = [
 // How close (px) a body's bottom must be to the cap's top to count as resting on it. Generous
 // enough that the boy, falling after the sinking cap, still counts as on it.
 const STAND_TOLERANCE = 4;
+// How far (px) a body may be pressed into the cap and still count as on it: landing from a
+// height it sinks in for a frame before the physics pushes it out (dropped from mid-screen it
+// falls ~17 px a frame), and that must not let the button up and press it again (a doubled
+// click). About the cap and base together.
+const SINK_TOLERANCE = 24;
+// And it lets up only once nothing has been on it for this many frames in a row, so a single
+// frame lost in a landing cannot do it either.
+const OFF_FRAMES = 3;
 
 /** SVG textures, rasterised at 3x their 1px-per-Unity-pixel viewBox so they stay sharp. */
 export function preloadFloorButton(load: Phaser.Loader.LoaderPlugin) {
@@ -54,6 +62,13 @@ export class FloorButton {
   private onPressed: (button: FloorButton) => void;
   private locked: () => boolean;
   private occupied = false;
+  /** Frames in a row with nothing on it while occupied. */
+  private offFrames = 0;
+  /** Its click has played for this press: set when fully down, cleared once fully back up. */
+  private clicked = false;
+  private baseBody: MBody;
+  /** Shown and solid (GameObject.SetActive). */
+  active = true;
 
   /** (ox, oy): screen position of the world origin; (x, y): the prefab's world position. */
   constructor(scene: Phaser.Scene, ox: number, oy: number, x: number, y: number, onPressed: (button: FloorButton) => void, locked = () => false) {
@@ -68,7 +83,7 @@ export class FloorButton {
 
     const poly = (pts: number[][], cy: number) => pts.map(([px, py]) => ({ x: sx + wx(px), y: cy + wy(py) }));
     this.cap = staticPolygon(scene, poly(TOP_POLY, this.upY), 'button');
-    staticPolygon(scene, poly(BASE_POLY, this.base.y), 'button');
+    this.baseBody = staticPolygon(scene, poly(BASE_POLY, this.base.y), 'button');
     this.capDy = this.cap.position.y - this.upY;
   }
 
@@ -78,10 +93,12 @@ export class FloorButton {
    * them rest on it.
    */
   update(bodies: MBody[]) {
+    if (!this.active) return [];
     Body.setPosition(this.cap, { x: this.cap.position.x, y: this.top.y + this.capDy });
 
     const on = bodies.filter((b) => this.isOn(b));
-    const occupied = on.length > 0;
+    this.offFrames = on.length > 0 ? 0 : this.offFrames + 1;
+    const occupied = on.length > 0 || (this.occupied && this.offFrames < OFF_FRAMES);
     const stuck = this.pressed && this.blockUp;
     if (occupied && !this.occupied && !this.locked() && !stuck) this.pushDown();
     else if (!occupied && this.occupied && !stuck) this.letUp(); // stepped or jumped off, even mid-press
@@ -94,22 +111,42 @@ export class FloorButton {
     if (body.velocity.y < -0.5) return false;
     const b = boundsOf(body);
     const c = this.cap.bounds;
-    return Math.abs(b.bottom - c.min.y) <= STAND_TOLERANCE && b.right > c.min.x && b.left < c.max.x;
+    const gap = c.min.y - b.bottom;
+    return gap <= STAND_TOLERANCE && gap >= -SINK_TOLERANCE && b.right > c.min.x && b.left < c.max.x;
   }
 
   private pushDown() {
     this.scene.tweens.killTweensOf(this.top);
-    playSound('button');
     this.scene.tweens.add({
       targets: this.top,
       y: this.upY + wu(TRAVEL),
       duration: 200,
       ease: 'Linear',
       onComplete: () => {
+        // One click per press, however he landed: only when fully down, and not again until
+        // it has been fully up.
+        if (!this.clicked) playSound('button');
+        this.clicked = true;
         this.pressed = true;
         this.onPressed(this);
       },
     });
+  }
+
+  /** GameObject.SetActive: hidden, it is not there at all; shown again, it starts up. */
+  setActive(on: boolean) {
+    if (on === this.active) return;
+    this.active = on;
+    this.top.setVisible(on);
+    this.base.setVisible(on);
+    const world = this.scene.matter.world;
+    if (on) {
+      this.reset();
+      this.occupied = false;
+      world.add([this.cap, this.baseBody]);
+    } else {
+      world.remove([this.cap, this.baseBody]);
+    }
   }
 
   /** ButtonScript.Reset: back up at once, released and unblocked. */
@@ -117,12 +154,19 @@ export class FloorButton {
     this.scene.tweens.killTweensOf(this.top);
     this.top.y = this.upY;
     this.pressed = false;
+    this.clicked = false;
     this.blockUp = false;
   }
 
   private letUp() {
     this.pressed = false;
     this.scene.tweens.killTweensOf(this.top);
-    this.scene.tweens.add({ targets: this.top, y: this.upY, duration: 100, ease: 'Linear' });
+    this.scene.tweens.add({
+      targets: this.top,
+      y: this.upY,
+      duration: 100,
+      ease: 'Linear',
+      onComplete: () => (this.clicked = false),
+    });
   }
 }

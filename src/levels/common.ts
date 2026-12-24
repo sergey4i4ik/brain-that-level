@@ -41,6 +41,7 @@ export function decorWith(changes: [WoodName, Partial<WoodPlacement>][]): Wood[]
 const PREFABS: Partial<Record<WoodName, { scale: [number, number]; body: [number, number, number, number]; circle?: number }>> = {
   wood_4: { scale: [1.5, 1.5], body: [2.0329, 0.1969, -0.0007, 0.0019] },
   wood_5: { scale: [1.5, 1.5], body: [2.07, 0.21, 0, 0] },
+  wood_11: { scale: [1.5, 1.5], body: [2.0303, 0.1922, -0.0048, -0.0045] },
   wood_13: { scale: [1.26, 2.2], body: [1.678, 0.2046, -0.011, -0.0077] },
   wood_18: { scale: [1.5, 1.5], body: [1.6686, 0.191, -0.0037, -0.0024] },
   wood_19: { scale: [1.5, 1.5], body: [1.6419, 0.1926, -0.0039, 0.0271] },

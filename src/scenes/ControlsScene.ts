@@ -314,12 +314,20 @@ export class ControlsScene extends Phaser.Scene {
     const size = wu(TIGHT_ZONES ? PAUSE.icon + 2 * TIGHT_MARGIN : PAUSE.zone);
     const zone = this.add.zone(x, y, size, size).setInteractive({ useHandCursor: true });
     zone.on('pointerdown', () => icon.setAlpha(PAUSE_PRESSED_ALPHA));
-    zone.on('pointerout', () => icon.setAlpha(1));
+    // Slid off while held: cancelled. (A touch also gets pointerout when the finger lifts, after
+    // pointerup: then it is no longer down and the icon stays dimmed for the pause menu.)
+    zone.on('pointerout', (p: Phaser.Input.Pointer) => {
+      if (p.isDown) icon.setAlpha(1);
+    });
     zone.on('pointerup', () => {
-      icon.setAlpha(1);
+      // Stays dimmed: the pause menu comes up over it at once and would dim it again anyway
+      // (lit for a moment in between, it looked like a blink). Lit again when play resumes.
       playClick();
       this.handlers.pause();
     });
+    const lit = () => icon.setAlpha(1);
+    this.events.on('resume', lit);
+    this.events.once('shutdown', () => this.events.off('resume', lit));
     this.views.set('pause', { objects: [icon], draw: () => {} });
     this.zones.set('pause', zone);
   }

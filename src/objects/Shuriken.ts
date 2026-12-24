@@ -26,6 +26,11 @@ export interface ShurikenPlacement {
   turn?: number;
   /** Vanishes and comes back (isHidding): seconds shown first, seconds away. */
   hiding?: { start?: number; away?: number };
+  /**
+   * Carried back and forth (a LanceMover: FloatingDeckScript): x (or y when vertical) runs to
+   * `to` first, then between `from` and `to`, seconds per run.
+   */
+  move?: { from: number; to: number; duration: number; vertical?: boolean };
 }
 
 export function preloadShuriken(load: Phaser.Loader.LoaderPlugin) {
@@ -48,6 +53,23 @@ export class Shuriken {
     this.image = scene.add
       .image(ox + wx(p.x), oy + wy(p.y), 'shuriken')
       .setDisplaySize(wu((VIEW.w / 100) * s), wu((VIEW.h / 100) * s));
+    if (p.move) {
+      const m = p.move;
+      const key = m.vertical ? 'y' : 'x';
+      const at = (v: number) => (m.vertical ? oy + wy(v) : ox + wx(v));
+      const from = at(m.from);
+      const to = at(m.to);
+      const ms = m.duration * 1000;
+      const first = (Math.abs(this.image[key] - to) / Math.abs(to - from)) * ms;
+      scene.tweens.add({
+        targets: this.image,
+        [key]: to,
+        duration: first,
+        ease: 'Linear',
+        // Then back to the start and out again, for ever.
+        onComplete: () => scene.tweens.add({ targets: this.image, [key]: from, duration: ms, ease: 'Linear', yoyo: true, repeat: -1 }),
+      });
+    }
     if (p.hiding) this.hideAfter(scene, (p.hiding.start ?? 2) * 1000, (p.hiding.away ?? 2) * 1000);
   }
 

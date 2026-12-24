@@ -1,0 +1,107 @@
+import Phaser from 'phaser';
+import { playSound } from '../audio';
+import { boundsOf, staticPolygon } from '../physics';
+import { wu, wx, wy } from '../world';
+import type { Boy } from './Boy';
+
+// Teleport.prefab: a doorway drawn in code (Frame: dark blue, 0.9 x 1.15; Bg: black, 0.8 x 1.05,
+// both 0.15 above the root) standing on a button base (Button.png#Button_0 at 0.85 scale, 0.4
+// below the root), which is solid. Standing on the base near its centre (Teleport.CheckInCenter:
+// within 0.51 of it) sends the boy to the paired teleport: he fades out (0.3 s), appears on the
+// other base and fades in (0.3 s). The other one does not send him back until he steps off it.
+
+const FRAME = { y: 0.15, w: 0.9, h: 1.15, color: 0x003464 };
+const BG = { y: 0.15, w: 0.8, h: 1.05, color: 0x000000, alpha: 0.96 };
+const BASE = { y: -0.4, scale: 0.85, w: 1.34, h: 0.13 };
+// Button_0's PolygonCollider2D, around its centre (y up), before its scale.
+const BASE_POLY = [
+  [-0.63, 0.063],
+  [-0.67, -0.065],
+  [0.67, -0.065],
+  [0.63, 0.063],
+];
+const CENTRE_RANGE = 0.51;
+const FADE_MS = 300;
+const STAND_TOLERANCE = 4;
+
+export interface TeleportPlacement {
+  x: number;
+  y: number;
+  /** Base offset below the root when a level moves it (default -0.4). */
+  baseY?: number;
+  /** Index of the paired teleport in the level's list. */
+  target: number;
+}
+
+export class Teleport {
+  target?: Teleport;
+  private scene: Phaser.Scene;
+  /** Centre of the base and its top edge (screen px). */
+  private base: { x: number; y: number; top: number; halfW: number };
+  /** Boys just sent here: not sent back until they step off. */
+  private arrived = new Set<Boy>();
+  /** Boys on their way out (fading). */
+  private static busy = new Set<Boy>();
+
+  /** (ox, oy): screen position of the world origin. */
+  constructor(scene: Phaser.Scene, ox: number, oy: number, p: TeleportPlacement) {
+    this.scene = scene;
+    const cx = ox + wx(p.x);
+    scene.add.rectangle(cx, oy + wy(p.y + FRAME.y), wu(FRAME.w), wu(FRAME.h), FRAME.color);
+    scene.add.rectangle(cx, oy + wy(p.y + BG.y), wu(BG.w), wu(BG.h), BG.color, BG.alpha);
+    const by = oy + wy(p.y + (p.baseY ?? BASE.y));
+    scene.add.image(cx, by, 'button-base').setDisplaySize(wu(BASE.w * BASE.scale), wu(BASE.h * BASE.scale));
+    const body = staticPolygon(
+      scene,
+      BASE_POLY.map(([px, py]) => ({ x: cx + wx(px * BASE.scale), y: by + wy(py * BASE.scale) })),
+      'teleport',
+    );
+    this.base = { x: cx, y: by, top: body.bounds.min.y, halfW: (body.bounds.max.x - body.bounds.min.x) / 2 };
+    Teleport.busy.clear();
+  }
+
+  /** Every frame after the boys' update: sends a boy standing in the middle of it away. */
+  update(boys: Boy[]) {
+    for (const boy of boys) {
+      const on = boy.alive && this.isStandingOn(boy);
+      if (!on) {
+        this.arrived.delete(boy);
+        continue;
+      }
+      if (!this.target || this.arrived.has(boy) || Teleport.busy.has(boy)) continue;
+      const dx = (boy.body.position.x - this.base.x) / wu(1);
+      const dy = (boy.body.position.y - this.base.y) / wu(1);
+      if (Math.hypot(dx, dy) < CENTRE_RANGE) this.send(boy);
+    }
+  }
+
+  private isStandingOn(boy: Boy) {
+    const b = boundsOf(boy.body);
+    return Math.abs(b.bottom - this.base.top) <= STAND_TOLERANCE && b.right > this.base.x - this.base.halfW && b.left < this.base.x + this.base.halfW;
+  }
+
+  /** Teleport.Disappear: fade out, then the target takes him (Appear). */
+  private send(boy: Boy) {
+    const target = this.target;
+    if (!target) return;
+    Teleport.busy.add(boy);
+    playSound('teleport');
+    this.scene.tweens.add({
+      targets: boy.sprite,
+      alpha: 0,
+      duration: FADE_MS,
+      onComplete: () => {
+        Teleport.busy.delete(boy);
+        if (boy.alive) target.receive(boy);
+      },
+    });
+  }
+
+  /** Teleport.Appear: put him on this base, centred, and fade him in. */
+  private receive(boy: Boy) {
+    this.arrived.add(boy);
+    const b = boundsOf(boy.body);
+    boy.carry(this.base.x - boy.body.position.x, this.base.top - b.bottom);
+    this.scene.tweens.add({ targets: boy.sprite, alpha: 1, duration: FADE_MS });
+  }
+}

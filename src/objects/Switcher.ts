@@ -8,7 +8,7 @@ import { wu, wx, wy } from '../world';
 // (twoSides false, autoTurnOnTime 0 in the levels so far).
 
 const SCALE = 0.6;
-// switcher.svg: the 93 x 117 px picture with 3 px around it for the shadow.
+// switcher-base.svg + switcher-lever.svg: the 93 x 117 px picture with 3 px around it for the shadow.
 const VIEW = { x: -3, y: -3, w: 99, h: 123 };
 const SIZE = { w: 93, h: 117 };
 // Solid parts in picture pixels, matching the drawing: the wall plate, the half ring, the arm
@@ -18,37 +18,54 @@ const RING = { x: 19.5, y: 58.5, r: 33 };
 const ARM = { from: [44, 43], to: [79, 13], w: 6.5 };
 const KNOB = { x: 80, y: 12, r: 11.5 };
 
-export interface SwitcherPlacement<A extends string = string> {
+export interface SwitcherPlacement<A = unknown> {
   x: number;
   y: number;
   /** What switching it on does (SwitcherScript.gameManagerFunction). */
   action: A;
   /** Mirrored left to right (negative x scale): on a right-hand wall. */
   mirror?: boolean;
+  /** Every bump flips it, on and off, running the action each time (SwitcherScript.twoSides). */
+  twoSides?: boolean;
+  /** Not there at the start (inactive GameObject) until the level shows it. */
+  hidden?: boolean;
 }
 
 export function preloadSwitcher(load: Phaser.Loader.LoaderPlugin) {
-  load.svg('switcher', 'assets/objects/switcher.svg', { scale: 3 });
+  load.svg('switcher-base', 'assets/objects/switcher-base.svg', { scale: 3 });
+  load.svg('switcher-lever', 'assets/objects/switcher-lever.svg', { scale: 3 });
 }
 
 export class Switcher {
-  readonly image: Phaser.GameObjects.Image;
+  /** The wall plate and half ring: fixed. */
+  readonly base: Phaser.GameObjects.Image;
+  /** The arm and knob: mirrored top to bottom when on. */
+  readonly lever: Phaser.GameObjects.Image;
   isOn = false;
   private scene: Phaser.Scene;
   private off: MBody;
   private on: MBody;
   private onSwitched: () => void;
   private mirror: boolean;
+  private twoSides: boolean;
+  private active = true;
+  /** Two-sided: no flipping back within 0.5 s of a flip (wasSwitchedTimer). */
+  private lastSwitch = -Infinity;
 
   /** (ox, oy): screen position of the world origin; (x, y): the prefab's position (its centre). */
-  constructor(scene: Phaser.Scene, ox: number, oy: number, x: number, y: number, onSwitched: () => void, mirror = false) {
+  constructor(scene: Phaser.Scene, ox: number, oy: number, p: SwitcherPlacement<unknown>, onSwitched: () => void) {
+    const { x, y, mirror = false } = p;
     this.scene = scene;
     this.onSwitched = onSwitched;
     this.mirror = mirror;
+    this.twoSides = !!p.twoSides;
     const cx = ox + wx(x);
     const cy = oy + wy(y);
-    this.image = scene.add.image(cx, cy, 'switcher').setDisplaySize(wu((VIEW.w / 100) * SCALE), wu((VIEW.h / 100) * SCALE))
-      .setFlipX(mirror);
+    // Same frame for both; the lever goes under the plate, its foot hidden by the ring.
+    const add = (key: string) =>
+      scene.add.image(cx, cy, key).setDisplaySize(wu((VIEW.w / 100) * SCALE), wu((VIEW.h / 100) * SCALE)).setFlipX(mirror);
+    this.lever = add('switcher-lever');
+    this.base = add('switcher-base');
     // The picture's centre is the prefab's position; the view box adds 3 px on every side.
     const k = wu(SCALE / 100);
     this.off = this.buildBody(cx, cy, k, false);
@@ -56,13 +73,29 @@ export class Switcher {
     scene.matter.world.add(this.off);
 
     const onCollide = (e: { pairs: { bodyA: MBody; bodyB: MBody }[] }) => {
-      if (this.isOn) return;
-      const hit = e.pairs.some((p) => p.bodyA.parent === this.off || p.bodyB.parent === this.off);
-      if (hit) this.switchOn();
+      if (!this.active || (!this.twoSides && this.isOn)) return;
+      const body = this.isOn ? this.on : this.off;
+      if (!e.pairs.some((pr) => pr.bodyA.parent === body || pr.bodyB.parent === body)) return;
+      const now = scene.time.now;
+      if (this.twoSides && now - this.lastSwitch < 500) return;
+      this.lastSwitch = now;
+      this.switch(!this.isOn);
     };
     scene.matter.world.on('collisionstart', onCollide);
     // The world may already be gone when the scene shuts down (it drops its listeners itself).
     scene.events.once('shutdown', () => scene.matter.world?.off('collisionstart', onCollide));
+    if (p.hidden) this.setActive(false);
+  }
+
+  /** GameObject.SetActive: hidden, it is not there at all. */
+  setActive(on: boolean) {
+    if (on === this.active) return;
+    this.active = on;
+    this.base.setVisible(on);
+    this.lever.setVisible(on);
+    const body = this.isOn ? this.on : this.off;
+    if (on) this.scene.matter.world.add(body);
+    else this.scene.matter.world.remove(body);
   }
 
   /** The lever's solid shape, as drawn (or mirrored top to bottom when on). */
@@ -99,12 +132,16 @@ export class Switcher {
     return body;
   }
 
-  /** SwitcherScript.Switch(true): flip, click, run the level's function. */
-  private switchOn() {
-    this.isOn = true;
-    this.image.setFlipY(true);
-    this.scene.matter.world.remove(this.off);
-    this.scene.matter.world.add(this.on);
+  /** SwitcherScript.Switch: flip, click, run the level's function. */
+  switch(on: boolean) {
+    if (on !== this.isOn) {
+      this.isOn = on;
+      this.lever.setFlipY(on);
+      if (this.active) {
+        this.scene.matter.world.remove(on ? this.off : this.on);
+        this.scene.matter.world.add(on ? this.on : this.off);
+      }
+    }
     playSound('button');
     this.onSwitched();
   }

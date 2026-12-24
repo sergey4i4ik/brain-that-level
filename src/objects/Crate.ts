@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
-import { Body, type MBody } from '../physics';
+import { playSound } from '../audio';
+import { Body, boundsOf, type MBody } from '../physics';
 import { wu, wx, wy } from '../world';
+import type { Boy } from './Boy';
 import { addWood } from './wood';
 
 // woods/wood_17.prefab (tag MovingObject, MovingObjectScript): a hollow wooden box with a
@@ -14,6 +16,11 @@ const BODY = { w: 0.8082, h: 0.7841, x: -0.0112, y: 0.0042 };
 // it and walk it along, balancing.
 const BALL = { radius: 0.19, scale: 1.7, damping: 0.35 };
 const MASS = 10;
+// MovingObjectScript with canPickUp: the special key picks the box up when its centre is within
+// 0.7 of the boy's (beside him, not under him); held, it shrinks to 0.4 and rides at his middle
+// (0.12 below his centre), with no collider. Put down, it is back to full size under his feet,
+// lifting him onto it.
+const PICK = { range: 0.7, scale: 0.4, dy: -0.12 };
 const MATERIAL = { friction: 0.4, frictionStatic: 0.5, restitution: 0, frictionAir: 0 };
 
 export interface CratePlacement {
@@ -21,6 +28,10 @@ export interface CratePlacement {
   y: number;
   /** A rolling ball (wood_47) instead of the box; scale like its localScale. */
   ball?: { scale?: number };
+  /** localScale of the box (default 1). */
+  scale?: number;
+  /** The special key picks it up and puts it down (canPickUp, a box only). */
+  pickable?: boolean;
 }
 
 export class Crate {
@@ -28,8 +39,17 @@ export class Crate {
   readonly body: MBody;
   /** Collider centre relative to the picture's centre (px, unrotated). */
   private offset: { x: number; y: number };
+  readonly pickable: boolean;
+  /** The boy carrying it. */
+  holder?: Boy;
+  private scene: Phaser.Scene;
+  private scale: { x: number; y: number };
+  /** Box size against the prefab's (localScale). */
+  private size = 1;
 
   constructor(scene: Phaser.Scene, ox: number, oy: number, p: CratePlacement) {
+    this.scene = scene;
+    this.pickable = !!p.pickable && !p.ball;
     if (p.ball) {
       const k = p.ball.scale ?? BALL.scale;
       this.image = addWood(scene, ox, oy, 'wood_47', { x: p.x, y: p.y, scale: [k, k] });
@@ -41,18 +61,61 @@ export class Crate {
         frictionAir: BALL.damping / 60,
       }, 160);
     } else {
-      this.image = addWood(scene, ox, oy, 'wood_17', { x: p.x, y: p.y });
-      this.offset = { x: wx(BODY.x), y: wy(BODY.y) };
-      this.body = scene.matter.add.rectangle(this.image.x + this.offset.x, this.image.y + this.offset.y, wu(BODY.w), wu(BODY.h), {
+      const k = (this.size = p.scale ?? 1);
+      this.image = addWood(scene, ox, oy, 'wood_17', { x: p.x, y: p.y, scale: [k, k] });
+      this.offset = { x: wx(BODY.x * k), y: wy(BODY.y * k) };
+      this.body = scene.matter.add.rectangle(this.image.x + this.offset.x, this.image.y + this.offset.y, wu(BODY.w * k), wu(BODY.h * k), {
         label: 'crate',
         ...MATERIAL,
       });
     }
     Body.setMass(this.body, MASS);
+    this.scale = { x: this.image.scaleX, y: this.image.scaleY };
+  }
+
+  /** Close enough for him to pick it up (MovingObjectScript.IsNear). */
+  isNear(boy: Boy) {
+    if (!this.pickable || this.holder) return false;
+    const d = Math.hypot(this.image.x - boy.body.position.x, this.image.y - boy.body.position.y);
+    return d < wu(PICK.range);
+  }
+
+  /** MovingObjectScript.PickUp: no collider, small, in his hands, drawn in front of him. */
+  pickUp(boy: Boy) {
+    playSound('special-up');
+    this.holder = boy;
+    this.scene.matter.world.remove(this.body);
+    this.image.setScale((this.scale.x * PICK.scale) / this.size, (this.scale.y * PICK.scale) / this.size).setRotation(0);
+    this.image.setDepth(boy.sprite.depth + 1);
+    this.followHolder();
+  }
+
+  /** MovingObjectScript.PutDown: full size on the floor under him; he ends up standing on it. */
+  putDown() {
+    const boy = this.holder;
+    if (!boy) return;
+    playSound('special-down');
+    this.holder = undefined;
+    const feet = boundsOf(boy.body).bottom;
+    const h = wu(BODY.h * this.size);
+    boy.carry(0, -h);
+    Body.setAngle(this.body, 0);
+    Body.setVelocity(this.body, { x: 0, y: 0 });
+    Body.setAngularVelocity(this.body, 0);
+    Body.setPosition(this.body, { x: boy.body.position.x, y: feet - h / 2 });
+    this.scene.matter.world.add(this.body);
+    this.image.setScale(this.scale.x, this.scale.y).setDepth(0);
+    this.update();
+  }
+
+  private followHolder() {
+    const boy = this.holder!;
+    this.image.setPosition(boy.body.position.x, boy.body.position.y - wu(PICK.dy)).setAlpha(boy.sprite.alpha);
   }
 
   /** Every frame after the physics step: the picture follows the body, turned with it. */
   update() {
+    if (this.holder) return this.followHolder();
     const a = this.body.angle;
     const cos = Math.cos(a);
     const sin = Math.sin(a);

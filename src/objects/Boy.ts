@@ -22,6 +22,8 @@ const SIZE = { w: FRAME.w / 100, h: FRAME.h / 100 };
 const BODY = { w: 0.225, h: 0.81 };
 /** How much a ball's surface carries him along (1: as if he could not slip on it). */
 const BALL_GRIP = 1;
+/** An idle boy (BoyScript.freezeMaterial, linear damping 10). */
+const IDLE = { friction: 0.4, frictionStatic: 0.5, damping: 10 };
 /** How hard his weight rolls a ball: u/s² for each unit he stands off its top. */
 const BALL_LEAN = 12;
 // BoyScript: walking speed, jump velocity (units/s); at the start he walks in at speed + 0.5
@@ -34,6 +36,8 @@ const JUMP_MAX_VY = 0.5;
 // Contacts can drop out for a physics step while walking; for the animation he still counts as
 // on the ground this long after the last one (ms).
 const GROUND_GRACE_MS = 80;
+/** A jump pressed this long after stepping off an edge still goes off. */
+const COYOTE_MS = 100;
 // Boy.prefab Rigidbody2D mass; his material has no friction (Boy.physicsMaterial2D).
 const MASS = 2;
 // Death: he bursts into pieces that fly out, fall and fade; then the level restarts (Unity: a
@@ -52,13 +56,6 @@ const DEATH = {
   fadeMs: 350,
   restartMs: 1100,
 };
-
-/** Sounds; the picture and its animations are drawn in code (boyRig.ts). */
-export function preloadBoy(load: Phaser.Loader.LoaderPlugin) {
-  load.audio('jump', 'assets/sounds/jump.mp3');
-  load.audio('walking', 'assets/sounds/walking.mp3');
-  load.audio('die', 'assets/sounds/die.mp3');
-}
 
 /**
  * Animation for a walking direction and vertical state (Boy.controller's blend tree):
@@ -87,9 +84,15 @@ export class Boy {
   onButton = false;
   /** Riding a floating deck (set by the deck each frame): counts as on the ground. */
   onDeck = false;
+  /** How far (px) his picture is drawn below his body (riding a spring's cap down). */
+  sink = 0;
+  /** Takes the controls (false: an idle boy waiting for his turn). */
+  private controlled = true;
   private frozen = false;
   private move: -1 | 0 | 1 = 0;
   private wantJump = false;
+  /** The last time he stood where he could jump from. */
+  private lastCouldJump = -Infinity;
   private endX: number;
   private clip?: ClipName;
   private scene: Phaser.Scene;
@@ -129,6 +132,11 @@ export class Boy {
       this.started = true;
       this.animate(0, 0);
     }
+  }
+
+  /** Standing on something (BoyScript.isGrounded). */
+  get isGrounded() {
+    return this.ground.length > 0 || this.onButton || this.onDeck;
   }
 
   /** Axis-aligned box of his collider. */
@@ -270,10 +278,25 @@ export class Boy {
     this.sprite.play(animKey(clip));
   }
 
+  /**
+   * Whether he takes the controls. Several boys taking turns (multiBoys Switching): the idle
+   * ones ignore them and stay put (BoyScript.Freeze: the box material with friction, linear
+   * damping 10) and are drawn behind.
+   */
+  setControlled(on: boolean) {
+    this.controlled = on;
+    this.move = 0;
+    this.wantJump = false;
+    this.body.friction = on ? 0 : IDLE.friction;
+    this.body.frictionStatic = on ? 0 : IDLE.frictionStatic;
+    this.body.frictionAir = on ? 0 : IDLE.damping / 60;
+    if (!on) this.animate(0, 0);
+  }
+
   /** Called every frame after the physics step (BoyScript.Update). */
   update() {
     if (this.frozen) return;
-    this.sprite.setPosition(this.body.position.x, this.body.position.y - this.lift);
+    this.sprite.setPosition(this.body.position.x, this.body.position.y - this.lift + this.sink);
     const contacts = contactsOf(this.scene, this.body);
     // What he stands on (BoyScript.ChechColliding: normal.y > 0.85, |normal.x| < 0.55).
     this.ground = contacts.filter((c) => c.ny > 0.85 && Math.abs(c.nx) < 0.55).map((c) => c.other);
@@ -286,17 +309,23 @@ export class Boy {
       return;
     }
 
+    // An idle boy keeps whatever speed he has (it dies down) and stays still.
+    if (!this.controlled) return;
     const grounded = this.ground.length > 0 || this.onButton || this.onDeck;
     if (this.move !== 0) this.sprite.setFlipX(this.move < 0);
 
     let vy = this.dragging ? 0 : this.body.velocity.y;
-    if (this.wantJump) {
-      this.wantJump = false;
-      if (grounded && (this.onButton || this.onDeck || Math.abs(vy) < mv(JUMP_MAX_VY))) {
-        vy = -mv(JUMP);
-        playSound('jump');
-      }
+    // Unity jumps only on the very frame he stands. Touch input and the eye lag a few frames, so
+    // a press just after he steps off an edge still jumps (COYOTE_MS). A press in the air does
+    // nothing: he must land first.
+    const now = this.scene.time.now;
+    if (grounded && (this.onButton || this.onDeck || Math.abs(vy) < mv(JUMP_MAX_VY))) this.lastCouldJump = now;
+    if (this.wantJump && now - this.lastCouldJump <= COYOTE_MS) {
+      this.lastCouldJump = -Infinity;
+      vy = -mv(JUMP);
+      playSound('jump');
     }
+    this.wantJump = false;
 
     setWalkingSound(grounded && this.move !== 0);
     let vx = this.move * mv(SPEED);
@@ -329,7 +358,6 @@ export class Boy {
     this.setVelocity(vx, vy);
     // As in BoyScript: on the ground the walk/idle clips, in the air rising or falling. Resting
     // contacts leave a tiny vy jitter, so rising means clearly moving up (screen y grows down).
-    const now = this.scene.time.now;
     if (grounded) this.lastGrounded = now;
     const rising = vy < -mv(JUMP_MAX_VY);
     const onGround = !rising && now - this.lastGrounded <= GROUND_GRACE_MS;

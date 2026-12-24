@@ -5,7 +5,7 @@ import { initAudio } from '../audio';
 import { createUiTextures } from '../textures';
 
 /** Dev builds open this level on start (see the end of create()). */
-const DEV_START_LEVEL = 31;
+const DEV_START_LEVEL = 24;
 
 /** Loads fonts, translations and the assets the menu needs, then shows the splash. */
 export class BootScene extends Phaser.Scene {
@@ -18,8 +18,6 @@ export class BootScene extends Phaser.Scene {
     this.load.json('translates', 'data/translates.json');
     this.load.json('languages', 'data/languages.json');
     this.load.image('brain', 'images/brain.png');
-    this.load.audio('click', 'sounds/click.mp3');
-    this.load.audio('button', 'sounds/button.mp3');
     this.load.image('bg-bubbles', 'images/bg-bubbles.png');
     // Curved icon glyphs as SVG, rasterised at 2x their on-screen size. Borders and the
     // simple glyphs (menu, pause, play) are drawn in code, see ui.ts.
@@ -46,6 +44,8 @@ export class BootScene extends Phaser.Scene {
     // ?level=61). ?scene=Splash / ?scene=Menu opens that scene instead. The pause menu leads
     // back to the main menu and the level list.
     const params = new URLSearchParams(location.search);
+    // Words for side-by-side comparisons across the top (see dev/variants.ts), over everything.
+    this.scene.launch('DevPicker');
     const scene = params.get('scene');
     if (scene) this.scene.start(scene);
     else this.scene.start('Level', { level: Number(params.get('level')) || DEV_START_LEVEL });

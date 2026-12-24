@@ -24,9 +24,10 @@ export interface SpikePlacement {
   /**
    * Sinks into the floor and shoots back up, over and over (PeakVHidding: HiddingPeakScript).
    * Seconds: move = sinking (linear), waitDown before sinking, waitUp before rising (0.1 s).
-   * sink: which way it goes in (default down; PeakHidding: left, or right with rotate).
+   * sink: which way it goes in (default down; PeakHidding: left, or right with rotate;
+   * PeakVHidding with rotate hangs from the ceiling and goes up).
    */
-  hiding?: { move?: number; waitUp?: number; waitDown?: number; sink?: 'down' | 'left' | 'right' };
+  hiding?: { move?: number; waitUp?: number; waitDown?: number; sink?: 'down' | 'up' | 'left' | 'right' };
 }
 
 const RISE_MS = 100;
@@ -83,10 +84,10 @@ export class Spike {
       // Sinks by its full size along the way it goes plus 0.1 (HiddingPeakScript: bounds + margin).
       const h = p.hiding;
       const sink = h.sink ?? 'down';
-      this.sinkDir = sink === 'down' ? { x: 0, y: 1 } : { x: sink === 'left' ? -1 : 1, y: 0 };
+      this.sinkDir = { down: { x: 0, y: 1 }, up: { x: 0, y: -1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } }[sink];
       const bw = Math.abs(((VIEW.w - 8) / 100) * s * Math.cos(r)) + Math.abs(((VIEW.h - 8) / 100) * s * Math.sin(r));
       const bh = Math.abs(((VIEW.w - 8) / 100) * s * Math.sin(r)) + Math.abs(((VIEW.h - 8) / 100) * s * Math.cos(r));
-      const height = sink === 'down' ? bh : bw;
+      const height = sink === 'down' || sink === 'up' ? bh : bw;
       this.depth = wu(height + 0.1);
       this.moveMs = (h.move ?? 1.75) * 1000;
       this.sinkAfter((h.waitDown ?? 0.5) * 1000, wu(height + 0.1), (h.move ?? 1.75) * 1000, (h.waitUp ?? 0.5) * 1000, (h.waitDown ?? 0.5) * 1000);

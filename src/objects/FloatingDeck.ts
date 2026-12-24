@@ -21,6 +21,8 @@ export interface FloatingDeckPlacement {
   duration: number;
   vertical?: boolean;
   wood?: WoodName;
+  /** Waits for start() (FloatingDeckScript.autoStart off). */
+  autoStart?: boolean;
   /** A key lying on it (parented to it in Unity), offset from the deck in world units. */
   key?: { dx: number; dy: number };
 }
@@ -33,14 +35,18 @@ export class FloatingDeck {
   static readonly KEEP_TOLERANCE = 24;
   /** How far (px) his feet may be pressed into it and still count as standing on it. */
   static readonly SINK_TOLERANCE = 12;
-  /** Whether he stood on it last frame. */
-  private carrying = false;
+  /** The boys standing on it last frame. */
+  private carrying = new Set<Boy>();
   /** Solid body (Matter). */
   readonly solid: MBody;
   private bodyOffset: { x: number; y: number };
   /** Things that ride along with it (keys lying on it). */
   readonly riders: { move(dx: number, dy: number): void }[] = [];
   private last: { x: number; y: number };
+  /** Moving (FloatingDeckScript.wasStarted). */
+  started = false;
+  private scene: Phaser.Scene;
+  private run: { key: 'x' | 'y'; from: number; to: number; ms: number };
 
   /** (ox, oy): screen position of the world origin. */
   constructor(scene: Phaser.Scene, ox: number, oy: number, p: FloatingDeckPlacement) {
@@ -52,21 +58,32 @@ export class FloatingDeck {
     this.solid = staticRect(scene, this.image.x + this.bodyOffset.x, this.image.y + this.bodyOffset.y, wu(w * scale[0]), wu(h * scale[1]), 'deck');
     this.last = { x: this.image.x, y: this.image.y };
 
-    const key = p.vertical ? 'y' : 'x';
+    this.scene = scene;
     const toScreen = (v: number) => (p.vertical ? oy + wy(v) : ox + wx(v));
-    const from = toScreen(p.from);
-    const to = toScreen(p.to);
-    const ms = p.duration * 1000;
-    const first = (Math.abs(this.image[key] - to) / Math.abs(to - from)) * ms;
-    const back = () =>
-      scene.tweens.add({
-        targets: this.image,
-        [key]: from,
-        duration: ms,
-        ease: 'Linear',
-        onComplete: () => scene.tweens.add({ targets: this.image, [key]: to, duration: ms, ease: 'Linear', onComplete: back }),
-      });
-    scene.tweens.add({ targets: this.image, [key]: to, duration: first, ease: 'Linear', onComplete: back });
+    this.run = { key: p.vertical ? 'y' : 'x', from: toScreen(p.from), to: toScreen(p.to), ms: p.duration * 1000 };
+    if (p.autoStart ?? true) this.start();
+  }
+
+  /** FloatingDeckScript.StartMove: on to `to` (in the share of the time left), then back and forth. */
+  start() {
+    const { key, from, to, ms } = this.run;
+    this.started = true;
+    this.scene.tweens.killTweensOf(this.image);
+    const tween = (target: number, duration: number, next: () => void) =>
+      this.scene.tweens.add({ targets: this.image, [key]: target, duration, ease: 'Linear', onComplete: next });
+    const toEnd = (duration: number) => tween(to, duration, () => tween(from, ms, () => toEnd(ms)));
+    toEnd((Math.abs(this.image[key] - to) / Math.abs(to - from)) * ms);
+  }
+
+  /** FloatingDeckScript.StopMove: stays where it is. */
+  stop() {
+    this.started = false;
+    this.scene.tweens.killTweensOf(this.image);
+  }
+
+  toggle() {
+    if (this.started) this.stop();
+    else this.start();
   }
 
   /**
@@ -75,15 +92,20 @@ export class FloatingDeck {
    * Unity he was parented to the deck: he moves with it, keeps no vertical speed of his own
    * (so it does not toss him when it turns back) and stays on the ground.
    */
-  update(boy?: Boy) {
+  update(boys: Boy[]) {
     const dx = this.image.x - this.last.x;
     const dy = this.image.y - this.last.y;
     for (const r of this.riders) r.move(dx, dy);
     this.last = { x: this.image.x, y: this.image.y };
     Body.setPosition(this.solid, { x: this.image.x + this.bodyOffset.x, y: this.image.y + this.bodyOffset.y }, true);
-    const on = !!boy?.alive && this.isStandingOn(boy);
-    this.carrying = on;
-    if (!boy || !on) return;
+    for (const boy of boys) this.carry(boy, dx);
+  }
+
+  private carry(boy: Boy, dx: number) {
+    const on = boy.alive && this.isStandingOn(boy);
+    if (on) this.carrying.add(boy);
+    else this.carrying.delete(boy);
+    if (!on) return;
     boy.onDeck = true;
     // Feet exactly on top (rather than following dy), so he neither sinks in going up nor
     // lifts off going down.
@@ -101,7 +123,7 @@ export class FloatingDeck {
     return (
       // Above the top by up to the tolerance, or pressed into it a little (rising, it pushes
       // into his feet before the physics separates them).
-      top - b.bottom <= (this.carrying ? FloatingDeck.KEEP_TOLERANCE : FloatingDeck.STAND_TOLERANCE) &&
+      top - b.bottom <= (this.carrying.has(boy) ? FloatingDeck.KEEP_TOLERANCE : FloatingDeck.STAND_TOLERANCE) &&
       b.bottom - top <= FloatingDeck.SINK_TOLERANCE &&
       b.right > this.solid.bounds.min.x &&
       b.left < this.solid.bounds.max.x

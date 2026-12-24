@@ -5,20 +5,23 @@ import { t } from '../i18n';
 import { createLevelBackground } from '../levelBackground';
 import { layoutFor } from '../levels';
 import { controlsFor } from '../levels/controls';
-import type { LevelAction, LevelLayout } from '../levels/layout';
-import { Boy, preloadBoy } from '../objects/Boy';
-import { Door, preloadDoor } from '../objects/Door';
+import type { LevelAction, LevelApi, LevelLayout } from '../levels/layout';
+import { Boy } from '../objects/Boy';
+import { Door } from '../objects/Door';
 import { Crate } from '../objects/Crate';
 import { FloatingDeck } from '../objects/FloatingDeck';
 import { FloorButton, preloadFloorButton } from '../objects/FloorButton';
 import { AppearingWood } from '../objects/AppearingWood';
+import { Jumper } from '../objects/Jumper';
 import { Key, preloadKey } from '../objects/Key';
 import { Laser } from '../objects/Laser';
 import { preloadShuriken, Shuriken } from '../objects/Shuriken';
 import { preloadSpike, Spike } from '../objects/Spike';
 import { preloadSwitcher, Switcher } from '../objects/Switcher';
-import { addWood, preloadWood } from '../objects/wood';
-import { Body, DEFAULT_MATERIAL, MATTER_GRAVITY_Y, staticRect } from '../physics';
+import { Teleport } from '../objects/Teleport';
+import { Flashlight } from '../objects/Flashlight';
+import { addWood, preloadWood, type WoodName, type WoodPlacement } from '../objects/wood';
+import { Body, DEFAULT_MATERIAL, MATTER_GRAVITY_Y, type MBody, staticRect } from '../physics';
 import { prefs, TOTAL_LEVELS } from '../storage';
 import { label } from '../ui';
 import { wu, wx, wy } from '../world';
@@ -62,6 +65,8 @@ const LEVEL_TEXT = { y: 450, numberRight: -10 + 16, wordLeft: 15 - 16, size: 80,
 export class LevelScene extends Phaser.Scene {
   private level = 1;
   private boy?: Boy;
+  /** Every boy: the main one first, then any others (moreBoys). */
+  private boys: Boy[] = [];
   private door?: Door;
   private buttons: FloorButton[] = [];
   /** Things that kill on touch. */
@@ -71,11 +76,22 @@ export class LevelScene extends Phaser.Scene {
   private pressedInOrder: FloorButton[] = [];
   private buttonOrder: FloorButton[] = [];
   private shurikens: Shuriken[] = [];
+  /** Pieces a lever shows (hiddenWoods). */
+  private hidden: { group: number; show: () => void }[] = [];
   private spikes: Spike[] = [];
   private keys: Key[] = [];
   private decks: FloatingDeck[] = [];
   private crates: Crate[] = [];
   private finished = false;
+  private dying = false;
+  /** Switching boys: the one taking the controls, and the direction held on the pad. */
+  private controlled?: Boy;
+  private heldMove: -1 | 0 | 1 = 0;
+  private sideDoor?: Door;
+  private teleports: Teleport[] = [];
+  private jumpers: Jumper[] = [];
+  private switchers: Switcher[] = [];
+  private flashlight?: Flashlight;
   private doorNeedsAllButtons = false;
   private finishRect!: Phaser.Geom.Rectangle;
 
@@ -98,6 +114,7 @@ export class LevelScene extends Phaser.Scene {
   init(data: LevelData) {
     this.level = data.level ?? 1;
     this.boy = undefined;
+    this.boys = [];
     this.door = undefined;
     this.buttons = [];
     this.hazards = [];
@@ -105,24 +122,30 @@ export class LevelScene extends Phaser.Scene {
     this.pressedInOrder = [];
     this.buttonOrder = [];
     this.shurikens = [];
+    this.hidden = [];
     this.spikes = [];
     this.keys = [];
     this.decks = [];
     this.crates = [];
     this.finished = false;
+    this.dying = false;
+    this.controlled = undefined;
+    this.heldMove = 0;
+    this.sideDoor = undefined;
+    this.teleports = [];
+    this.jumpers = [];
+    this.switchers = [];
+    this.flashlight = undefined;
     this.doorNeedsAllButtons = false;
   }
 
   preload() {
     preloadFloorButton(this.load);
-    preloadBoy(this.load);
     preloadWood(this.load);
-    preloadDoor(this.load);
     preloadSpike(this.load);
     preloadShuriken(this.load);
     preloadKey(this.load);
     preloadSwitcher(this.load);
-    this.load.audio('finish', 'assets/sounds/finish.mp3');
   }
 
   create() {
@@ -133,9 +156,12 @@ export class LevelScene extends Phaser.Scene {
     const data: ControlsData = {
       config: controlsFor(this.level),
       handlers: {
-        move: (dir) => this.boy?.setMove(dir),
-        jump: () => this.boy?.jump(),
-        special: () => {},
+        move: (dir) => {
+          this.heldMove = dir;
+          this.boys.forEach((b) => b.setMove(dir));
+        },
+        jump: () => this.boys.forEach((b) => b.jump()),
+        special: () => (this.crates.some((c) => c.pickable) ? this.pickPut() : this.switchBoy()),
         pause: () => this.pauseGame(),
       },
     };
@@ -153,26 +179,64 @@ export class LevelScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number) {
+    if (this.flashlight && this.boy) this.flashlight.follow(this.boy.body.position.x, this.boy.body.position.y);
     for (const s of this.shurikens) s.update(delta);
     for (const c of this.crates) c.update();
-    const boy = this.boy;
-    const pressers = this.crates.map((c) => c.body);
-    if (boy?.alive) pressers.push(boy.body);
-    let onButton = false;
-    for (const b of this.buttons) onButton = (!!boy && b.update(pressers).includes(boy.body)) || onButton;
-    if (boy) {
-      boy.onButton = onButton;
+    const pressers = [...this.crates.filter((c) => !c.holder).map((c) => c.body), ...this.jumpers.map((j) => j.body)];
+    for (const boy of this.boys) if (boy.alive) pressers.push(boy.body);
+    const onButton = new Set<MBody>();
+    for (const b of this.buttons) for (const body of b.update(pressers)) onButton.add(body);
+    for (const j of this.jumpers) j.update(pressers, this.boys);
+    for (const boy of this.boys) {
+      boy.onButton = onButton.has(boy.body);
       boy.update();
       // Any deck he stands on counts.
       boy.onDeck = false;
-      for (const d of this.decks) d.update(boy);
-      if (boy.alive) {
-        const rect = boy.rect;
-        if (Phaser.Geom.Rectangle.Overlaps(rect, this.finishRect)) return this.finish();
-        for (const k of this.keys) if (k.touches(rect)) k.pick();
-        if (this.hazards.some((h) => h.touches(rect))) boy.die(() => this.scene.restart({ level: this.level }));
-      }
     }
+    for (const d of this.decks) d.update(this.boys);
+    for (const t of this.teleports) t.update(this.boys);
+    for (const boy of this.boys) {
+      if (!boy.alive) continue;
+      const rect = boy.rect;
+      if (Phaser.Geom.Rectangle.Overlaps(rect, this.finishRect)) return this.finish();
+      for (const k of this.keys) if (k.touches(rect)) k.pick();
+      if (this.hazards.some((h) => h.touches(rect))) this.die(boy);
+    }
+  }
+
+  /**
+   * Special button with a box to carry (LevelScript.CheckPickPut): standing on something, he puts
+   * down the box he holds, or picks up one beside him.
+   */
+  private pickPut() {
+    const boy = this.boy;
+    if (!boy?.alive || this.finished || this.dying || !boy.isGrounded) return;
+    const held = this.crates.find((c) => c.holder === boy);
+    if (held) return held.putDown();
+    this.crates.find((c) => c.isNear(boy))?.pickUp(boy);
+  }
+
+  /**
+   * Special button with boys taking turns (LevelScript.ToggleBoys): the controls go to the next
+   * boy, and the one before stays where he is, drawn behind.
+   */
+  private switchBoy() {
+    const current = this.controlled;
+    if (!current || this.finished || this.dying) return;
+    const next = this.boys[(this.boys.indexOf(current) + 1) % this.boys.length];
+    playSound('special');
+    current.setControlled(false);
+    next.setControlled(true);
+    next.setMove(this.heldMove);
+    this.children.moveBelow(current.sprite as never, next.sprite as never);
+    this.controlled = next;
+  }
+
+  /** One boy dies: the level restarts (once, however many boys there are). */
+  private die(boy: Boy) {
+    if (this.dying) return;
+    this.dying = true;
+    boy.die(() => this.scene.restart({ level: this.level }));
   }
 
   get controls() {
@@ -187,19 +251,26 @@ export class LevelScene extends Phaser.Scene {
     this.add.image(OX, OY, 'level-bg').setDisplaySize(wu(BG.w), wu(BG.h)).setTint(BG.tint);
 
     const layout = layoutFor(this.level);
-    if (layout) this.buildContent(layout);
+    if (layout) {
+      this.buildContent(layout);
+      layout.onStart?.(this.api);
+    }
 
-    // Frame on top (Unity sorting order 10), with its solid parts.
+    // Frame on top (Unity sorting order 10), with its solid parts; some levels move parts.
+    const parts: Record<keyof typeof FRAME, Rect> = { ...FRAME, ...layout?.frame };
     const frame = this.add.graphics().fillStyle(0x000000);
-    for (const [x, y, w, h] of Object.values(FRAME)) frame.fillRect(OX + wx(x) - wu(w) / 2, OY + wy(y) - wu(h) / 2, wu(w), wu(h));
-    for (const k of SOLID_FRAME) this.solidRect(FRAME[k], 'frame');
-    const [fx, fy, fw, fh] = FRAME.finishWall;
+    for (const [x, y, w, h] of Object.values(parts)) frame.fillRect(OX + wx(x) - wu(w) / 2, OY + wy(y) - wu(h) / 2, wu(w), wu(h));
+    for (const k of SOLID_FRAME) this.solidRect(parts[k], 'frame');
+    const [fx, fy, fw, fh] = parts.finishWall;
     this.finishRect = new Phaser.Geom.Rectangle(OX + wx(fx) - wu(fw) / 2, OY + wy(fy) - wu(fh) / 2, wu(fw), wu(fh));
+    // The dark over everything, the frame included.
+    if (layout?.dark) this.flashlight = new Flashlight(this);
 
     const ty = OY + LEVEL_TEXT.y;
     const opts = { bold: false, alpha: LEVEL_TEXT.alpha };
-    label(this, OX + LEVEL_TEXT.numberRight, ty, String(this.level), LEVEL_TEXT.size, { ...opts, originX: 1 });
-    label(this, OX + LEVEL_TEXT.wordLeft, ty, t('level'), LEVEL_TEXT.size, { ...opts, originX: 0 });
+    // Over the dark too (in Unity it was screen UI).
+    label(this, OX + LEVEL_TEXT.numberRight, ty, String(this.level), LEVEL_TEXT.size, { ...opts, originX: 1 }).setDepth(10);
+    label(this, OX + LEVEL_TEXT.wordLeft, ty, t('level'), LEVEL_TEXT.size, { ...opts, originX: 0 }).setDepth(10);
   }
 
   /** Level content, in Unity's sorting order: woods (2-3), door (3), buttons (3-4), boy (5). */
@@ -211,6 +282,11 @@ export class LevelScene extends Phaser.Scene {
       this.spikes.push(s);
       this.hazards.push(s);
     }
+
+    for (const { group, wood } of layout.hiddenWoods ?? []) this.hidden.push({ group, show: this.addHiddenWood(wood) });
+
+    // Levers behind the woods as well: the plate sits inside the wall it is fixed to.
+    for (const p of layout.switchers ?? []) this.switchers.push(new Switcher(this, OX, OY, p, () => this.runAction(p.action)));
 
     // Lasers behind the woods too: the emitter sits inside the plank or step it is fixed to.
     for (const p of layout.lasers ?? []) {
@@ -242,7 +318,6 @@ export class LevelScene extends Phaser.Scene {
 
     for (const p of layout.crates ?? []) this.crates.push(new Crate(this, OX, OY, p));
 
-    for (const p of layout.switchers ?? []) new Switcher(this, OX, OY, p.x, p.y, () => this.runAction(p.action), p.mirror);
     if (layout.appearingWoods) {
       const { wood, at, places } = layout.appearingWoods;
       places.forEach((p, i) => new AppearingWood(this, OX, OY, wood, p.x, p.y, at[i] * 1000));
@@ -253,6 +328,12 @@ export class LevelScene extends Phaser.Scene {
       this.hazards.push(s);
     }
 
+    // Teleports over the woods (sorting order 2-4), under the door.
+    this.jumpers = (layout.jumpers ?? []).map((p) => new Jumper(this, OX, OY, p));
+    this.teleports = (layout.teleports ?? []).map((p) => new Teleport(this, OX, OY, p));
+    (layout.teleports ?? []).forEach((p, i) => (this.teleports[i].target = this.teleports[p.target]));
+
+    if (layout.sideDoor) this.sideDoor = new Door(this, OX, OY, layout.sideDoor.x, layout.sideDoor.y);
     if (layout.door) {
       this.door = new Door(this, OX, OY, layout.door.x, layout.door.y);
       this.doorNeedsAllButtons = !!layout.door.allButtons;
@@ -275,7 +356,35 @@ export class LevelScene extends Phaser.Scene {
     });
 
     this.boy = new Boy(this, OX, OY, layout.boy.x, layout.boy.y, layout.boy.walkIn ?? true);
-    if (import.meta.env.DEV) this.boy.enableDrag();
+    this.boys = [this.boy, ...(layout.moreBoys ?? []).map((p) => new Boy(this, OX, OY, p.x, p.y, false))];
+    for (const p of layout.switchBoys ?? []) {
+      const b = new Boy(this, OX, OY, p.x, p.y, false);
+      b.setControlled(false);
+      this.children.moveBelow(b.sprite as never, this.boy.sprite as never);
+      this.boys.push(b);
+    }
+    if (layout.switchBoys) this.controlled = this.boy;
+    if (import.meta.env.DEV) for (const b of this.boys) b.enableDrag();
+    if (layout.blinkingBoy) {
+      // Level14.ShowHideBoy: shown 2.3 s, fades out (0.3 s), hidden 2 s, fades in, shown 2 s...
+      this.tweens.add({ targets: this.boy.sprite, alpha: 0, duration: 300, delay: 2300, hold: 2000, yoyo: true, repeatDelay: 2000, repeat: -1 });
+    }
+  }
+
+  /** A solid piece kept out of sight and out of the world until show() (GameObject.SetActive). */
+  private addHiddenWood([name, p]: [WoodName, WoodPlacement]) {
+    const image = addWood(this, OX, OY, name, p).setVisible(false);
+    const [w, h, ox = 0, oy = 0] = p.body ?? [0, 0];
+    const [sx, sy] = (p.scale ?? [1, 1]).map(Math.abs);
+    const body = this.solidRect([p.x + ox * sx, p.y + oy * sy, w * sx, h * sy]);
+    this.matter.world.remove(body);
+    let shown = false;
+    return () => {
+      if (shown) return;
+      shown = true;
+      image.setVisible(true);
+      this.matter.world.add(body);
+    };
   }
 
   /** Static body for a world-space rectangle [centre x, centre y, width, height]. */
@@ -284,6 +393,7 @@ export class LevelScene extends Phaser.Scene {
   }
 
   private runAction(action: LevelAction, button?: FloorButton) {
+    if (typeof action === 'function') return action(this.api);
     if (action === 'pressInOrder' && button) return this.pressInOrder(button);
     if (action === 'disableLasers') for (const l of this.lasers) l.off();
     if (action === 'openDoor') {
@@ -291,7 +401,16 @@ export class LevelScene extends Phaser.Scene {
       if (this.doorNeedsAllButtons && !this.buttons.every((b) => b.pressed)) return;
       this.door?.open();
     }
+    else if (action === 'openSideDoor') this.sideDoor?.open();
     else if (action === 'hidePeaks') for (const s of this.spikes) s.forceHide();
+    else if (action === 'showItems1' || action === 'showItems2') {
+      const group = action === 'showItems1' ? 1 : 2;
+      for (const h of this.hidden) if (h.group === group) h.show();
+    }
+  }
+
+  private get api(): LevelApi {
+    return { decks: this.decks, switchers: this.switchers, buttons: this.buttons, keys: this.keys };
   }
 
   /** Level10.OnButtonPressed: a button fully down, checked against the order. */
@@ -312,7 +431,7 @@ export class LevelScene extends Phaser.Scene {
   private finish() {
     if (this.finished) return;
     this.finished = true;
-    this.boy?.freeze();
+    for (const b of this.boys) b.freeze();
     playSound('finish');
     const next = this.level + 1;
     if (next > prefs.reachedLevel) prefs.reachedLevel = next;
