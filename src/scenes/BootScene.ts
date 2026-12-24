@@ -5,7 +5,7 @@ import { initAudio } from '../audio';
 import { createUiTextures } from '../textures';
 
 /** Dev builds open this level on start (see the end of create()). */
-const DEV_START_LEVEL = 24;
+const DEV_START_LEVEL = 32;
 
 /** Loads fonts, translations and the assets the menu needs, then shows the splash. */
 export class BootScene extends Phaser.Scene {

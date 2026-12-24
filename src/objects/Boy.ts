@@ -84,6 +84,9 @@ export class Boy {
   onButton = false;
   /** Riding a floating deck (set by the deck each frame): counts as on the ground. */
   onDeck = false;
+  /** Walking speed and jump velocity (units/s): BoyScript.moveSpeed / jumpForce, some levels change them. */
+  private speed = SPEED;
+  private jumpSpeed = JUMP;
   /** How far (px) his picture is drawn below his body (riding a spring's cap down). */
   sink = 0;
   /** Takes the controls (false: an idle boy waiting for his turn). */
@@ -151,6 +154,13 @@ export class Boy {
   /** -1 left, 1 right, 0 stop (from the arrows). */
   setMove(dir: -1 | 0 | 1) {
     this.move = dir;
+  }
+
+  /** A level's own walking speed, jump and gravity (Level32: moveSpeed, jumpForce, gravityScale). */
+  tune(t: { speed?: number; jump?: number; gravity?: number }) {
+    if (t.speed !== undefined) this.speed = t.speed;
+    if (t.jump !== undefined) this.jumpSpeed = t.jump;
+    if (t.gravity !== undefined) this.body.gravityScale = { x: t.gravity, y: t.gravity };
   }
 
   /** Jump on the next update, if standing on something. */
@@ -322,13 +332,13 @@ export class Boy {
     if (grounded && (this.onButton || this.onDeck || Math.abs(vy) < mv(JUMP_MAX_VY))) this.lastCouldJump = now;
     if (this.wantJump && now - this.lastCouldJump <= COYOTE_MS) {
       this.lastCouldJump = -Infinity;
-      vy = -mv(JUMP);
+      vy = -mv(this.jumpSpeed);
       playSound('jump');
     }
     this.wantJump = false;
 
     setWalkingSound(grounded && this.move !== 0);
-    let vx = this.move * mv(SPEED);
+    let vx = this.move * mv(this.speed);
     // Walking into a loose body (a box): in Unity his velocity is set every frame and each
     // contact shares momentum by mass (2 against the box's 10), so a box picks up speed
     // gradually and friction holds it below his walking pace. Matter would just shove it at his

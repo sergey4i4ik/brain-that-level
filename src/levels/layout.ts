@@ -1,5 +1,6 @@
 import type { FloorButton } from '../objects/FloorButton';
 import type { Key } from '../objects/Key';
+import type { CarryKeyPlacement } from '../objects/CarryKey';
 import type { CratePlacement } from '../objects/Crate';
 import type { FloatingDeck, FloatingDeckPlacement } from '../objects/FloatingDeck';
 import type { JumperPlacement } from '../objects/Jumper';
@@ -22,16 +23,32 @@ export interface LevelLayout {
   crates?: CratePlacement[];
   /** Springs that throw the boy up (Jumper prefab); he can push them along. */
   jumpers?: JumperPlacement[];
+  /**
+   * A tube under the ceiling dropping boxes the special key can carry (Tube prefab, Level30):
+   * one every `every` s, at most `limit`, at box scale `scale`.
+   */
+  tube?: { x: number; y: number; every: number; limit: number; scale: number };
   /** Spikes (Peak / PeakV prefabs): touching one kills the boy. */
   spikes?: SpikePlacement[];
   /** Keys to collect (Key prefab): floor buttons only work once every key is picked up. */
   keys?: { x: number; y: number }[];
+  /** Keys carried to the door with the special key (KeyScript canPickUp): only the correct one opens it. */
+  carryKeys?: CarryKeyPlacement[];
   /** Lasers (Lazer prefab): touching the ray kills the boy. */
   lasers?: LaserPlacement[];
   /** Blocks that appear one after another for a while (Level11.disapearWoods): prefab and times. */
   appearingWoods?: { wood: WoodName; at: number[]; places: { x: number; y: number }[] };
   /** Spinning shurikens (Lance prefab): touching one kills the boy. */
   shurikens?: ShurikenPlacement[];
+  /**
+   * A level wider than the screen (MovingLevel): the camera follows the boy along x between 0
+   * and maxX (MovingEndPosition), and the background is this wide, centred at bg.x.
+   */
+  scroll?: { maxX: number; bg: { x: number; scaleX: number } };
+  /** The boy's own walking speed, jump and gravity scale (BoyScript / Rigidbody2D, units/s). */
+  boyTune?: { speed?: number; jump?: number; gravity?: number };
+  /** The camera zoomed in this many times, following the boy (Level27: orthographicSize / 4). */
+  zoom?: number;
   /** A dark room lit only by a light the boy carries (Level20). */
   dark?: boolean;
   /** Run once everything is built (the level script's Reset). */
@@ -51,6 +68,15 @@ export interface LevelLayout {
   hiddenWoods?: { group: 1 | 2; wood: [WoodName, WoodPlacement] }[];
   /** Frame parts moved or resized in this level (Frame prefab overrides), world units. */
   frame?: Partial<Record<FramePart, [number, number, number, number]>>;
+  /**
+   * More rooms beside the main one (MultiLevel: MainZone (1) and on), each with its own
+   * background and frame, x world units to the right. Everything in them is placed in world
+   * units too (x + room x). The camera shows the room the boy is in, jumping there when a
+   * teleport takes him over; only the main room's finish wall ends the level.
+   */
+  rooms?: { x: number; frame?: Partial<Record<FramePart, [number, number, number, number]>> }[];
+  /** More solid black blocks drawn with the frame: [centre x, centre y, width, height]. */
+  extraFrame?: [number, number, number, number][];
   /** The boy fades out and back in, over and over (Level14: 0.3 s fades, 2 s each way). */
   blinkingBoy?: boolean;
   /** Spawn point (BoyStartPosition). He walks in from here unless walkIn is false. */

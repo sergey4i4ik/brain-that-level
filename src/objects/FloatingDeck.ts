@@ -23,6 +23,8 @@ export interface FloatingDeckPlacement {
   wood?: WoodName;
   /** Waits for start() (FloatingDeckScript.autoStart off). */
   autoStart?: boolean;
+  /** Not there (hidden, not solid) until it is first started (Level27: SetActive(false)). */
+  hidden?: boolean;
   /** A key lying on it (parented to it in Unity), offset from the deck in world units. */
   key?: { dx: number; dy: number };
 }
@@ -61,6 +63,10 @@ export class FloatingDeck {
     this.scene = scene;
     const toScreen = (v: number) => (p.vertical ? oy + wy(v) : ox + wx(v));
     this.run = { key: p.vertical ? 'y' : 'x', from: toScreen(p.from), to: toScreen(p.to), ms: p.duration * 1000 };
+    if (p.hidden) {
+      this.image.setVisible(false);
+      this.solid.collisionFilter.mask = 0;
+    }
     if (p.autoStart ?? true) this.start();
   }
 
@@ -68,6 +74,8 @@ export class FloatingDeck {
   start() {
     const { key, from, to, ms } = this.run;
     this.started = true;
+    this.image.setVisible(true);
+    this.solid.collisionFilter.mask = 0xffffffff;
     this.scene.tweens.killTweensOf(this.image);
     const tween = (target: number, duration: number, next: () => void) =>
       this.scene.tweens.add({ targets: this.image, [key]: target, duration, ease: 'Linear', onComplete: next });

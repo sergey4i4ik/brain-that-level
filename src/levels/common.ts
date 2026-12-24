@@ -1,6 +1,6 @@
 import type { WoodName, WoodPlacement } from '../objects/wood';
 
-type Wood = [WoodName, WoodPlacement];
+export type Wood = [WoodName, WoodPlacement];
 
 /**
  * The room most levels share (Level*.unity > Sticks and Grass): cracks on the ceiling and

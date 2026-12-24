@@ -8,6 +8,7 @@ import { controlsFor } from '../levels/controls';
 import type { LevelAction, LevelApi, LevelLayout } from '../levels/layout';
 import { Boy } from '../objects/Boy';
 import { Door } from '../objects/Door';
+import { CarryKey } from '../objects/CarryKey';
 import { Crate } from '../objects/Crate';
 import { FloatingDeck } from '../objects/FloatingDeck';
 import { FloorButton, preloadFloorButton } from '../objects/FloorButton';
@@ -65,6 +66,13 @@ const LEVEL_TEXT = { y: 450, numberRight: -10 + 16, wordLeft: 15 - 16, size: 80,
 export class LevelScene extends Phaser.Scene {
   private level = 1;
   private boy?: Boy;
+  /** The camera is zoomed in on the boy (LevelLayout.zoom). */
+  private zoomed = false;
+  /** Rooms' x (world units, the main room at 0) and the one the camera shows. */
+  private roomXs: number[] = [0];
+  private roomX = 0;
+  /** A wide level's camera range along x (world units, from 0), or undefined. */
+  private scrollMax?: number;
   /** Every boy: the main one first, then any others (moreBoys). */
   private boys: Boy[] = [];
   private door?: Door;
@@ -80,6 +88,7 @@ export class LevelScene extends Phaser.Scene {
   private hidden: { group: number; show: () => void }[] = [];
   private spikes: Spike[] = [];
   private keys: Key[] = [];
+  private carryKeys: CarryKey[] = [];
   private decks: FloatingDeck[] = [];
   private crates: Crate[] = [];
   private finished = false;
@@ -114,6 +123,10 @@ export class LevelScene extends Phaser.Scene {
   init(data: LevelData) {
     this.level = data.level ?? 1;
     this.boy = undefined;
+    this.zoomed = false;
+    this.roomXs = [0];
+    this.roomX = 0;
+    this.scrollMax = undefined;
     this.boys = [];
     this.door = undefined;
     this.buttons = [];
@@ -125,6 +138,7 @@ export class LevelScene extends Phaser.Scene {
     this.hidden = [];
     this.spikes = [];
     this.keys = [];
+    this.carryKeys = [];
     this.decks = [];
     this.crates = [];
     this.finished = false;
@@ -161,7 +175,7 @@ export class LevelScene extends Phaser.Scene {
           this.boys.forEach((b) => b.setMove(dir));
         },
         jump: () => this.boys.forEach((b) => b.jump()),
-        special: () => (this.crates.some((c) => c.pickable) ? this.pickPut() : this.switchBoy()),
+        special: () => (this.crates.some((c) => c.pickable) || this.carryKeys.length > 0 || layoutFor(this.level)?.tube ? this.pickPut() : this.switchBoy()),
         pause: () => this.pauseGame(),
       },
     };
@@ -179,6 +193,7 @@ export class LevelScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number) {
+    this.followRoom();
     if (this.flashlight && this.boy) this.flashlight.follow(this.boy.body.position.x, this.boy.body.position.y);
     for (const s of this.shurikens) s.update(delta);
     for (const c of this.crates) c.update();
@@ -195,6 +210,7 @@ export class LevelScene extends Phaser.Scene {
     }
     for (const d of this.decks) d.update(this.boys);
     for (const t of this.teleports) t.update(this.boys);
+    for (const k of this.carryKeys) k.update(this.door);
     for (const boy of this.boys) {
       if (!boy.alive) continue;
       const rect = boy.rect;
@@ -205,15 +221,15 @@ export class LevelScene extends Phaser.Scene {
   }
 
   /**
-   * Special button with a box to carry (LevelScript.CheckPickPut): standing on something, he puts
-   * down the box he holds, or picks up one beside him.
+   * Special button with a box or key to carry (LevelScript.CheckPickPut): standing on something,
+   * he puts down what he holds, or picks up one beside him.
    */
   private pickPut() {
     const boy = this.boy;
     if (!boy?.alive || this.finished || this.dying || !boy.isGrounded) return;
-    const held = this.crates.find((c) => c.holder === boy);
+    const held = this.crates.find((c) => c.holder === boy) ?? this.carryKeys.find((k) => k.holder === boy);
     if (held) return held.putDown();
-    this.crates.find((c) => c.isNear(boy))?.pickUp(boy);
+    (this.crates.find((c) => c.isNear(boy)) ?? this.carryKeys.find((k) => k.isNear(boy)))?.pickUp(boy);
   }
 
   /**
@@ -244,13 +260,57 @@ export class LevelScene extends Phaser.Scene {
   }
 
   private centerCamera() {
-    this.cameras.main.centerOn(OX, OY);
+    // A zoomed level's camera follows the boy instead.
+    if (!this.zoomed) this.cameras.main.centerOn(OX + wx(this.roomX), OY);
+  }
+
+  /**
+   * Tube.prefab: a black square (1 x 1) under the ceiling with a red rim along its mouth (1.1 x
+   * 0.08, 0.46 below its centre) and thin solid sides (0.03 wide); drawn over the boxes falling
+   * out of it. Level30.CreateBox: a box appears inside it every few seconds, up to the limit.
+   */
+  private buildTube(t: NonNullable<LevelLayout['tube']>) {
+    const g = this.add.graphics().setDepth(1);
+    const rect = (x: number, y: number, w: number, h: number, color: number) =>
+      g.fillStyle(color).fillRect(OX + wx(x) - wu(w) / 2, OY + wy(y) - wu(h) / 2, wu(w), wu(h));
+    rect(t.x, t.y, 1, 1, 0x000000);
+    rect(t.x, t.y - 0.46, 1.1, 0.08, 0xa40f00);
+    for (const dx of [-0.48, 0.48]) this.solidRect([t.x + dx, t.y, 0.03, 1], 'frame');
+    this.time.addEvent({
+      delay: t.every * 1000,
+      repeat: t.limit - 1,
+      callback: () => this.crates.push(new Crate(this, OX, OY, { x: t.x, y: t.y, scale: t.scale, pickable: true })),
+    });
+  }
+
+  /** MultiLevel.AdjustCameraPos: the camera on the room nearest the boy. */
+  private followRoom() {
+    if (this.scrollMax !== undefined && this.boy) {
+      // MovingLevel.Update: the camera on the boy's x, kept within 0..maxX.
+      const bx = (this.boy.body.position.x - OX) / wu(1);
+      this.roomX = Phaser.Math.Clamp(bx, 0, this.scrollMax);
+      this.centerCamera();
+      return;
+    }
+    if (this.roomXs.length < 2 || !this.boy) return;
+    const bx = (this.boy.body.position.x - OX) / wu(1);
+    const nearest = this.roomXs.reduce((a, b) => (Math.abs(b - bx) < Math.abs(a - bx) ? b : a));
+    if (nearest === this.roomX) return;
+    this.roomX = nearest;
+    this.centerCamera();
   }
 
   private build() {
-    this.add.image(OX, OY, 'level-bg').setDisplaySize(wu(BG.w), wu(BG.h)).setTint(BG.tint);
-
     const layout = layoutFor(this.level);
+    const rooms = [{ x: 0, frame: layout?.frame }, ...(layout?.rooms ?? [])];
+    this.roomXs = rooms.map((r) => r.x);
+    if (layout?.scroll) {
+      // Bg stretched across the whole level (its localScale.x instead of 0.86).
+      const { x, scaleX } = layout.scroll.bg;
+      this.add.image(OX + wx(x), OY, 'level-bg').setDisplaySize(wu((BG.w / 0.86) * scaleX), wu(BG.h)).setTint(BG.tint);
+      this.scrollMax = layout.scroll.maxX;
+    } else for (const r of rooms) this.add.image(OX + wx(r.x), OY, 'level-bg').setDisplaySize(wu(BG.w), wu(BG.h)).setTint(BG.tint);
+
     if (layout) {
       this.buildContent(layout);
       layout.onStart?.(this.api);
@@ -258,9 +318,16 @@ export class LevelScene extends Phaser.Scene {
 
     // Frame on top (Unity sorting order 10), with its solid parts; some levels move parts.
     const parts: Record<keyof typeof FRAME, Rect> = { ...FRAME, ...layout?.frame };
-    const frame = this.add.graphics().fillStyle(0x000000);
-    for (const [x, y, w, h] of Object.values(parts)) frame.fillRect(OX + wx(x) - wu(w) / 2, OY + wy(y) - wu(h) / 2, wu(w), wu(h));
-    for (const k of SOLID_FRAME) this.solidRect(parts[k], 'frame');
+    // Depth 1: over the keys carried in front of the boy too.
+    const frame = this.add.graphics().fillStyle(0x000000).setDepth(1);
+    for (const room of rooms) {
+      const own: Record<keyof typeof FRAME, Rect> = { ...FRAME, ...room.frame };
+      const rects = Object.values(own).map(([x, y, w, h]): Rect => [x + room.x, y, w, h]);
+      if (room.x === 0) rects.push(...(layout?.extraFrame ?? []));
+      for (const [x, y, w, h] of rects) frame.fillRect(OX + wx(x) - wu(w) / 2, OY + wy(y) - wu(h) / 2, wu(w), wu(h));
+      for (const k of SOLID_FRAME) this.solidRect([own[k][0] + room.x, own[k][1], own[k][2], own[k][3]], 'frame');
+    }
+    for (const r of layout?.extraFrame ?? []) this.solidRect(r, 'frame');
     const [fx, fy, fw, fh] = parts.finishWall;
     this.finishRect = new Phaser.Geom.Rectangle(OX + wx(fx) - wu(fw) / 2, OY + wy(fy) - wu(fh) / 2, wu(fw), wu(fh));
     // The dark over everything, the frame included.
@@ -269,8 +336,21 @@ export class LevelScene extends Phaser.Scene {
     const ty = OY + LEVEL_TEXT.y;
     const opts = { bold: false, alpha: LEVEL_TEXT.alpha };
     // Over the dark too (in Unity it was screen UI).
-    label(this, OX + LEVEL_TEXT.numberRight, ty, String(this.level), LEVEL_TEXT.size, { ...opts, originX: 1 }).setDepth(10);
-    label(this, OX + LEVEL_TEXT.wordLeft, ty, t('level'), LEVEL_TEXT.size, { ...opts, originX: 0 }).setDepth(10);
+    const title = [
+      label(this, OX + LEVEL_TEXT.numberRight, ty, String(this.level), LEVEL_TEXT.size, { ...opts, originX: 1 }).setDepth(10),
+      label(this, OX + LEVEL_TEXT.wordLeft, ty, t('level'), LEVEL_TEXT.size, { ...opts, originX: 0 }).setDepth(10),
+    ];
+    // Zoomed in or with rooms, it stays where it always is on the screen: fixed to the camera,
+    // which scales everything by its zoom around the screen centre.
+    if (this.zoomed || this.roomXs.length > 1 || this.scrollMax !== undefined) {
+      const cam = this.cameras.main;
+      const z = cam.zoom;
+      for (const o of title) {
+        o.setScrollFactor(0)
+          .setScale(o.scaleX / z, o.scaleY / z)
+          .setPosition(cam.width / 2 + (o.x - OX) / z, cam.height / 2 + (o.y - OY) / z);
+      }
+    }
   }
 
   /** Level content, in Unity's sorting order: woods (2-3), door (3), buttons (3-4), boy (5). */
@@ -317,6 +397,7 @@ export class LevelScene extends Phaser.Scene {
     }
 
     for (const p of layout.crates ?? []) this.crates.push(new Crate(this, OX, OY, p));
+    if (layout.tube) this.buildTube(layout.tube);
 
     if (layout.appearingWoods) {
       const { wood, at, places } = layout.appearingWoods;
@@ -348,6 +429,7 @@ export class LevelScene extends Phaser.Scene {
 
     // Keys over the woods and door (sorting order 4).
     for (const k of layout.keys ?? []) this.keys.push(new Key(this, OX, OY, k.x, k.y));
+    this.carryKeys = (layout.carryKeys ?? []).map((p) => new CarryKey(this, OX, OY, p));
     (layout.floating ?? []).forEach((p, i) => {
       if (!p.key) return;
       const key = new Key(this, OX, OY, p.x + p.key.dx, p.y + p.key.dy);
@@ -356,6 +438,11 @@ export class LevelScene extends Phaser.Scene {
     });
 
     this.boy = new Boy(this, OX, OY, layout.boy.x, layout.boy.y, layout.boy.walkIn ?? true);
+    if (layout.boyTune) this.boy.tune(layout.boyTune);
+    if (layout.zoom) {
+      this.zoomed = true;
+      this.cameras.main.setZoom(layout.zoom).startFollow(this.boy.sprite, true);
+    }
     this.boys = [this.boy, ...(layout.moreBoys ?? []).map((p) => new Boy(this, OX, OY, p.x, p.y, false))];
     for (const p of layout.switchBoys ?? []) {
       const b = new Boy(this, OX, OY, p.x, p.y, false);

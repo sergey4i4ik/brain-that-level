@@ -18,12 +18,21 @@ export interface LaserPlacement {
   angle?: number;
   /** LazerScript.width: the ray is width x 0.15 units long. */
   width?: number;
+  /**
+   * Travels back and forth along x (Level29.MoveLazer): waits 0.5 s, moves to `to` over
+   * `duration` s, waits 0.2 s, switches off for 1.5 s, back on, and the same way back.
+   */
+  sweep?: { to: number; duration: number };
 }
+
+const SWEEP = { waitMs: 500, endMs: 200, offMs: 1500 };
 
 export class Laser {
   /** Current ray length (px). */
   length = 0;
   isActive = false;
+  /** Tween target for the ray's length (apart from the sweep, which moves x). */
+  private grow = { length: 0 };
   private scene: Phaser.Scene;
   private x: number;
   private y: number;
@@ -31,6 +40,7 @@ export class Laser {
   private dir: { x: number; y: number };
   private full: number;
   private ray: Phaser.GameObjects.Image[];
+  private emitter: Phaser.GameObjects.Graphics;
 
   /** (ox, oy): screen position of the world origin. */
   constructor(scene: Phaser.Scene, ox: number, oy: number, p: LaserPlacement) {
@@ -63,11 +73,38 @@ export class Laser {
 
     // Emitter: the triangle pointing along the ray, over its root.
     const s = wu(EMITTER.size);
-    const g = scene.add.graphics({ x: this.x, y: this.y }).setRotation(rotation + Math.PI / 2);
+    const g = (this.emitter = scene.add.graphics({ x: this.x, y: this.y })).setRotation(rotation + Math.PI / 2);
     g.fillStyle(EMITTER.color).fillTriangle(0, -s / 2, s / 2, s / 2, -s / 2, s / 2);
     g.lineStyle(1, 0x000000, 0.5).strokeTriangle(0, -s / 2, s / 2, s / 2, -s / 2, s / 2);
 
     this.on();
+    if (p.sweep) this.sweep(this.x, ox + wx(p.sweep.to), p.sweep.duration * 1000);
+  }
+
+  private sweep(from: number, to: number, ms: number) {
+    const time = this.scene.time;
+    time.delayedCall(SWEEP.waitMs, () =>
+      this.scene.tweens.add({
+        targets: this,
+        x: to,
+        duration: ms,
+        ease: 'Linear',
+        onUpdate: () => this.place(),
+        onComplete: () =>
+          time.delayedCall(SWEEP.endMs, () => {
+            this.off();
+            time.delayedCall(SWEEP.offMs, () => {
+              this.on();
+              this.sweep(to, from, ms);
+            });
+          }),
+      }),
+    );
+  }
+
+  private place() {
+    for (const r of this.ray) r.x = this.x;
+    this.emitter.x = this.x;
   }
 
   /** LazerScript.On: the ray grows to full length. */
@@ -83,13 +120,16 @@ export class Laser {
   }
 
   private tweenTo(length: number, ease: string) {
-    this.scene.tweens.killTweensOf(this);
+    this.scene.tweens.killTweensOf(this.grow);
     this.scene.tweens.add({
-      targets: this,
+      targets: this.grow,
       length,
       duration: SWITCH_MS,
       ease,
-      onUpdate: () => this.ray.forEach((r) => (r.displayWidth = this.length)),
+      onUpdate: () => {
+        this.length = this.grow.length;
+        this.ray.forEach((r) => (r.displayWidth = this.length));
+      },
     });
   }
 

@@ -23,10 +23,17 @@ import { level21 } from './level21';
 import { level22 } from './level22';
 import { level23 } from './level23';
 import { level24 } from './level24';
+import { level25 } from './level25';
+import { level26 } from './level26';
+import { level27 } from './level27';
+import { level28 } from './level28';
+import { level29 } from './level29';
+import { level30 } from './level30';
 import { level31 } from './level31';
+import { level32 } from './level32';
 
 /** Level layouts ported so far, by level number. */
-const LAYOUTS: Record<number, LevelLayout> = { 1: level1, 2: level2, 3: level3, 4: level4, 5: level5, 6: level6, 7: level7, 8: level8, 9: level9, 10: level10, 11: level11, 12: level12, 13: level13, 14: level14, 15: level15, 16: level16, 17: level17, 18: level18, 19: level19, 20: level20, 21: level21, 22: level22, 23: level23, 24: level24, 31: level31 };
+const LAYOUTS: Record<number, LevelLayout> = { 1: level1, 2: level2, 3: level3, 4: level4, 5: level5, 6: level6, 7: level7, 8: level8, 9: level9, 10: level10, 11: level11, 12: level12, 13: level13, 14: level14, 15: level15, 16: level16, 17: level17, 18: level18, 19: level19, 20: level20, 21: level21, 22: level22, 23: level23, 24: level24, 25: level25, 26: level26, 27: level27, 28: level28, 29: level29, 30: level30, 31: level31, 32: level32 };
 
 export function layoutFor(level: number): LevelLayout | undefined {
   return LAYOUTS[level];
