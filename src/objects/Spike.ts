@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { Body, type MBody, staticPolygon } from '../physics';
 import { wu, wx, wy } from '../world';
 
 // Lance.png#Lance_1 (Peak / PeakV prefabs): a blade pointing right, 96 x 69 px at 100 px/unit,
@@ -32,6 +33,11 @@ export interface SpikePlacement {
 
 const RISE_MS = 100;
 
+// The prefab's collider is solid (not a trigger): balls and boxes rest on and are pushed by it.
+// The boy passes into it instead, so the touch test above still kills him rather than the solid
+// stopping him at its edge: bodies sharing a negative collision group never collide.
+export const NO_SPIKE_COLLISION = -1;
+
 export function preloadSpike(load: Phaser.Loader.LoaderPlugin) {
   load.svg('spike', 'assets/objects/spike.svg', { scale: 3 });
 }
@@ -51,6 +57,10 @@ export class Spike {
   private moveMs = 0;
   private timer?: Phaser.Time.TimerEvent;
   private forced = false;
+  /** Solid parts (one per triangle) and where they rest when standing up. */
+  private solids: { body: MBody; x: number; y: number }[];
+  /** Screen px per picture px. */
+  private k: number;
 
   /** (ox, oy): screen position of the world origin. */
   constructor(scene: Phaser.Scene, ox: number, oy: number, p: SpikePlacement) {
@@ -69,7 +79,7 @@ export class Spike {
     const r = Phaser.Math.DegToRad(angle);
     const cos = Math.cos(r);
     const sin = Math.sin(r);
-    const k = wu(s / 100);
+    const k = (this.k = wu(s / 100));
     const toScreen = ([px, py]: [number, number]) => {
       const lx = (px - CENTRE.x) * k;
       const ly = (py - CENTRE.y) * k;
@@ -78,6 +88,11 @@ export class Spike {
     this.triangles = TRIANGLES.map((t) => {
       const [a, b, c] = t.map(toScreen);
       return new Phaser.Geom.Triangle(a[0], a[1], b[0], b[1], c[0], c[1]);
+    });
+    this.solids = this.triangles.map((t) => {
+      const body = staticPolygon(scene, [{ x: t.x1, y: t.y1 }, { x: t.x2, y: t.y2 }, { x: t.x3, y: t.y3 }], 'spike');
+      body.collisionFilter.group = NO_SPIKE_COLLISION;
+      return { body, x: body.position.x, y: body.position.y };
     });
 
     if (p.hiding) {
@@ -138,7 +153,18 @@ export class Spike {
   }
 
   private place() {
-    this.image.setPosition(this.base.x + this.sinkDir.x * this.drop, this.base.y + this.sinkDir.y * this.drop);
+    const dx = this.sinkDir.x * this.drop;
+    const dy = this.sinkDir.y * this.drop;
+    this.image.setPosition(this.base.x + dx, this.base.y + dy);
+    // Sinking, it goes into what it stands out of: the part past its base is cut off, so it does
+    // not show through on the far side of a thin plank (a hanging one rising above its shelf).
+    if (this.depth) {
+      const frame = this.image.frame;
+      const cut = Math.min(frame.width, (this.drop / this.k) * (frame.width / VIEW.w));
+      if (cut > 0) this.image.setCrop(cut, 0, frame.width - cut, frame.height);
+      else this.image.setCrop();
+    }
+    for (const s of this.solids) Body.setPosition(s.body, { x: s.x + dx, y: s.y + dy });
   }
 
   /** Whether a screen-space rectangle touches the blade. */

@@ -30,6 +30,8 @@ const SINK_TOLERANCE = 12;
 export interface JumperPlacement {
   x: number;
   y: number;
+  /** Wider foot and cap (localScale.x of Bottom, default 0.63, and of the cap, default 0.5). */
+  wide?: { foot: number; cap: number };
 }
 
 export class Jumper {
@@ -55,9 +57,11 @@ export class Jumper {
     const cy = rootY + wy((BODY.top + BODY.bottom) / 2);
     this.rootDy = rootY - cy;
     this.legs = [-1, 1].map((s) => scene.add.rectangle(x + wx(s * LEGS.x), rootY, wu(LEGS.w), 1, 0x000000));
-    this.foot = scene.add.rectangle(x, rootY + wy(FOOT.y), wu(FOOT.w), wu(FOOT.h), 0x000000);
-    this.cap = scene.add.image(x, rootY + wy(CAP.y), 'button-top').setDisplaySize(wu(CAP.w), wu(CAP.h));
-    this.body = scene.matter.add.rectangle(x, cy, wu(BODY.w), wu(BODY.top - BODY.bottom), { label: 'jumper', ...MATERIAL });
+    const footW = p.wide?.foot ?? FOOT.w;
+    const capW = p.wide ? p.wide.cap * 1.24 : CAP.w;
+    this.foot = scene.add.rectangle(x, rootY + wy(FOOT.y), wu(footW), wu(FOOT.h), 0x000000);
+    this.cap = scene.add.image(x, rootY + wy(CAP.y), 'button-top').setDisplaySize(wu(capW), wu(CAP.h));
+    this.body = scene.matter.add.rectangle(x, cy, wu(footW), wu(BODY.top - BODY.bottom), { label: 'jumper', ...MATERIAL });
     Body.setMass(this.body, MASS);
     // It slides but never tips over.
     Body.setInertia(this.body, Infinity);

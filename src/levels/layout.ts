@@ -4,7 +4,9 @@ import type { CarryKeyPlacement } from '../objects/CarryKey';
 import type { CratePlacement } from '../objects/Crate';
 import type { FloatingDeck, FloatingDeckPlacement } from '../objects/FloatingDeck';
 import type { JumperPlacement } from '../objects/Jumper';
+import type { MagnetPlacement } from '../objects/Magnet';
 import type { LaserPlacement } from '../objects/Laser';
+import type { LooseKeyPlacement } from '../objects/LooseKey';
 import type { ShurikenPlacement } from '../objects/Shuriken';
 import type { SpikePlacement } from '../objects/Spike';
 import type { Switcher, SwitcherPlacement } from '../objects/Switcher';
@@ -25,13 +27,25 @@ export interface LevelLayout {
   jumpers?: JumperPlacement[];
   /**
    * A tube under the ceiling dropping boxes the special key can carry (Tube prefab, Level30):
-   * one every `every` s, at most `limit`, at box scale `scale`.
+   * one every `every` s, at most `limit`, at box scale `scale`. Without `every` it drops nothing
+   * (Level34: the ball starts inside it).
    */
-  tube?: { x: number; y: number; every: number; limit: number; scale: number };
+  tube?: { x: number; y: number; every?: number; limit?: number; scale?: number };
+  /** The special key puts the ball (crates[0]) back where it started (Level34.SpecialKey). */
+  specialResetsBall?: boolean;
+  /** A magnet on a track under the ceiling, driven from a joystick (Magnet, Joystick, LevelControls). */
+  magnet?: MagnetPlacement;
   /** Spikes (Peak / PeakV prefabs): touching one kills the boy. */
   spikes?: SpikePlacement[];
   /** Keys to collect (Key prefab): floor buttons only work once every key is picked up. */
   keys?: { x: number; y: number }[];
+  /** Keys that fall and get pushed about, opening the door at a touch (Level37). */
+  looseKeys?: LooseKeyPlacement[];
+  /**
+   * Solid pieces a level action slides along x by dx units in `duration` s (Level37.MoveDeck);
+   * the action calls lv.slides[i]().
+   */
+  slidingWoods?: { wood: [WoodName, WoodPlacement]; dx: number; duration: number }[];
   /** Keys carried to the door with the special key (KeyScript canPickUp): only the correct one opens it. */
   carryKeys?: CarryKeyPlacement[];
   /** Lasers (Lazer prefab): touching the ray kills the boy. */
@@ -56,7 +70,7 @@ export interface LevelLayout {
   /** Teleports (Teleport prefab), each sending to the one its target names. */
   teleports?: TeleportPlacement[];
   /** Floor buttons: Button.prefab positions and what a full press does. */
-  buttons?: { x: number; y: number; action: LevelAction }[];
+  buttons?: { x: number; y: number; action: LevelAction; /** restrictedTags Boy: only things press it, not the boy. */ noBoy?: boolean }[];
   /** For pressInOrder: indices into buttons, in the order they must be pressed (Level10.buttonsOrder). */
   buttonOrder?: number[];
   /** Wall levers (Switcher prefab): bumping one switches it on and runs its action. */
@@ -106,6 +120,8 @@ export interface LevelLayout {
 /** What a level's own script can reach (LevelScript subclasses' fields), in layout order. */
 export interface LevelApi {
   decks: FloatingDeck[];
+  /** Starts slidingWoods[i] on its way. */
+  slides: (() => void)[];
   switchers: Switcher[];
   buttons: FloorButton[];
   keys: Key[];

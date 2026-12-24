@@ -25,6 +25,10 @@ export interface FloatingDeckPlacement {
   autoStart?: boolean;
   /** Not there (hidden, not solid) until it is first started (Level27: SetActive(false)). */
   hidden?: boolean;
+  /** Goes to `to` once and stays there (FloatingDeckScript.oneWay). */
+  oneWay?: boolean;
+  /** Starts when the boy lands on it (startOnCollision, with autoStart off). */
+  startOnLanding?: boolean;
   /** A key lying on it (parented to it in Unity), offset from the deck in world units. */
   key?: { dx: number; dy: number };
 }
@@ -49,6 +53,10 @@ export class FloatingDeck {
   started = false;
   private scene: Phaser.Scene;
   private run: { key: 'x' | 'y'; from: number; to: number; ms: number };
+  private oneWay: boolean;
+  /** Where it is moving to (screen px along its run). */
+  private heading = 0;
+  private startOnLanding: boolean;
 
   /** (ox, oy): screen position of the world origin. */
   constructor(scene: Phaser.Scene, ox: number, oy: number, p: FloatingDeckPlacement) {
@@ -61,6 +69,8 @@ export class FloatingDeck {
     this.last = { x: this.image.x, y: this.image.y };
 
     this.scene = scene;
+    this.oneWay = !!p.oneWay;
+    this.startOnLanding = !!p.startOnLanding;
     const toScreen = (v: number) => (p.vertical ? oy + wy(v) : ox + wx(v));
     this.run = { key: p.vertical ? 'y' : 'x', from: toScreen(p.from), to: toScreen(p.to), ms: p.duration * 1000 };
     if (p.hidden) {
@@ -77,9 +87,14 @@ export class FloatingDeck {
     this.image.setVisible(true);
     this.solid.collisionFilter.mask = 0xffffffff;
     this.scene.tweens.killTweensOf(this.image);
-    const tween = (target: number, duration: number, next: () => void) =>
-      this.scene.tweens.add({ targets: this.image, [key]: target, duration, ease: 'Linear', onComplete: next });
-    const toEnd = (duration: number) => tween(to, duration, () => tween(from, ms, () => toEnd(ms)));
+    const tween = (target: number, duration: number, next: () => void) => {
+      this.heading = target;
+      return this.scene.tweens.add({ targets: this.image, [key]: target, duration, ease: 'Linear', onComplete: next });
+    };
+    const toEnd = (duration: number) =>
+      tween(to, duration, () => {
+        if (!this.oneWay) tween(from, ms, () => toEnd(ms));
+      });
     toEnd((Math.abs(this.image[key] - to) / Math.abs(to - from)) * ms);
   }
 
@@ -115,6 +130,7 @@ export class FloatingDeck {
     else this.carrying.delete(boy);
     if (!on) return;
     boy.onDeck = true;
+    if (this.startOnLanding && !this.started) this.start();
     // Feet exactly on top (rather than following dy), so he neither sinks in going up nor
     // lifts off going down.
     boy.carry(dx, this.solid.bounds.min.y - boundsOf(boy.body).bottom);
@@ -123,16 +139,29 @@ export class FloatingDeck {
     Body.setVelocity(boy.body, { x: boy.body.velocity.x, y: Math.max(0, this.solid.velocity.y) });
   }
 
+  /** How fast it is rising (px per step, 0 when still or going down or sideways). */
+  private riseSpeed() {
+    const { key, from, to, ms } = this.run;
+    if (!this.started || key !== 'y' || !this.scene.tweens.isTweening(this.image)) return 0;
+    const v = (Math.abs(to - from) / ms) * (1000 / 60);
+    // Going up: towards the smaller screen y.
+    return this.heading < this.image.y ? v : 0;
+  }
+
   private isStandingOn(boy: Boy) {
-    // Jumping off: moving up faster than the deck ever does.
-    if (boy.body.velocity.y < -mv(1.5)) return false;
+    // Jumping off: moving up faster than the deck by more than it ever lifts him (a deck rising
+    // faster than that pushes him up at its own speed). Its steady speed: the body's own velocity
+    // jumps about with the frame times.
+    const rise = this.riseSpeed();
+    if (boy.body.velocity.y + rise < -mv(1.5)) return false;
     const b = boundsOf(boy.body);
     const top = this.solid.bounds.min.y;
     return (
       // Above the top by up to the tolerance, or pressed into it a little (rising, it pushes
       // into his feet before the physics separates them).
       top - b.bottom <= (this.carrying.has(boy) ? FloatingDeck.KEEP_TOLERANCE : FloatingDeck.STAND_TOLERANCE) &&
-      b.bottom - top <= FloatingDeck.SINK_TOLERANCE &&
+      // Rising, it moves into his feet by up to a step before the physics separates them.
+      b.bottom - top <= FloatingDeck.SINK_TOLERANCE + rise &&
       b.right > this.solid.bounds.min.x &&
       b.left < this.solid.bounds.max.x
     );

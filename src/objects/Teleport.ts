@@ -29,8 +29,8 @@ export interface TeleportPlacement {
   y: number;
   /** Base offset below the root when a level moves it (default -0.4). */
   baseY?: number;
-  /** Index of the paired teleport in the level's list. */
-  target: number;
+  /** Index of the paired teleport in the level's list (none: it only receives). */
+  target?: number;
 }
 
 export class Teleport {

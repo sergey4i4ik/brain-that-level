@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 102" width="68" height="102">
+  <!-- joystick.png (68 x 102 px), traced: a ball on a neck, a body with a cross and a dot cut
+       out, a wide rounded foot. -->
+  <defs>
+    <mask id="holes">
+      <rect width="68" height="102" fill="#fff"/>
+      <rect x="25.3" y="52.4" width="17.4" height="5.2" rx="2.6" fill="#000"/>
+      <rect x="31.4" y="46.3" width="5.2" height="17.4" rx="2.6" fill="#000"/>
+      <circle cx="34" cy="74.2" r="5.8" fill="#000"/>
+    </mask>
+  </defs>
+  <g fill="#000" mask="url(#holes)">
+    <circle cx="34" cy="17.5" r="17.4"/>
+    <path d="M27 31 C27.5 35 27.2 37.5 26.6 40 L41.4 40 C40.8 37.5 40.5 35 41 31 Z"/>
+    <path d="M18.7 88 L18.7 49 Q18.7 40 28 40 L40 40 Q49.3 40 49.3 49 L49.3 88 Z"/>
+    <rect x="0.8" y="86.6" width="66.4" height="15.2" rx="7.6"/>
+  </g>
+</svg>

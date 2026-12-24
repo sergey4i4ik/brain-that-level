@@ -9,11 +9,13 @@ import type { LevelAction, LevelApi, LevelLayout } from '../levels/layout';
 import { Boy } from '../objects/Boy';
 import { Door } from '../objects/Door';
 import { CarryKey } from '../objects/CarryKey';
+import { LooseKey } from '../objects/LooseKey';
 import { Crate } from '../objects/Crate';
 import { FloatingDeck } from '../objects/FloatingDeck';
 import { FloorButton, preloadFloorButton } from '../objects/FloorButton';
 import { AppearingWood } from '../objects/AppearingWood';
 import { Jumper } from '../objects/Jumper';
+import { Magnet, preloadMagnet } from '../objects/Magnet';
 import { Key, preloadKey } from '../objects/Key';
 import { Laser } from '../objects/Laser';
 import { preloadShuriken, Shuriken } from '../objects/Shuriken';
@@ -77,6 +79,8 @@ export class LevelScene extends Phaser.Scene {
   private boys: Boy[] = [];
   private door?: Door;
   private buttons: FloorButton[] = [];
+  /** Per button: the boy does not press it (restrictedTags Boy). */
+  private buttonNoBoy: boolean[] = [];
   /** Things that kill on touch. */
   private hazards: (Spike | Shuriken | Laser)[] = [];
   private lasers: Laser[] = [];
@@ -89,6 +93,9 @@ export class LevelScene extends Phaser.Scene {
   private spikes: Spike[] = [];
   private keys: Key[] = [];
   private carryKeys: CarryKey[] = [];
+  private looseKeys: LooseKey[] = [];
+  /** slidingWoods: each one's start. */
+  private slides: (() => void)[] = [];
   private decks: FloatingDeck[] = [];
   private crates: Crate[] = [];
   private finished = false;
@@ -99,6 +106,7 @@ export class LevelScene extends Phaser.Scene {
   private sideDoor?: Door;
   private teleports: Teleport[] = [];
   private jumpers: Jumper[] = [];
+  private magnet?: Magnet;
   private switchers: Switcher[] = [];
   private flashlight?: Flashlight;
   private doorNeedsAllButtons = false;
@@ -130,6 +138,7 @@ export class LevelScene extends Phaser.Scene {
     this.boys = [];
     this.door = undefined;
     this.buttons = [];
+    this.buttonNoBoy = [];
     this.hazards = [];
     this.lasers = [];
     this.pressedInOrder = [];
@@ -139,6 +148,8 @@ export class LevelScene extends Phaser.Scene {
     this.spikes = [];
     this.keys = [];
     this.carryKeys = [];
+    this.looseKeys = [];
+    this.slides = [];
     this.decks = [];
     this.crates = [];
     this.finished = false;
@@ -148,6 +159,7 @@ export class LevelScene extends Phaser.Scene {
     this.sideDoor = undefined;
     this.teleports = [];
     this.jumpers = [];
+    this.magnet = undefined;
     this.switchers = [];
     this.flashlight = undefined;
     this.doorNeedsAllButtons = false;
@@ -155,6 +167,7 @@ export class LevelScene extends Phaser.Scene {
 
   preload() {
     preloadFloorButton(this.load);
+    preloadMagnet(this.load);
     preloadWood(this.load);
     preloadSpike(this.load);
     preloadShuriken(this.load);
@@ -175,7 +188,12 @@ export class LevelScene extends Phaser.Scene {
           this.boys.forEach((b) => b.setMove(dir));
         },
         jump: () => this.boys.forEach((b) => b.jump()),
-        special: () => (this.crates.some((c) => c.pickable) || this.carryKeys.length > 0 || layoutFor(this.level)?.tube ? this.pickPut() : this.switchBoy()),
+        special: () => {
+          const layout = layoutFor(this.level);
+          if (layout?.specialResetsBall) this.resetBall();
+          else if (this.crates.some((c) => c.pickable) || this.carryKeys.length > 0 || layout?.tube) this.pickPut();
+          else this.switchBoy();
+        },
         pause: () => this.pauseGame(),
       },
     };
@@ -200,8 +218,13 @@ export class LevelScene extends Phaser.Scene {
     const pressers = [...this.crates.filter((c) => !c.holder).map((c) => c.body), ...this.jumpers.map((j) => j.body)];
     for (const boy of this.boys) if (boy.alive) pressers.push(boy.body);
     const onButton = new Set<MBody>();
-    for (const b of this.buttons) for (const body of b.update(pressers)) onButton.add(body);
+    const boyBodies = new Set(this.boys.map((b) => b.body));
+    this.buttons.forEach((b, i) => {
+      const by = this.buttonNoBoy[i] ? pressers.filter((p) => !boyBodies.has(p)) : pressers;
+      for (const body of b.update(by)) onButton.add(body);
+    });
     for (const j of this.jumpers) j.update(pressers, this.boys);
+    this.magnet?.update(delta, this.boy?.alive ? this.boy.rect : undefined, pressers);
     for (const boy of this.boys) {
       boy.onButton = onButton.has(boy.body);
       boy.update();
@@ -211,6 +234,7 @@ export class LevelScene extends Phaser.Scene {
     for (const d of this.decks) d.update(this.boys);
     for (const t of this.teleports) t.update(this.boys);
     for (const k of this.carryKeys) k.update(this.door);
+    for (const k of this.looseKeys) k.update(this.door);
     for (const boy of this.boys) {
       if (!boy.alive) continue;
       const rect = boy.rect;
@@ -236,6 +260,13 @@ export class LevelScene extends Phaser.Scene {
    * Special button with boys taking turns (LevelScript.ToggleBoys): the controls go to the next
    * boy, and the one before stays where he is, drawn behind.
    */
+  /** Level34.SpecialKey: the special sound, and the ball back at its start (in the tube). */
+  private resetBall() {
+    if (this.finished || this.dying) return;
+    playSound('special');
+    this.crates[0]?.reset();
+  }
+
   private switchBoy() {
     const current = this.controlled;
     if (!current || this.finished || this.dying) return;
@@ -276,9 +307,10 @@ export class LevelScene extends Phaser.Scene {
     rect(t.x, t.y, 1, 1, 0x000000);
     rect(t.x, t.y - 0.46, 1.1, 0.08, 0xa40f00);
     for (const dx of [-0.48, 0.48]) this.solidRect([t.x + dx, t.y, 0.03, 1], 'frame');
+    if (!t.every) return;
     this.time.addEvent({
       delay: t.every * 1000,
-      repeat: t.limit - 1,
+      repeat: (t.limit ?? 1) - 1,
       callback: () => this.crates.push(new Crate(this, OX, OY, { x: t.x, y: t.y, scale: t.scale, pickable: true })),
     });
   }
@@ -364,6 +396,7 @@ export class LevelScene extends Phaser.Scene {
     }
 
     for (const { group, wood } of layout.hiddenWoods ?? []) this.hidden.push({ group, show: this.addHiddenWood(wood) });
+    this.slides = (layout.slidingWoods ?? []).map((s) => this.addSlidingWood(s));
 
     // Levers behind the woods as well: the plate sits inside the wall it is fixed to.
     for (const p of layout.switchers ?? []) this.switchers.push(new Switcher(this, OX, OY, p, () => this.runAction(p.action)));
@@ -398,6 +431,7 @@ export class LevelScene extends Phaser.Scene {
 
     for (const p of layout.crates ?? []) this.crates.push(new Crate(this, OX, OY, p));
     if (layout.tube) this.buildTube(layout.tube);
+    if (layout.magnet) this.magnet = new Magnet(this, OX, OY, layout.magnet);
 
     if (layout.appearingWoods) {
       const { wood, at, places } = layout.appearingWoods;
@@ -412,7 +446,7 @@ export class LevelScene extends Phaser.Scene {
     // Teleports over the woods (sorting order 2-4), under the door.
     this.jumpers = (layout.jumpers ?? []).map((p) => new Jumper(this, OX, OY, p));
     this.teleports = (layout.teleports ?? []).map((p) => new Teleport(this, OX, OY, p));
-    (layout.teleports ?? []).forEach((p, i) => (this.teleports[i].target = this.teleports[p.target]));
+    (layout.teleports ?? []).forEach((p, i) => (this.teleports[i].target = (p.target === undefined ? undefined : this.teleports[p.target])));
 
     if (layout.sideDoor) this.sideDoor = new Door(this, OX, OY, layout.sideDoor.x, layout.sideDoor.y);
     if (layout.door) {
@@ -423,6 +457,7 @@ export class LevelScene extends Phaser.Scene {
     for (const b of layout.buttons ?? []) {
       const button = new FloorButton(this, OX, OY, b.x, b.y, (btn) => this.runAction(b.action, btn), () => this.keys.some((k) => !k.picked));
       this.buttons.push(button);
+      this.buttonNoBoy.push(!!b.noBoy);
     }
 
     this.buttonOrder = (layout.buttonOrder ?? []).map((i) => this.buttons[i]);
@@ -430,6 +465,7 @@ export class LevelScene extends Phaser.Scene {
     // Keys over the woods and door (sorting order 4).
     for (const k of layout.keys ?? []) this.keys.push(new Key(this, OX, OY, k.x, k.y));
     this.carryKeys = (layout.carryKeys ?? []).map((p) => new CarryKey(this, OX, OY, p));
+    this.looseKeys = (layout.looseKeys ?? []).map((p) => new LooseKey(this, OX, OY, p));
     (layout.floating ?? []).forEach((p, i) => {
       if (!p.key) return;
       const key = new Key(this, OX, OY, p.x + p.key.dx, p.y + p.key.dy);
@@ -456,6 +492,27 @@ export class LevelScene extends Phaser.Scene {
       // Level14.ShowHideBoy: shown 2.3 s, fades out (0.3 s), hidden 2 s, fades in, shown 2 s...
       this.tweens.add({ targets: this.boy.sprite, alpha: 0, duration: 300, delay: 2300, hold: 2000, yoyo: true, repeatDelay: 2000, repeat: -1 });
     }
+  }
+
+  /** A solid piece that slides along x once started (Level37.MoveDeck: DOMoveX). */
+  private addSlidingWood({ wood: [name, p], dx, duration }: NonNullable<LevelLayout['slidingWoods']>[number]) {
+    const image = addWood(this, OX, OY, name, p);
+    const [w, h, ox = 0, oy = 0] = p.body ?? [0, 0];
+    const [sx, sy] = (p.scale ?? [1, 1]).map(Math.abs);
+    const body = this.solidRect([p.x + ox * sx, p.y + oy * sy, w * sx, h * sy]);
+    const offset = body.position.x - image.x;
+    let started = false;
+    return () => {
+      if (started) return;
+      started = true;
+      this.tweens.add({
+        targets: image,
+        x: image.x + wu(dx),
+        duration: duration * 1000,
+        ease: 'Quad.easeOut', // DOTween's default ease
+        onUpdate: () => Body.setPosition(body, { x: image.x + offset, y: body.position.y }, true),
+      });
+    };
   }
 
   /** A solid piece kept out of sight and out of the world until show() (GameObject.SetActive). */
@@ -497,7 +554,7 @@ export class LevelScene extends Phaser.Scene {
   }
 
   private get api(): LevelApi {
-    return { decks: this.decks, switchers: this.switchers, buttons: this.buttons, keys: this.keys };
+    return { decks: this.decks, slides: this.slides, switchers: this.switchers, buttons: this.buttons, keys: this.keys };
   }
 
   /** Level10.OnButtonPressed: a button fully down, checked against the order. */

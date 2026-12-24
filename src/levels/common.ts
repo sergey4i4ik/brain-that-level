@@ -26,6 +26,11 @@ export const ROOM_DECOR: Wood[] = [
   ['wood_6', { x: 6.95, y: -2.32, scale: [2, 2] }],
 ];
 
+/** Room decor with pieces changed by their index in ROOM_DECOR, and some left out. */
+export function decorMoved(changes: Record<number, Partial<WoodPlacement>>, drop: number[] = []): Wood[] {
+  return ROOM_DECOR.flatMap(([name, p], i): Wood[] => (drop.includes(i) ? [] : [[name, { ...p, ...changes[i] }]]));
+}
+
 /** Room decor with some pieces moved (pieces whose name appears only once in it). */
 export function decorWith(changes: [WoodName, Partial<WoodPlacement>][]): Wood[] {
   return ROOM_DECOR.map(([name, p]) => {

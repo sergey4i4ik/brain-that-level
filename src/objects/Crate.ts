@@ -27,7 +27,12 @@ export interface CratePlacement {
   x: number;
   y: number;
   /** A rolling ball (wood_47) instead of the box; scale like its localScale. */
-  ball?: { scale?: number };
+  ball?: {
+    scale?: number;
+    /** Linear damping (default 0.35). */ damping?: number;
+    /** Rigidbody2D gravityScale (default 1). */ gravity?: number;
+    /** Rigidbody2D mass (default 10). */ mass?: number;
+  };
   /** localScale of the box (default 1). */
   scale?: number;
   /** The special key picks it up and puts it down (canPickUp, a box only). */
@@ -46,6 +51,8 @@ export class Crate {
   private scale: { x: number; y: number };
   /** Box size against the prefab's (localScale). */
   private size = 1;
+  /** Where its body started (MovingObjectScript.Reset). */
+  private start: { x: number; y: number };
 
   constructor(scene: Phaser.Scene, ox: number, oy: number, p: CratePlacement) {
     this.scene = scene;
@@ -58,7 +65,7 @@ export class Crate {
       this.body = scene.matter.add.circle(this.image.x, this.image.y, wu(BALL.radius * k), {
         label: 'ball',
         ...MATERIAL,
-        frictionAir: BALL.damping / 60,
+        frictionAir: (p.ball.damping ?? BALL.damping) / 60,
       }, 160);
     } else {
       const k = (this.size = p.scale ?? 1);
@@ -69,8 +76,20 @@ export class Crate {
         ...MATERIAL,
       });
     }
-    Body.setMass(this.body, MASS);
+    Body.setMass(this.body, p.ball?.mass ?? MASS);
+    if (p.ball?.gravity !== undefined) this.body.gravityScale = { x: p.ball.gravity, y: p.ball.gravity };
     this.scale = { x: this.image.scaleX, y: this.image.scaleY };
+    this.start = { x: this.body.position.x, y: this.body.position.y };
+  }
+
+  /** MovingObjectScript.Reset: back where it started, still. */
+  reset() {
+    if (this.holder) return;
+    Body.setPosition(this.body, this.start);
+    Body.setAngle(this.body, 0);
+    Body.setVelocity(this.body, { x: 0, y: 0 });
+    Body.setAngularVelocity(this.body, 0);
+    this.update();
   }
 
   /** Close enough for him to pick it up (MovingObjectScript.IsNear). */

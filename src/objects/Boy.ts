@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { playSound, setWalkingSound } from '../audio';
 import { tapFeedback } from '../haptics';
 import { Body, boundsOf, contactsOf, GRAVITY, type MBody, mv } from '../physics';
+import { NO_SPIKE_COLLISION } from './Spike';
 import { wu, wx, wy } from '../world';
 import {
   animKey,
@@ -124,6 +125,8 @@ export class Boy {
       restitution: 0,
       // Slightly rounded corners, so he does not snag on the seams between pieces.
       chamfer: { radius: 1.5 },
+      // Passes into spikes' solids, so touching them kills him (Spike).
+      collisionFilter: { group: NO_SPIKE_COLLISION, category: 1, mask: 0xffffffff },
     });
     Body.setMass(this.body, MASS);
     Body.setInertia(this.body, Infinity);

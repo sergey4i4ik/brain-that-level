@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { playClick } from '../audio';
 import { tapFeedback } from '../haptics';
 import type { ControlsConfig } from '../levels/controls';
+import { HALO_COLOR, haloTexture } from '../halo';
 import { prefs } from '../storage';
 import { frameBox, glyph, linearAlpha } from '../ui';
 import { wu, wx, wy } from '../world';
@@ -52,12 +53,8 @@ const SIDE = { len: 0.62, base: 1.05 }; // with the halo, still clear of the lev
 const UP = { len: 0.68, base: 1.25 };
 const CIRCLE = { d: 0.92 };
 
-const HALO_CSS = '#77777e';
-// Soft grey edge around the icons, in game pixels.
-const HALO = { blur: 9, spread: 3 };
-const HALO_PAD = 24;
 // Pressed: the white fill turns the halo's grey, so halo and fill read as one grey button.
-const PRESSED_COLOR = 0x77777e; // = HALO_CSS
+const PRESSED_COLOR = HALO_COLOR;
 const PAUSE_PRESSED_ALPHA = linearAlpha(62 / 255); // SpriteButtonScript pressedColor
 
 type Shape = 'left' | 'right' | 'up' | 'circle';
@@ -249,34 +246,13 @@ export class ControlsScene extends Phaser.Scene {
     ctx.closePath();
   }
 
-  /** Grey halo behind an icon, drawn once with Canvas 2D (shadow blur, round joins). */
+  /** Grey halo behind an icon (shared with the magnet's controls). */
   private haloTexture(shape: Shape) {
     const kind = shape === 'circle' ? 'circle' : shape === 'up' ? 'up' : 'side';
-    const key = `ctl-halo-${kind}`;
-    if (this.textures.exists(key)) return key;
-
     const s = kind === 'circle' ? { len: CIRCLE.d, base: CIRCLE.d } : kind === 'up' ? UP : SIDE;
-    const w = Math.ceil(wu(s.len)) + HALO_PAD * 2;
-    const h = Math.ceil(wu(s.base)) + HALO_PAD * 2;
-    const tex = this.textures.createCanvas(key, w, h)!;
-    const ctx = tex.getContext();
-    ctx.lineJoin = 'round';
-    ctx.fillStyle = ctx.strokeStyle = HALO_CSS;
-    // Draw the shape far off the canvas and keep only its shadow, so nothing but the soft grey
-    // edge lands here (the white icon is drawn on top separately).
-    const off = 10000;
-    ctx.shadowColor = HALO_CSS;
-    ctx.shadowBlur = HALO.blur;
-    ctx.shadowOffsetX = off;
-    ctx.translate(w / 2 - off, h / 2);
-    this.iconPath(ctx, kind === 'side' ? 'right' : (kind as Shape));
-    ctx.lineWidth = HALO.spread * 2;
-    for (let i = 0; i < 2; i++) {
-      ctx.fill();
-      ctx.stroke();
-    }
-    tex.refresh();
-    return key;
+    return haloTexture(this, `ctl-halo-${kind}`, wu(s.len), wu(s.base), (ctx) =>
+      this.iconPath(ctx, kind === 'side' ? 'right' : (kind as Shape)),
+    );
   }
 
   private drawButton(x: number, y: number, shape: Shape, color: number): Pressable {

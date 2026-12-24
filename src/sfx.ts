@@ -456,3 +456,96 @@ export function synthJump() {
   osc.start(t);
   osc.stop(t + dur + 0.02);
 }
+
+// The magnet moving (the original game had no sound for it): a loop while it glides along its
+// track (trolley: wheels on a rail) or pays out / winds in its rope (belt: rollers ticking by).
+export type MagnetSound = 'belt' | 'trolley';
+let magnetLoop: { gain: GainNode; stop: (t: number) => void; timer?: ReturnType<typeof setInterval> } | undefined;
+
+function loopNoise(c: AudioContext) {
+  const src = c.createBufferSource();
+  src.buffer = whiteNoise(c);
+  src.loop = true;
+  return src;
+}
+
+/** Ticks (filtered noise snaps) every `every` s into `dest`, scheduled a little ahead. */
+function ticker(c: AudioContext, dest: AudioNode, every: number, freq: number, q: number, peak: number, decay: number, accent = 1) {
+  let next = c.currentTime + 0.03;
+  let n = 0;
+  const tick = () => {
+    while (next < c.currentTime + 0.1) {
+      const src = c.createBufferSource();
+      src.buffer = whiteNoise(c);
+      const f = c.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.value = freq * (0.92 + Math.random() * 0.16);
+      f.Q.value = q;
+      const g = envelope(c, next, peak * (n % 2 === 0 ? accent : 1), 0.001, decay);
+      src.connect(f).connect(g).connect(dest);
+      src.start(next);
+      src.stop(next + decay + 0.02);
+      next += every;
+      n++;
+    }
+  };
+  tick();
+  return setInterval(tick, 25);
+}
+
+export function synthMagnet(on: boolean, kind: MagnetSound) {
+  if (!on) {
+    if (!magnetLoop || !ctx) return;
+    const t = ctx.currentTime;
+    const { gain, stop, timer } = magnetLoop;
+    clearInterval(timer);
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setValueAtTime(gain.gain.value, t);
+    gain.gain.linearRampToValueAtTime(0.0001, t + 0.06);
+    stop(t + 0.08);
+    magnetLoop = undefined;
+    return;
+  }
+  if (magnetLoop || !ready()) return;
+  const c = ctx!;
+  const t = c.currentTime + 0.005;
+  const gain = c.createGain();
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.linearRampToValueAtTime(1, t + 0.05);
+  gain.connect(out!);
+  const sources: AudioScheduledSourceNode[] = [];
+  let timer: ReturnType<typeof setInterval> | undefined;
+  if (kind === 'belt') {
+    // A conveyor belt: a soft rolling rush with the rollers ticking by.
+    const n = loopNoise(c);
+    sources.push(n);
+    const bp = c.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 700;
+    bp.Q.value = 0.8;
+    const ng = c.createGain();
+    ng.gain.value = 0.09;
+    n.connect(bp).connect(ng).connect(gain);
+    timer = ticker(c, gain, 0.085, 1800, 4, 0.22, 0.02, 1.4);
+  } else {
+    // A trolley on a rail: a low rumble with the wheels clacking over the joints.
+    const n = loopNoise(c);
+    sources.push(n);
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 350;
+    const ng = c.createGain();
+    ng.gain.value = 0.35;
+    n.connect(lp).connect(ng).connect(gain);
+    timer = ticker(c, gain, 0.16, 900, 2.5, 0.35, 0.04, 1.6);
+  }
+  for (const s of sources) s.start(t);
+  magnetLoop = {
+    gain,
+    timer,
+    stop: (at) => {
+      for (const s of sources) s.stop(at);
+      setTimeout(() => gain.disconnect(), 200);
+    },
+  };
+}

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { initSfx, synthJump, synthSpecial, synthButton, synthClick, synthDie, synthDoor, synthFinish, synthKey, synthTeleport, synthWalking } from './sfx';
+import { initSfx, synthJump, synthSpecial, synthButton, synthClick, synthDie, synthDoor, synthFinish, synthKey, synthTeleport, synthWalking, synthMagnet, type MagnetSound } from './sfx';
 import { prefs } from './storage';
 
 // Port of the audio part of GameManager.cs: looping music at 0.1 volume + one-shot sounds.
@@ -75,4 +75,15 @@ export function setWalkingSound(on: boolean) {
   if (play === walkingOn) return;
   walkingOn = play;
   synthWalking(play);
+}
+
+// The magnet moving (level 33 on): trolley sideways, belt while the rope drops and winds up.
+let magnetOn: MagnetSound | undefined;
+
+export function setMagnetSound(kind: MagnetSound | undefined) {
+  const play = prefs.sounds ? kind : undefined;
+  if (play === magnetOn) return;
+  if (magnetOn) synthMagnet(false, magnetOn);
+  magnetOn = play;
+  if (play) synthMagnet(true, play);
 }
