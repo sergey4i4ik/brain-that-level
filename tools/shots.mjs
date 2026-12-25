@@ -1,5 +1,5 @@
 // Screenshots of levels from the running dev server (physics outlines on), for checking a port.
-// Usage: node tools/shots.mjs <outDir> 42 [43 ...]   -> <outDir>/lv42.png ...
+// Usage: node tools/shots.mjs <outDir> 42 [magnet ...]   -> <outDir>/lv42.png ... (numbers or names)
 // Needs the dev server on :5173 and Chrome installed.
 import puppeteer from 'puppeteer-core';
 const [out, ...levels] = process.argv.slice(2);

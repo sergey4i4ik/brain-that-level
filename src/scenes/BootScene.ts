@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { loadMainFont } from '../fonts';
 import { initI18n } from '../i18n';
 import { initAudio } from '../audio';
+import { findLevel } from '../levels';
 
 /** Loads only what the splash needs (its font) and the small translations file, then shows it. */
 export class BootScene extends Phaser.Scene {
@@ -25,8 +26,8 @@ export class BootScene extends Phaser.Scene {
     if (import.meta.env.DEV) {
       // Words for side-by-side comparisons across the top (see dev/variants.ts), over everything.
       this.scene.launch('DevPicker');
-      // ?level=61 skips the splash and the menu and opens that level.
-      const level = Number(new URLSearchParams(location.search).get('level'));
+      // ?level=61 or ?level=magnet skips the splash and the menu and opens that level.
+      const level = findLevel(new URLSearchParams(location.search).get('level') ?? '');
       if (level) {
         this.scene.start('Level', { level });
         return;

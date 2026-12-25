@@ -28,7 +28,17 @@ export interface ScrollBg {
   scaleY?: number;
 }
 
+/** Which on-screen controls a level starts with. */
+export interface ControlsConfig {
+  left: boolean;
+  right: boolean;
+  jump: boolean;
+  special: boolean;
+}
+
 export interface LevelLayout {
+  /** On-screen buttons that differ from the usual: arrows and jump shown, special hidden. */
+  controls?: Partial<ControlsConfig>;
   /** Decoration and platforms (objects/wood SVGs), in drawing order. */
   woods: [WoodName, WoodPlacement][];
   /** allButtons: opens only while every floor button is pressed (DoorScript.checkAllButtonsPressed). */

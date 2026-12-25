@@ -8,8 +8,6 @@ const getInt = (key: string, def: number): number => {
 };
 const setInt = (key: string, value: number) => localStorage.setItem(key, String(value));
 
-export const TOTAL_LEVELS = 78; // Level1..Level78 are in the Unity build settings
-
 export const prefs = {
   get music() { return getInt('PlayMusic', 1) === 1; },
   set music(on: boolean) { setInt('PlayMusic', on ? 1 : 0); },
@@ -24,6 +22,7 @@ export const prefs = {
   get showAds() { return getInt('ShowADS', 1) === 1; },
   set showAds(on: boolean) { setInt('ShowADS', on ? 1 : 0); },
 
-  get reachedLevel() { return Math.min(Math.max(getInt('ReachedLevel', 1), 1), TOTAL_LEVELS); },
+  /** The furthest level opened; one past the last when the game is finished (so levels added later open). */
+  get reachedLevel() { return Math.max(getInt('ReachedLevel', 1), 1); },
   set reachedLevel(level: number) { setInt('ReachedLevel', level); },
 };

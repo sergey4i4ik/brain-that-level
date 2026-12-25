@@ -1,6 +1,7 @@
 import { t } from '../i18n';
 import { BOARD, boardScreen, plate, rule, word } from '../objects/HangingBoard';
-import { prefs, TOTAL_LEVELS } from '../storage';
+import { TOTAL_LEVELS } from '../levels';
+import { prefs } from '../storage';
 import { UIScene, button } from '../ui';
 import { needs } from './WarmupScene';
 

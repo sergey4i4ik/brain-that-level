@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { playClick } from '../audio';
 import { tapFeedback } from '../haptics';
-import type { ControlsConfig } from '../levels/controls';
+import type { ControlsConfig } from '../levels/layout';
 import { HALO_COLOR, haloTexture } from '../halo';
 import { prefs } from '../storage';
 import { frameBox, glyph, linearAlpha } from '../ui';

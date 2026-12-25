@@ -25,7 +25,7 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
   - Never start a second copy.
   - There is no auto-reload, so tell the owner to press F5 after a change.
   - If the phone shows ERR_ADDRESS_UNREACHABLE, toggling the phone's Wi-Fi fixes it.
-- **Start level.** The game always starts with the splash and the menu, as in release. The only shortcut is `?level=N` (dev only), which opens level N at once. Give the owner that link when working on a level; add no other start redirects.
+- **Start level.** The game always starts with the splash and the menu, as in release. The only shortcut is `?level=N` or `?level=name` (dev only), which opens that level at once. Give the owner that link when working on a level; add no other start redirects.
 - **Type check.** Run `npx tsc --noEmit -p .` after every change.
   - It does **not** catch a missing `import Phaser from 'phaser'`: the global `Phaser` namespace type-checks, but it is undefined at runtime. Any file that calls `Phaser.*` at runtime (Geom, Math and so on) must import it.
 - **Browser checks.** Drive the running game with puppeteer-core and headless Chrome.
@@ -77,14 +77,15 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 | `src/scenes/LevelScene.ts` | Builds a level from its `LevelLayout`, frame, finish, death and restart. `api` (`LevelApi`) is what level scripts use |
 | `src/scenes/ControlsScene.ts` | On-screen buttons (left/right/jump/special), `setButtonColor`, handlers |
 | `src/levels/layout.ts` | `LevelLayout` / `LevelApi` types: every feature a level can declare |
-| `src/levels/levelNN.ts` | One file per level, registered in `src/levels/index.ts` |
+| `src/levels/<name>.ts` | One file per level, named after what it is about (`push-box.ts` exports `pushBox`), never after its number. Its header comment names the Unity scene (`LevelN.unity`) |
+| `src/levels/order.ts` | **The playing order**: an array of level names. A level's number is its place there; move a line to move the level |
+| `src/levels/index.ts` | All levels by name; `layoutFor(n)`, `findLevel(query)`, `TOTAL_LEVELS` |
 | `src/levels/common.ts` | `ROOM_DECOR`, `decorMoved`, `roomDecor(dx, moved)`, `prefab(name, x, y, {scale, angle, flipX, flipY})`, `DOOR`, `BOY_START` |
-| `src/levels/controls.ts` | Per-level overrides of the control buttons |
 | `src/levels/keyCounter.ts` | `keyCounter`, `later(scene, s, fn)` |
 | `src/objects/*` | Game objects ported from Unity prefabs and scripts: Boy, Spike, FloatingDeck, Magnet, Booster, ArrowGun, BlackHole, Scales, Teleport, Jumper, Crate and so on |
 | `src/fonts.ts`, `src/scuffs.ts` | Font per language; scratches drawn on the letters that come from the smooth fallback fonts |
 | `src/objects/HangingBoard.ts` | Inner menu screens (levels, settings, languages, purchases): `boardScreen`, `plate`, `toggle`, `word`. Glow marks only what is on, selected or current (and the best offer) |
-| `src/storage.ts` | Prefs. `TOTAL_LEVELS = 78` (Level79.unity is an unfinished draft outside the Unity build) |
+| `src/storage.ts` | Prefs. Progress is kept as a level number |
 | `public/assets/` | SVG art (`objects/`, `objects/wood/`). `objects/menu/brain.svg` is the glowing brain of the menu; the app icon (`public/icon.svg` and the Android layers) is built from it by `node tools/app-icon.mjs`. No PNG is left. `fonts/` holds Rubik Distressed plus small fallback fonts with only the characters of the translations: **run `node tools/fonts.mjs` after changing `translates.json` or `languages.json`**, or new letters fall back to a system font |
 
 ## Porting a Unity level
@@ -96,7 +97,7 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 | `bash tools/level-dump.sh N` | Compact dump of `LevelN.unity`: decor diff vs Level1, prefab instances with their overrides, canvas text |
 | `node tools/frame-mods.cjs N` | Frame.prefab overrides (moved / resized walls, floor, ceiling) |
 | `node tools/frame-removed.cjs TicTacToe/Assets/Scenes/LevelN.unity` | Frame parts removed per room (`m_RemovedGameObjects`) → set them to `null` in the layout |
-| `node tools/register-level.mjs N` | Registers `levelN` in `src/levels/index.ts` |
+| `node tools/register-level.mjs <name> [place]` | Adds a level to `index.ts` and to `order.ts` at that place (or at the end) |
 | `node tools/shots.mjs <outDir> N...` | Screenshots with the physics outlines on |
 
 - `tools/unity/` holds the scene parser used by `level-dump.sh`.
@@ -119,9 +120,13 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
   - Hidden solids get `collisionFilter.mask = 0`, and any custom carry or stand logic must check that too.
 - **Bodies.** `staticRect` already adds the body to the world. Re-adding it creates an invisible duplicate.
 
+- **Control buttons.** A level that needs the special button, or hides others, says so itself: `controls: { special: true }`.
+- Level79.unity is an unfinished draft outside the Unity build.
+
 ## Status
 
 - **Levels.** All 78 levels are ported. The last commit with the port is `c251863`. The owner is play-testing on the phone and reporting bugs, which are fixed one at a time.
+- Level numbers in this file are the Unity ones; find the level by `LevelN.unity` in `src/levels/`.
 - **Not yet verified in play:**
   - lever line switching (72);
   - carrying boxes through teleports (69, 76);

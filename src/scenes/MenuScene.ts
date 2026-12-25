@@ -2,6 +2,7 @@ import { startMusic } from '../audio';
 import { t } from '../i18n';
 import { addMenuBoards } from '../objects/MenuBoards';
 import { MenuLamp } from '../objects/MenuLamp';
+import { TOTAL_LEVELS } from '../levels';
 import { prefs } from '../storage';
 import { UIScene } from '../ui';
 import { needs } from './WarmupScene';
@@ -53,7 +54,7 @@ export class MenuScene extends UIScene {
   private onAction(action: Action) {
     switch (action) {
       case 'continuePlay':
-        this.scene.start('Level', { level: prefs.reachedLevel });
+        this.scene.start('Level', { level: Math.min(prefs.reachedLevel, TOTAL_LEVELS) });
         break;
       case 'levels':
         this.scene.start('Levels');

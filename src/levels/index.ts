@@ -1,86 +1,179 @@
 import type { LevelLayout } from './layout';
-import { level1 } from './level1';
-import { level2 } from './level2';
-import { level3 } from './level3';
-import { level4 } from './level4';
-import { level5 } from './level5';
-import { level6 } from './level6';
-import { level7 } from './level7';
-import { level8 } from './level8';
-import { level9 } from './level9';
-import { level10 } from './level10';
-import { level11 } from './level11';
-import { level12 } from './level12';
-import { level13 } from './level13';
-import { level14 } from './level14';
-import { level15 } from './level15';
-import { level16 } from './level16';
-import { level17 } from './level17';
-import { level18 } from './level18';
-import { level19 } from './level19';
-import { level20 } from './level20';
-import { level21 } from './level21';
-import { level22 } from './level22';
-import { level23 } from './level23';
-import { level24 } from './level24';
-import { level25 } from './level25';
-import { level26 } from './level26';
-import { level27 } from './level27';
-import { level28 } from './level28';
-import { level29 } from './level29';
-import { level30 } from './level30';
-import { level31 } from './level31';
-import { level32 } from './level32';
-import { level33 } from './level33';
-import { level34 } from './level34';
-import { level35 } from './level35';
-import { level36 } from './level36';
-import { level37 } from './level37';
-import { level38 } from './level38';
-import { level39 } from './level39';
-import { level40 } from './level40';
-import { level41 } from './level41';
-import { level42 } from './level42';
-import { level43 } from './level43';
-import { level44 } from './level44';
-import { level45 } from './level45';
-import { level46 } from './level46';
-import { level47 } from './level47';
-import { level48 } from './level48';
-import { level49 } from './level49';
-import { level50 } from './level50';
-import { level51 } from './level51';
-import { level52 } from './level52';
-import { level53 } from './level53';
-import { level54 } from './level54';
-import { level55 } from './level55';
-import { level56 } from './level56';
-import { level57 } from './level57';
-import { level58 } from './level58';
-import { level59 } from './level59';
-import { level60 } from './level60';
-import { level61 } from './level61';
-import { level62 } from './level62';
-import { level63 } from './level63';
-import { level64 } from './level64';
-import { level65 } from './level65';
-import { level66 } from './level66';
-import { level67 } from './level67';
-import { level68 } from './level68';
-import { level69 } from './level69';
-import { level70 } from './level70';
-import { level71 } from './level71';
-import { level72 } from './level72';
-import { level73 } from './level73';
-import { level74 } from './level74';
-import { level75 } from './level75';
-import { level76 } from './level76';
-import { level77 } from './level77';
-import { level78 } from './level78';
+import { LEVEL_ORDER } from './order';
+import { arrowGuns } from './arrow-guns';
+import { arrowRain } from './arrow-rain';
+import { autoRun } from './auto-run';
+import { ballOnSprings } from './ball-on-springs';
+import { blackHoles } from './black-holes';
+import { blinkingBoy } from './blinking-boy';
+import { bouncingBall } from './bouncing-ball';
+import { boxGravity } from './box-gravity';
+import { boxTube } from './box-tube';
+import { boxesFallUp } from './boxes-fall-up';
+import { boysAndWall } from './boys-and-wall';
+import { buttonsInOrder } from './buttons-in-order';
+import { carryBox } from './carry-box';
+import { ceilingBoy } from './ceiling-boy';
+import { climbOut } from './climb-out';
+import { cloneTeleport } from './clone-teleport';
+import { countdown } from './countdown';
+import { darkRoom } from './dark-room';
+import { fakeDoor } from './fake-door';
+import { fallingPlanks } from './falling-planks';
+import { firstButton } from './first-button';
+import { fiveButtons } from './five-buttons';
+import { fleeingKey } from './fleeing-key';
+import { fourBalls } from './four-balls';
+import { glidingPlank } from './gliding-plank';
+import { gravityFlip } from './gravity-flip';
+import { gravityShelves } from './gravity-shelves';
+import { highButton } from './high-button';
+import { highExit } from './high-exit';
+import { invisibleWalker } from './invisible-walker';
+import { keys } from './keys';
+import { laserFloor } from './laser-floor';
+import { leverBehindDoor } from './lever-behind-door';
+import { leverGuns } from './lever-guns';
+import { leverPlanks } from './lever-planks';
+import { lightsOut } from './lights-out';
+import { longLaser } from './long-laser';
+import { longRoom } from './long-room';
+import { longRoomLasers } from './long-room-lasers';
+import { looseKey } from './loose-key';
+import { magnet } from './magnet';
+import { magnetBoxes } from './magnet-boxes';
+import { magnetPlanks } from './magnet-planks';
+import { mines } from './mines';
+import { mixedControls } from './mixed-controls';
+import { movingLaser } from './moving-laser';
+import { multiJump } from './multi-jump';
+import { nineTeleports } from './nine-teleports';
+import { planksAndLasers } from './planks-and-lasers';
+import { pushBox } from './push-box';
+import { randomShurikens } from './random-shurikens';
+import { recordReplay } from './record-replay';
+import { rightKey } from './right-key';
+import { risingPlanks } from './rising-planks';
+import { rollingBall } from './rolling-ball';
+import { scales } from './scales';
+import { shaft } from './shaft';
+import { shrinkingBoy } from './shrinking-boy';
+import { shurikens } from './shurikens';
+import { spikedCeiling } from './spiked-ceiling';
+import { spring } from './spring';
+import { syncedBoys } from './synced-boys';
+import { takingTurns } from './taking-turns';
+import { teleport } from './teleport';
+import { teleportMaze } from './teleport-maze';
+import { teleportRooms } from './teleport-rooms';
+import { threeBoys } from './three-boys';
+import { threeButtons } from './three-buttons';
+import { timedKeys } from './timed-keys';
+import { trapTower } from './trap-tower';
+import { twoButtons } from './two-buttons';
+import { twoRoomsLevers } from './two-rooms-levers';
+import { twoSpikes } from './two-spikes';
+import { upsideDown } from './upside-down';
+import { uselessKeys } from './useless-keys';
+import { vanishingShurikens } from './vanishing-shurikens';
+import { weights } from './weights';
+import { zoomedIn } from './zoomed-in';
 
-/** Level layouts ported so far, by level number. */
-const LAYOUTS: Record<number, LevelLayout> = { 1: level1, 2: level2, 3: level3, 4: level4, 5: level5, 6: level6, 7: level7, 8: level8, 9: level9, 10: level10, 11: level11, 12: level12, 13: level13, 14: level14, 15: level15, 16: level16, 17: level17, 18: level18, 19: level19, 20: level20, 21: level21, 22: level22, 23: level23, 24: level24, 25: level25, 26: level26, 27: level27, 28: level28, 29: level29, 30: level30, 31: level31, 32: level32, 33: level33, 34: level34, 35: level35, 36: level36, 37: level37, 38: level38, 39: level39, 40: level40, 41: level41, 42: level42, 43: level43, 44: level44, 45: level45, 46: level46, 47: level47, 48: level48, 49: level49, 50: level50, 51: level51, 52: level52, 53: level53, 54: level54, 55: level55, 56: level56, 57: level57, 58: level58, 59: level59, 60: level60, 61: level61, 62: level62, 63: level63, 64: level64, 65: level65, 66: level66, 67: level67, 68: level68, 69: level69, 70: level70, 71: level71, 72: level72, 73: level73, 74: level74, 75: level75, 76: level76, 77: level77, 78: level78 };
+/** Every level by name. The playing order is in order.ts; add one with tools/register-level.mjs. */
+const LAYOUTS = {
+  'arrow-guns': arrowGuns,
+  'arrow-rain': arrowRain,
+  'auto-run': autoRun,
+  'ball-on-springs': ballOnSprings,
+  'black-holes': blackHoles,
+  'blinking-boy': blinkingBoy,
+  'bouncing-ball': bouncingBall,
+  'box-gravity': boxGravity,
+  'box-tube': boxTube,
+  'boxes-fall-up': boxesFallUp,
+  'boys-and-wall': boysAndWall,
+  'buttons-in-order': buttonsInOrder,
+  'carry-box': carryBox,
+  'ceiling-boy': ceilingBoy,
+  'climb-out': climbOut,
+  'clone-teleport': cloneTeleport,
+  countdown,
+  'dark-room': darkRoom,
+  'fake-door': fakeDoor,
+  'falling-planks': fallingPlanks,
+  'first-button': firstButton,
+  'five-buttons': fiveButtons,
+  'fleeing-key': fleeingKey,
+  'four-balls': fourBalls,
+  'gliding-plank': glidingPlank,
+  'gravity-flip': gravityFlip,
+  'gravity-shelves': gravityShelves,
+  'high-button': highButton,
+  'high-exit': highExit,
+  'invisible-walker': invisibleWalker,
+  keys,
+  'laser-floor': laserFloor,
+  'lever-behind-door': leverBehindDoor,
+  'lever-guns': leverGuns,
+  'lever-planks': leverPlanks,
+  'lights-out': lightsOut,
+  'long-laser': longLaser,
+  'long-room': longRoom,
+  'long-room-lasers': longRoomLasers,
+  'loose-key': looseKey,
+  magnet,
+  'magnet-boxes': magnetBoxes,
+  'magnet-planks': magnetPlanks,
+  mines,
+  'mixed-controls': mixedControls,
+  'moving-laser': movingLaser,
+  'multi-jump': multiJump,
+  'nine-teleports': nineTeleports,
+  'planks-and-lasers': planksAndLasers,
+  'push-box': pushBox,
+  'random-shurikens': randomShurikens,
+  'record-replay': recordReplay,
+  'right-key': rightKey,
+  'rising-planks': risingPlanks,
+  'rolling-ball': rollingBall,
+  scales,
+  shaft,
+  'shrinking-boy': shrinkingBoy,
+  shurikens,
+  'spiked-ceiling': spikedCeiling,
+  spring,
+  'synced-boys': syncedBoys,
+  'taking-turns': takingTurns,
+  teleport,
+  'teleport-maze': teleportMaze,
+  'teleport-rooms': teleportRooms,
+  'three-boys': threeBoys,
+  'three-buttons': threeButtons,
+  'timed-keys': timedKeys,
+  'trap-tower': trapTower,
+  'two-buttons': twoButtons,
+  'two-rooms-levers': twoRoomsLevers,
+  'two-spikes': twoSpikes,
+  'upside-down': upsideDown,
+  'useless-keys': uselessKeys,
+  'vanishing-shurikens': vanishingShurikens,
+  weights,
+  'zoomed-in': zoomedIn,
+} satisfies Record<string, LevelLayout>;
 
+export type LevelName = keyof typeof LAYOUTS;
+
+export const TOTAL_LEVELS = LEVEL_ORDER.length;
+
+/** The layout of the level at this place (from 1). */
 export function layoutFor(level: number): LevelLayout | undefined {
-  return LAYOUTS[level];
+  const name = LEVEL_ORDER[level - 1] as LevelName | undefined;
+  return name && LAYOUTS[name];
+}
+
+/** The place of a level given by its number or name; 0 when there is none. */
+export function findLevel(query: string): number {
+  const n = Number(query);
+  if (Number.isInteger(n) && n >= 1 && n <= TOTAL_LEVELS) return n;
+  return LEVEL_ORDER.findIndex((name) => name === query) + 1;
 }

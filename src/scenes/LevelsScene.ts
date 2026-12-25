@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { prefs, TOTAL_LEVELS } from '../storage';
+import { TOTAL_LEVELS } from '../levels';
+import { prefs } from '../storage';
 import { BOARD, boardScreen, plate } from '../objects/HangingBoard';
 import { button, label, UIScene } from '../ui';
 import { needs } from './WarmupScene';
@@ -51,7 +52,7 @@ export class LevelsScene extends UIScene {
     // The grid lives in its own world area (far right) and is shown through a
     // second camera whose viewport is the scroll view: that clips it and lets us scroll.
     const ox = 100000;
-    const reached = prefs.reachedLevel;
+    const reached = Math.min(prefs.reachedLevel, TOTAL_LEVELS);
     const rows = Math.ceil(TOTAL_LEVELS / COLS);
     const contentH = FIRST.y + (rows - 1) * CELL.stepY + CELL.h / 2 + PAD_BOTTOM;
     const barH = BAR.h * Math.min(1, VIEW.h / contentH);

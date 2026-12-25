@@ -90,7 +90,7 @@ export function setWalkingSound(on: boolean) {
   synthWalking(play);
 }
 
-// The magnet moving (level 33 on): trolley sideways, belt while the rope drops and winds up.
+// The magnet moving (the magnet level on): trolley sideways, belt while the rope drops and winds up.
 let magnetOn: MagnetSound | undefined;
 
 export function setMagnetSound(kind: MagnetSound | undefined) {

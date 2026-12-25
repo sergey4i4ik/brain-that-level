@@ -4,8 +4,7 @@ import { playSound, setWalkingSound } from '../audio';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { t } from '../i18n';
 import { createLevelBackground } from '../levelBackground';
-import { layoutFor } from '../levels';
-import { controlsFor } from '../levels/controls';
+import { layoutFor, TOTAL_LEVELS } from '../levels';
 import type { LevelAction, LevelApi, LevelLayout } from '../levels/layout';
 import { Boy } from '../objects/Boy';
 import { Door } from '../objects/Door';
@@ -30,7 +29,7 @@ import { addWood, type WoodName, type WoodPlacement } from '../objects/wood';
 import { Body, boundsOf, DEFAULT_MATERIAL, MATTER_GRAVITY_Y, type MBody, mv, staticRect } from '../physics';
 import { Scales } from '../objects/Scales';
 import { Booster } from '../objects/Booster';
-import { prefs, TOTAL_LEVELS } from '../storage';
+import { prefs } from '../storage';
 import { label } from '../ui';
 import { wu, wx, wy } from '../world';
 import type { ControlsData, ControlsScene } from './ControlsScene';
@@ -224,7 +223,7 @@ export class LevelScene extends Phaser.Scene {
     let upHeld = false;
     const swappedMove = () => move(upHeld ? -1 : arrow === -1 ? 1 : 0);
     const data: ControlsData = {
-      config: controlsFor(this.level),
+      config: { left: true, right: true, jump: true, special: false, ...layoutFor(this.level)?.controls },
       handlers: {
         move: (dir) => {
           if (!swapped) return move(dir);

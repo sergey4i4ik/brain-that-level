@@ -1,0 +1,60 @@
+import { BOY_START, decorMoved, DOOR, prefab } from './common';
+import type { LevelLayout } from './layout';
+
+let lastMove: number | undefined;
+
+/**
+ * Level60.unity: the boy fades out while he walks (0.4 s) and back in when he stops (1.2 s), so he
+ * cannot be seen moving among the shurikens that come and go. Four keys, then the button.
+ */
+export const invisibleWalker: LevelLayout = {
+  woods: [
+    ...decorMoved({
+      6: { x: 6.6, y: 1.14 }, // wood_35
+      7: { x: -6.7, y: 1.91, angle: 201.8 }, // wood_14, turned over
+    }),
+    prefab('wood_21', -7.3592, 0.12, { scale: [1.63605, 1.5] }),
+    prefab('wood_25', 6.89, -0.37),
+    prefab('wood_13', -7.66, -1.87),
+    prefab('wood_22', -7.25, -2.28),
+    prefab('wood_36', 0, -2.12),
+    prefab('wood_40', -1.61, -0.69),
+    prefab('wood_40', 3.61, -0.3),
+    prefab('wood_40', -2.63, 1.65),
+    prefab('wood_42', 1.7436851, -0.7537015),
+    prefab('wood_42', -3.78, -0.39),
+    prefab('wood_42', -0.81, 0.82),
+    prefab('wood_19', 1.75, 1.79),
+  ],
+  frame: { ceil: [0.02, 4.1261, 16.02, 1.2485776] },
+  spikes: [
+    { x: 3.16, y: 3.13, angle: -90, scale: 0.8, hiding: { sink: 'up' } },
+    { x: -3.5, y: -2.11, angle: 90, scale: 0.8, hiding: {} },
+    { x: 3.08, y: -2.11, angle: 90, scale: 0.8, hiding: {} },
+  ],
+  shurikens: [
+    { x: -0.032278635, y: -0.861992, hiding: { start: 1 } },
+    { x: -4.75, y: 0.37, hiding: { start: 3 } },
+    { x: 4.7, y: 0.65, hiding: { start: 2 } },
+    { x: -1.63, y: 2.65, hiding: { start: 4 } },
+  ],
+  keys: [
+    { x: -6.1615195, y: 0.6324166 },
+    { x: 5.56, y: -2.07 },
+    { x: -2.91, y: 3.12 },
+    { x: 6.1, y: 0.11 },
+  ],
+  // Button.prefab with Top / Bottom moved to its root: 2.29 higher in prefab terms.
+  buttons: [{ x: 1.9243664, y: 2.1436787 + 2.29, action: 'openDoor' }],
+  door: DOOR,
+  onStart: () => (lastMove = undefined),
+  // Level60.SetBoyMove: walking, he fades away; standing, he comes back.
+  onMove: (lv, dir) => {
+    if (dir === lastMove || !lv.boy) return;
+    lastMove = dir;
+    const sprite = lv.boy.sprite;
+    lv.scene.tweens.killTweensOf(sprite);
+    lv.scene.tweens.add({ targets: sprite, alpha: dir ? 0 : 1, duration: dir ? 400 : 1200, ease: 'Linear' });
+  },
+  boy: BOY_START,
+};
