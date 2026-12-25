@@ -1,0 +1,134 @@
+# Brain That Level — Phaser port
+
+A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Phaser 4.3 (Matter physics) + Capacitor 9 + Vite 8 + TypeScript**, built for Android. The goal is the released game first, all 78 levels of it (done, being play-tested), then new levels up to about 100.
+
+- The Unity project is in `TicTacToe/`. It is **gitignored and must never be committed**, and it will be deleted once the port is finished.
+- Recordings of the original game are in `TicTacToe/VideosPreview/`.
+
+## Working with the owner
+
+- **Language.** The owner writes in Russian (often by voice, from a phone). Reply in Russian. Code, comments and commit messages stay in English.
+- **Git.** Commit and push **only when asked**. Commits go on `main`. End every commit message with the co-author line the session gives you.
+- **Fidelity.** Follow the released game where it differs from the Unity source. Recordings of the original settle the question. When the owner sends a video, pull frames with `node_modules/ffmpeg-static/ffmpeg.exe` (for example `-vf "fps=2,scale=480:-1,tile=4x4"`).
+- **Assets.** Replace PNG and MP3 files from Unity with code, SVG or synthesized sounds.
+  - A copied Unity asset may be deleted without asking once its replacement is in use and approved. Mention it when you do.
+  - Never delete anything in `TicTacToe/`.
+- **Sound choices** go through the dev picker in `src/dev/variants.ts`, so the owner can compare options.
+- **Product rules.**
+  - Landscape only.
+  - No hint icon.
+  - Purchases are UI only for now. Their effects run only under `import.meta.env.DEV`.
+
+## Dev workflow
+
+- **Dev server.** Run `NO_RELOAD=1 npx vite` in the background. It serves on port 5173 and on the LAN, so the owner tests on the phone over Wi-Fi.
+  - Never start a second copy.
+  - There is no auto-reload, so tell the owner to press F5 after a change.
+  - If the phone shows ERR_ADDRESS_UNREACHABLE, toggling the phone's Wi-Fi fixes it.
+- **Start level.** In dev the game opens straight into `DEV_START_LEVEL` (`src/scenes/BootScene.ts`), or into `?level=N`.
+  - Set `DEV_START_LEVEL` to the level being worked on without asking, and say so.
+  - Release builds start with the splash and the menu.
+- **Type check.** Run `npx tsc --noEmit -p .` after every change.
+  - It does **not** catch a missing `import Phaser from 'phaser'`: the global `Phaser` namespace type-checks, but it is undefined at runtime. Any file that calls `Phaser.*` at runtime (Geom, Math and so on) must import it.
+- **Browser checks.** Drive the running game with puppeteer-core and headless Chrome.
+  - Reach the scene with `window.__game.scene.getScene('Level')`.
+  - Simulate input with `getScene('Controls').handlers` (`move(dir)`, `jump()`, `special()`).
+  - Units are 1 unit = 146.34 px, with the origin at (1127, 540) and y pointing up.
+  - Don't place a test boy on a spike by accident.
+  - Write test scripts and screenshots in the scratchpad, never in the repo root.
+- **TEMP code.** `LevelsScene` / `MenuScene` have TEMP code that opens every level and colours ported levels green while testing. Revert it before release.
+
+## Android build (debug APK)
+
+**Toolchain.** Installed on D: (C: is short of space). The user environment variables are set.
+
+| Component | Location |
+| --- | --- |
+| JDK 21 | `D:\Program Files\Java\jdk-21.0.13.1+2` |
+| Android SDK | `D:\Program Files\Android\Sdk` (platforms `android-37.0`, build-tools 37.0.0, platform-tools) |
+| Gradle cache (`GRADLE_USER_HOME`) | `D:\Program Files\Gradle` |
+
+- Downloads go to `D:\Downloads` and installs to `D:\Program Files`. Android Studio is not installed.
+- Run `sdkmanager.bat` from **PowerShell**: from bash it breaks on the space in the path.
+
+**Build steps:**
+1. `npm run build`
+2. `npx cap sync android`
+3. In PowerShell, with `JAVA_HOME` / `ANDROID_HOME` / `GRADLE_USER_HOME` set, run `android\gradlew.bat assembleDebug`.
+4. The result is `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+**Installing on the phone.** Run `node tools/apk-serve.cjs` and the phone downloads the APK from `http://<pc-lan-ip>:8080/`.
+- Never put the APK in `public/`: everything there ends up inside the next APK.
+
+**Native settings.** `MainActivity.java` sets immersive full screen, keeps the screen on, and uses the display cutout. The manifest sets `sensorLandscape`.
+
+**Not done yet:**
+- app icon and splash (still Capacitor defaults);
+- release signing;
+- real billing.
+
+## Code map
+
+| Path | What |
+| --- | --- |
+| `src/config.ts` | Game size 2254×1080 (Unity Canvas reference), fonts |
+| `src/world.ts` | `wx`, `wy` (y flipped), `wu`: Unity units → px. `PX_PER_UNIT` 146.34, centre `OX`/`OY` = 1127/540 |
+| `src/physics.ts` | Matter helpers: `Body`, `staticRect`, `staticPolygon`, `contactsOf`, `boundsOf`, `mv` (Unity velocity → Matter), `MBody` |
+| `src/scenes/LevelScene.ts` | Builds a level from its `LevelLayout`, frame, finish, death and restart. `api` (`LevelApi`) is what level scripts use |
+| `src/scenes/ControlsScene.ts` | On-screen buttons (left/right/jump/special), `setButtonColor`, handlers |
+| `src/levels/layout.ts` | `LevelLayout` / `LevelApi` types: every feature a level can declare |
+| `src/levels/levelNN.ts` | One file per level, registered in `src/levels/index.ts` |
+| `src/levels/common.ts` | `ROOM_DECOR`, `decorMoved`, `roomDecor(dx, moved)`, `prefab(name, x, y, {scale, angle, flipX, flipY})`, `DOOR`, `BOY_START` |
+| `src/levels/controls.ts` | Per-level overrides of the control buttons |
+| `src/levels/keyCounter.ts` | `keyCounter`, `later(scene, s, fn)` |
+| `src/objects/*` | Game objects ported from Unity prefabs and scripts: Boy, Spike, FloatingDeck, Magnet, Booster, ArrowGun, BlackHole, Scales, Teleport, Jumper, Crate and so on |
+| `src/storage.ts` | Prefs. `TOTAL_LEVELS = 78` (Level79.unity is an unfinished draft outside the Unity build) |
+| `public/assets/` | SVG art (`objects/`, `objects/wood/`). Only `images/bg-bubbles.png` and `images/brain.png` are left as PNG |
+
+## Porting a Unity level
+
+**Tools** (run from the project root):
+
+| Command | Purpose |
+| --- | --- |
+| `bash tools/level-dump.sh N` | Compact dump of `LevelN.unity`: decor diff vs Level1, prefab instances with their overrides, canvas text |
+| `node tools/frame-mods.cjs N` | Frame.prefab overrides (moved / resized walls, floor, ceiling) |
+| `node tools/frame-removed.cjs TicTacToe/Assets/Scenes/LevelN.unity` | Frame parts removed per room (`m_RemovedGameObjects`) → set them to `null` in the layout |
+| `node tools/register-level.mjs N` | Registers `levelN` in `src/levels/index.ts` |
+| `node tools/shots.mjs <outDir> N...` | Screenshots with the physics outlines on |
+
+- `tools/unity/` holds the scene parser used by `level-dump.sh`.
+- Level logic lives in `TicTacToe/Assets/Scripts/Levels/LevelN.cs` (some levels reuse another level's script: check the `m_Script` guid). The prefab scripts are in `TicTacToe/Assets/Scripts/`.
+
+**Conversion rules learned so far:**
+- **Angles.** `angle = 2*asin(qz)` degrees, counter-clockwise.
+- **Buttons.** `y` = Unity Top y + 2.29. When Top/Bottom sit at the root, that is root y + 2.29.
+- **Spike direction.** PeakV with 90 points up and -90 down (rotation 90 with scale -0.8 also means down). The Peak prefab natively points right, so scale x -0.8 means 180.
+- **Hiding spikes.** PeakHidding rotated to point left → `sink: 'right'`. Hanging PeakVHidding → `sink: 'up'`.
+- **ArrowGun** shoots right by default. `horizontal=0` makes it vertical.
+- **Restricted tags.** Only the first `Array.size` elements count. The prefab default is `[Magnet]`.
+- **Parent scales multiply.** An override on a parent transform scales its children. Example: Magnet's `Track` scale 3.5 × Line 3 = a track 10.5 wide.
+- **Multi-room levels.** MainZone (1) is at x = 22. Use `rooms: [{ x: 22, frame: {...} }]` and `moreBoys`.
+- **Per-frame level scripts.** Use `scene.events.on('update', fn)` and remove the listener on shutdown.
+- **Draw order is creation order.** There are no explicit depths in most objects. Match Unity sorting orders by the order you create things, or with `scene.children.moveBelow`. Examples: spikes behind planks; black hole (2) < key (4) < boy (5).
+- **Collisions.**
+  - The boy passes into spikes (they kill on touch) because spikes have their own collision category, `SPIKE_CATEGORY`, which is left out of the boy's mask.
+  - Don't use a shared negative collision group for this: boys must collide with each other (they stand on each other).
+  - Hidden solids get `collisionFilter.mask = 0`, and any custom carry or stand logic must check that too.
+- **Bodies.** `staticRect` already adds the body to the world. Re-adding it creates an invisible duplicate.
+
+## Status
+
+- **Levels.** All 78 levels are ported. The last commit with the port is `c251863`. The owner is play-testing on the phone and reporting bugs, which are fixed one at a time.
+- **Not yet verified in play:**
+  - lever line switching (72);
+  - carrying boxes through teleports (69, 76);
+  - starting the second boy (76);
+  - mines (74);
+  - darkness (62);
+  - the magnet levels 33/48/54 after the track fix;
+  - upside-down level 38.
+- **Known deviations, chosen on purpose:**
+  - 74: the level restarts when the boy leaves the screen.
+  - 69: the scales compare weights rounded to 0.1.
+  - 70: the moving key waits 2 frames at each new spot.
