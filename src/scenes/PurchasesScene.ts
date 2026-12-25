@@ -1,18 +1,20 @@
 import { t } from '../i18n';
+import { BOARD, boardScreen, plate, rule, word } from '../objects/HangingBoard';
 import { prefs, TOTAL_LEVELS } from '../storage';
-import { FRAME_BORDER, UIScene, button, frameBox, label, screenFrame } from '../ui';
+import { UIScene, button } from '../ui';
 
-// "Purchases > Cont" in Menu.unity: three 1980x130 rows, 100px apart, centred.
-const ROW_YS = [-230, 0, 230];
-const TITLE_X = -990;
-const BUTTON_X = 800;
+const FIRST_ROW = BOARD.top + 120;
+const ROW_STEP = 225;
+const RULE_DY = 111;
+const TITLE = { x: BOARD.left + 90, size: 68, maxWidth: 1130 };
+const PRICE = { x: BOARD.right - 215, w: 250, h: 122, size: 72 };
 
 type PurchaseType = 'ads' | 'levels' | 'ads_levels';
 
-const ITEMS: { key: string; price: string; type: PurchaseType }[] = [
+const ITEMS: { key: string; price: string; type: PurchaseType; best?: boolean }[] = [
   { key: 'remove_ads', price: '3$', type: 'ads' },
   { key: 'unlock_levels', price: '5$', type: 'levels' },
-  { key: 'no_ads_all_levels', price: '7$', type: 'ads_levels' },
+  { key: 'no_ads_all_levels', price: '7$', type: 'ads_levels', best: true }, // the best offer glows
 ];
 
 export class PurchasesScene extends UIScene {
@@ -24,14 +26,16 @@ export class PurchasesScene extends UIScene {
     const cx = this.cameras.main.centerX;
     const cy = this.cameras.main.centerY;
 
-    screenFrame(this, 'purchases', () => this.scene.start('Menu'));
+    boardScreen(this, 'purchases', () => this.scene.start('Menu'));
 
     ITEMS.forEach((item, i) => {
-      const y = cy + ROW_YS[i];
-      label(this, cx + TITLE_X, y, t(item.key), 70, { originX: 0 });
-      const frame = frameBox(this, cx + BUTTON_X, y, 350, 130, FRAME_BORDER);
-      const price = label(this, cx + BUTTON_X, y, item.price, 70);
-      button(this, cx + BUTTON_X, y, 350, 130, () => this.purchase(item.type), [frame, price]);
+      const y = cy + FIRST_ROW + i * ROW_STEP;
+      word(this, cx + TITLE.x, y, t(item.key), TITLE.size, TITLE.maxWidth, 0);
+      if (i) rule(this, y - ROW_STEP + RULE_DY);
+      const frame = plate(this, cx + PRICE.x, y, PRICE.w, PRICE.h, item.best ? 'glow' : 'plain', i);
+      const price = word(this, cx + PRICE.x, y, item.price, PRICE.size, PRICE.w - 40);
+      if (item.best) price.setAlpha(1);
+      button(this, cx + PRICE.x, y, PRICE.w + 40, PRICE.h + 40, () => this.purchase(item.type), [frame, price]);
     });
   }
 

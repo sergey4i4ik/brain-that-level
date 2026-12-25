@@ -4,4 +4,5 @@
 export const GAME_WIDTH = 2254;
 export const GAME_HEIGHT = 1080;
 
-export const FONT_MAIN = "'RubikDistressed', 'NotoSans', 'NotoSansKR', 'MaShanZheng', sans-serif";
+// The game's font. Texts in other languages need more fonts: see fontFor() in fonts.ts.
+export const FONT_MAIN = "'RubikDistressed', sans-serif";

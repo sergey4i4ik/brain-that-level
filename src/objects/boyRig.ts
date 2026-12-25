@@ -26,7 +26,7 @@ export type ClipName = 'idle' | 'walk' | 'jump' | 'down' | 'walkJump' | 'walkDow
 /** [upper, lower] limb angles in degrees from straight down, positive towards +x. */
 type Limb = [number, number];
 
-interface Pose {
+export interface Pose {
   /** Head centre. */
   hx: number;
   hy: number;
@@ -69,7 +69,7 @@ const HEAD = { rx: 23.2, ry: 22.7, stroke: 2.6 };
 const EYE_STROKE = 1.6;
 
 /** Standing, facing the player: matches idle.svg. */
-const FRONT: Pose = {
+export const FRONT: Pose = {
   hx: 32.5,
   hy: 28.5,
   shade: 0.6,
@@ -97,6 +97,11 @@ const FRONT: Pose = {
   legR: [0, 0],
 };
 
+/** Standing for a large picture (menu, splash): the head right over the body. */
+export const STANDING: Pose = { ...FRONT, hx: 34 };
+/** His soles, in frame units from the top. */
+export const FEET = 91.6;
+
 /** Facing right (the picture is mirrored for left): head and eyes turned, a narrower body. */
 const SIDE: Pose = {
   ...FRONT,
@@ -117,7 +122,7 @@ const SIDE: Pose = {
   hipR: 35.6,
 };
 
-type Key = [time: number, pose: Partial<Pose>];
+export type Key = [time: number, pose: Partial<Pose>];
 
 // ---- Pose maths ------------------------------------------------------------------------
 
@@ -135,7 +140,7 @@ function lerpPose(a: Pose, b: Pose, t: number): Pose {
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
 /** Pose at time t from keyframes (each a change on top of base), eased between keys. */
-function sample(base: Pose, keys: Key[], t: number): Pose {
+export function sample(base: Pose, keys: Key[], t: number): Pose {
   const poses = keys.map(([time, p]) => [time, { ...base, ...p }] as const);
   if (t <= poses[0][0]) return poses[0][1];
   for (let i = 1; i < poses.length; i++) {
@@ -431,10 +436,13 @@ function drawHead(ctx: CanvasRenderingContext2D, p: Pose) {
   drawEye(ctx, rx, ry, p.eRw, p.eRh, 1, p.blink);
 }
 
-/** Draws one pose with its frame's top-left corner at (0, 0), in frame units. */
-function drawPose(ctx: CanvasRenderingContext2D, p: Pose) {
-  ctx.fillStyle = '#000';
-  ctx.strokeStyle = '#000';
+/**
+ * Draws one pose with its frame's top-left corner at (0, 0), in frame units. ink: colour of the
+ * body and limbs (white to show on black).
+ */
+export function drawPose(ctx: CanvasRenderingContext2D, p: Pose, ink = '#000') {
+  ctx.fillStyle = ink;
+  ctx.strokeStyle = ink;
   drawBody(ctx, p);
   const l = p.bx - p.bw / 2;
   const r = p.bx + p.bw / 2;
@@ -449,6 +457,7 @@ function drawPose(ctx: CanvasRenderingContext2D, p: Pose) {
   // Arms under the head, then raised forearms again over it, so hands show in front of it.
   const ends = arms.map(([from, root, limb]) => drawArm(ctx, from, root, limb));
   drawHead(ctx, p);
+  ctx.strokeStyle = ink;
   arms.forEach(([from, root, limb], i) => {
     if (ends[i].y < p.sy - 4) drawArm(ctx, from, root, limb, true);
   });

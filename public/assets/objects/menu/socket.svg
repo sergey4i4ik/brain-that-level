@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 66">
+  <!-- Lamp socket of the main menu; the wire comes in at the top, the brain covers the bottom edge -->
+  <path d="M12 0H44L56 20V66H0V20Z" fill="#fff"/>
+  <path d="M0 34H56M0 50H56" stroke="#000" stroke-width="5"/>
+</svg>

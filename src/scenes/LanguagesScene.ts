@@ -1,16 +1,25 @@
-import { getLanguages, setLocale } from '../i18n';
-import { FRAME_BORDER, UIScene, button, frameBox, label, screenFrame } from '../ui';
+import { getLanguages, getLocale, setLocale } from '../i18n';
+import { BOARD, boardScreen, plate, word } from '../objects/HangingBoard';
+import { UIScene, button } from '../ui';
 
-// "Languages > Cont" in Menu.unity: 460x130 cells, spacing 50 x 70, 4 per row, centred.
-const CELL_W = 460;
-const CELL_H = 130;
-const GAP_X = 50;
-const GAP_Y = 70;
 const COLS = 4;
+const CELL = { w: 362, h: 124, stepX: 400, stepY: 164 };
+const FIRST = { x: BOARD.left + 227, y: BOARD.top + 99 };
+const TEXT = { size: 60, maxWidth: 316 };
 
 export class LanguagesScene extends UIScene {
   constructor() {
     super('Languages');
+  }
+
+  create() {
+    super.create();
+    // This screen needs every font; opened early, it is drawn again once they are all here.
+    if (document.fonts.status === 'loading') {
+      document.fonts.ready.then(() => {
+        if (this.scene.isActive()) this.rebuild();
+      });
+    }
   }
 
   protected build() {
@@ -18,27 +27,19 @@ export class LanguagesScene extends UIScene {
     const cy = this.cameras.main.centerY;
 
     // Back returns to Settings, as in the Unity scene.
-    screenFrame(this, 'languages', () => this.scene.start('Settings'));
+    boardScreen(this, 'languages', () => this.scene.start('Settings'));
 
-    const entries = Object.entries(getLanguages());
-    const rows = Math.ceil(entries.length / COLS);
-    const gridW = COLS * CELL_W + (COLS - 1) * GAP_X;
-    const gridH = rows * CELL_H + (rows - 1) * GAP_Y;
+    Object.entries(getLanguages()).forEach(([code, name], i) => {
+      const x = cx + FIRST.x + (i % COLS) * CELL.stepX;
+      const y = cy + FIRST.y + Math.floor(i / COLS) * CELL.stepY;
+      const selected = code === getLocale();
+      const frame = plate(this, x, y, CELL.w, CELL.h, selected ? 'glow' : 'plain', i);
+      const text = word(this, x, y, name, TEXT.size, TEXT.maxWidth, 0.5, code);
+      if (selected) text.setAlpha(1);
 
-    entries.forEach(([code, name], i) => {
-      const col = i % COLS;
-      const row = Math.floor(i / COLS);
-      const x = cx - gridW / 2 + CELL_W / 2 + col * (CELL_W + GAP_X);
-      const y = cy - gridH / 2 + CELL_H / 2 + row * (CELL_H + GAP_Y);
-
-      const frame = frameBox(this, x, y, CELL_W, CELL_H, FRAME_BORDER);
-      const text = label(this, x, y, name, 70);
-      // Keep long names inside the frame.
-      if (text.width > CELL_W - 20) text.setScale((CELL_W - 20) / text.width);
-
-      button(this, x, y, CELL_W, CELL_H, () => {
+      button(this, x, y, CELL.w, CELL.h, () => {
         setLocale(code);
-        this.rebuild(); // re-translate the title and "Back" right away
+        this.rebuild(); // re-translate the title and "Back" and move the glow right away
       }, [frame, text]);
     });
   }

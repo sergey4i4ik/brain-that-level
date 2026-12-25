@@ -25,18 +25,16 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
   - Never start a second copy.
   - There is no auto-reload, so tell the owner to press F5 after a change.
   - If the phone shows ERR_ADDRESS_UNREACHABLE, toggling the phone's Wi-Fi fixes it.
-- **Start level.** In dev the game opens straight into `DEV_START_LEVEL` (`src/scenes/BootScene.ts`), or into `?level=N`.
-  - Set `DEV_START_LEVEL` to the level being worked on without asking, and say so.
-  - Release builds start with the splash and the menu.
+- **Start level.** The game always starts with the splash and the menu, as in release. The only shortcut is `?level=N` (dev only), which opens level N at once. Give the owner that link when working on a level; add no other start redirects.
 - **Type check.** Run `npx tsc --noEmit -p .` after every change.
   - It does **not** catch a missing `import Phaser from 'phaser'`: the global `Phaser` namespace type-checks, but it is undefined at runtime. Any file that calls `Phaser.*` at runtime (Geom, Math and so on) must import it.
 - **Browser checks.** Drive the running game with puppeteer-core and headless Chrome.
   - Reach the scene with `window.__game.scene.getScene('Level')`.
+  - Open another scene with `window.__game.scene.getScene('Menu').scene.start('Settings')`.
   - Simulate input with `getScene('Controls').handlers` (`move(dir)`, `jump()`, `special()`).
   - Units are 1 unit = 146.34 px, with the origin at (1127, 540) and y pointing up.
   - Don't place a test boy on a spike by accident.
   - Write test scripts and screenshots in the scratchpad, never in the repo root.
-- **TEMP code.** `LevelsScene` / `MenuScene` have TEMP code that opens every level and colours ported levels green while testing. Revert it before release.
 
 ## Android build (debug APK)
 
@@ -63,7 +61,7 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 **Native settings.** `MainActivity.java` sets immersive full screen, keeps the screen on, and uses the display cutout. The manifest sets `sensorLandscape`.
 
 **Not done yet:**
-- app icon and splash (still Capacitor defaults);
+- native splash picture (still the Capacitor default);
 - release signing;
 - real billing.
 
@@ -82,8 +80,10 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 | `src/levels/controls.ts` | Per-level overrides of the control buttons |
 | `src/levels/keyCounter.ts` | `keyCounter`, `later(scene, s, fn)` |
 | `src/objects/*` | Game objects ported from Unity prefabs and scripts: Boy, Spike, FloatingDeck, Magnet, Booster, ArrowGun, BlackHole, Scales, Teleport, Jumper, Crate and so on |
+| `src/fonts.ts`, `src/scuffs.ts` | Font per language; scratches drawn on the letters that come from the smooth fallback fonts |
+| `src/objects/HangingBoard.ts` | Inner menu screens (levels, settings, languages, purchases): `boardScreen`, `plate`, `toggle`, `word`. Glow marks only what is on, selected or current (and the best offer) |
 | `src/storage.ts` | Prefs. `TOTAL_LEVELS = 78` (Level79.unity is an unfinished draft outside the Unity build) |
-| `public/assets/` | SVG art (`objects/`, `objects/wood/`). Only `images/bg-bubbles.png` and `images/brain.png` are left as PNG |
+| `public/assets/` | SVG art (`objects/`, `objects/wood/`). `objects/menu/brain.svg` is the glowing brain of the menu; the app icon (`public/icon.svg` and the Android layers) is built from it by `node tools/app-icon.mjs`. No PNG is left. `fonts/` holds Rubik Distressed plus small fallback fonts with only the characters of the translations: **run `node tools/fonts.mjs` after changing `translates.json` or `languages.json`**, or new letters fall back to a system font |
 
 ## Porting a Unity level
 

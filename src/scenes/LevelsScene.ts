@@ -1,26 +1,29 @@
 import Phaser from 'phaser';
-import { layoutFor } from '../levels';
 import { prefs, TOTAL_LEVELS } from '../storage';
-import { button, frameBox, label, linearAlpha, screenFrame, UIScene } from '../ui';
+import { BOARD, boardScreen, plate } from '../objects/HangingBoard';
+import { button, label, UIScene } from '../ui';
 
-// "Scroll View" in Menu.unity: 2000x760 centred, grid of 120x120 cells,
-// spacing 85 x 35, 10 per row, 10px top padding, upper-centre aligned.
-const VIEW_W = 2000;
-const VIEW_H = 760;
-const CELL = 120;
-const GAP_X = 85;
-const GAP_Y = 35;
+// The scrolling part of the board, from the screen centre.
+const VIEW = { x: BOARD.left + 10, y: BOARD.top + 8, w: 1590, h: BOARD.bottom - BOARD.top - 16 };
 const COLS = 10;
-const PAD_TOP = 10;
+const CELL = { w: 114, h: 112, stepX: 153, stepY: 142 };
+/** Middle of the first plate, inside the view. */
+const FIRST = { x: 117, y: 84 };
+const PAD_BOTTOM = 28;
+const NUMBER_SIZE = 62;
+const NUMBER_COLOR = { plain: '#e2e2e2', glow: '#ffffff', dim: '#48484c' };
+/** Rows sink into the dark at the edges where there is more to scroll to. */
+const FADE = 112;
+const BAR = { x: BOARD.right - 34, y: BOARD.top + 40, w: 8, h: 610 };
 
-const REACHED_TINT = 0x003464; // Color32(0, 52, 100)
-const LOCKED_ALPHA = 62 / 255;
 const DRAG_THRESHOLD = 12;
 
 export class LevelsScene extends UIScene {
   private gridCam?: Phaser.Cameras.Scene2D.Camera;
   private scrollY = 0;
   private maxScroll = 0;
+  private fades: Phaser.GameObjects.Graphics[] = [];
+  private bar?: Phaser.GameObjects.Graphics;
   private dragged = false;
 
   constructor() {
@@ -32,50 +35,58 @@ export class LevelsScene extends UIScene {
     const cx = main.centerX;
     const cy = main.centerY;
 
-    screenFrame(this, 'levels', () => this.scene.start('Menu'));
+    boardScreen(this, 'levels', () => this.scene.start('Menu'));
+    this.add
+      .graphics()
+      .fillStyle(0x232326)
+      .fillRoundedRect(cx + BAR.x - BAR.w / 2, cy + BAR.y, BAR.w, BAR.h, BAR.w / 2);
+    this.bar = this.add.graphics({ x: cx + BAR.x, y: cy + BAR.y });
     const frameObjects = [...this.children.list];
 
     // The grid lives in its own world area (far right) and is shown through a
     // second camera whose viewport is the scroll view: that clips it and lets us scroll.
     const ox = 100000;
-    const PORTED_TINT = 0x5fd35f;
-    // TEMP: every level open while porting. Back to prefs.reachedLevel later.
-    const reached = TOTAL_LEVELS || prefs.reachedLevel;
-    const gridW = COLS * CELL + (COLS - 1) * GAP_X;
+    const reached = prefs.reachedLevel;
     const rows = Math.ceil(TOTAL_LEVELS / COLS);
-    const contentH = PAD_TOP + rows * CELL + (rows - 1) * GAP_Y;
-    this.maxScroll = Math.max(0, contentH - VIEW_H);
+    const contentH = FIRST.y + (rows - 1) * CELL.stepY + CELL.h / 2 + PAD_BOTTOM;
+    const barH = BAR.h * Math.min(1, VIEW.h / contentH);
+    this.bar.fillStyle(0x9a9a9e).fillRoundedRect(-BAR.w / 2, 0, BAR.w, barH, BAR.w / 2);
+    this.bar.setData('travel', BAR.h - barH);
+    this.maxScroll = Math.max(0, contentH - VIEW.h);
     this.scrollY = Phaser.Math.Clamp(this.scrollY, 0, this.maxScroll);
 
     const gridObjects: Phaser.GameObjects.GameObject[] = [];
     for (let i = 1; i <= TOTAL_LEVELS; i++) {
       const col = (i - 1) % COLS;
       const row = Math.floor((i - 1) / COLS);
-      const x = ox + (VIEW_W - gridW) / 2 + CELL / 2 + col * (CELL + GAP_X);
-      const y = PAD_TOP + CELL / 2 + row * (CELL + GAP_Y);
+      const x = ox + FIRST.x + col * CELL.stepX;
+      const y = FIRST.y + row * CELL.stepY;
 
-      // frame_small.png: 5px border on 70px -> ~8.6 on 120.
-      const frame = frameBox(this, x, y, CELL, CELL, (CELL * 5) / 70, i === reached ? REACHED_TINT : layoutFor(i) ? PORTED_TINT : 0xffffff);
-      const num = label(this, x, y, String(i), 65, { bold: false });
+      const state = i === reached ? 'glow' : i < reached ? 'plain' : 'dim';
+      const frame = plate(this, x, y, CELL.w, CELL.h, state, i);
+      const num = label(this, x, y, String(i), NUMBER_SIZE, { bold: false, color: NUMBER_COLOR[state] });
       gridObjects.push(frame, num);
-      // TEMP: ported levels in green while porting.
-      if (layoutFor(i)) num.setTint(PORTED_TINT);
+      if (i > reached) continue;
 
-      if (i > reached) {
-        // Locked: frame dimmed, Button disabled (Unity default disabled tint on the text).
-        frame.setAlpha(linearAlpha(LOCKED_ALPHA));
-        num.setAlpha(linearAlpha(0.5));
-        continue;
-      }
-      const zone = button(this, x, y, CELL, CELL, () => this.playLevel(i), [frame, num], {
+      const zone = button(this, x, y, CELL.w + 20, CELL.h + 20, () => this.playLevel(i), [frame, num], {
         canClick: () => !this.dragged,
       });
       gridObjects.push(zone);
     }
+    // Fixed to the view, over the plates.
+    this.fades = [0, 1].map((bottom) =>
+      this.add
+        .graphics()
+        .fillGradientStyle(0, 0, 0, 0, 1 - bottom, 1 - bottom, bottom, bottom)
+        .fillRect(0, bottom * (VIEW.h - FADE), VIEW.w, FADE)
+        .setScrollFactor(0),
+    );
+    gridObjects.push(...this.fades);
 
     if (this.gridCam) this.cameras.remove(this.gridCam);
-    this.gridCam = this.cameras.add(cx - VIEW_W / 2, cy - VIEW_H / 2, VIEW_W, VIEW_H);
-    this.gridCam.setScroll(ox, this.scrollY);
+    this.gridCam = this.cameras.add(cx + VIEW.x, cy + VIEW.y, VIEW.w, VIEW.h);
+    this.gridCam.setScroll(ox, 0);
+    this.setScroll(this.scrollY);
     this.gridCam.ignore(frameObjects);
     main.ignore(gridObjects);
 
@@ -83,7 +94,7 @@ export class LevelsScene extends UIScene {
   }
 
   private setupScrolling(cx: number, cy: number) {
-    const area = new Phaser.Geom.Rectangle(cx - VIEW_W / 2, cy - VIEW_H / 2, VIEW_W, VIEW_H);
+    const area = new Phaser.Geom.Rectangle(cx + VIEW.x, cy + VIEW.y, VIEW.w, VIEW.h);
     let startY = 0;
     let startScroll = 0;
     let dragging = false;
@@ -132,6 +143,13 @@ export class LevelsScene extends UIScene {
   private setScroll(y: number) {
     this.scrollY = Phaser.Math.Clamp(y, 0, this.maxScroll);
     this.gridCam?.setScroll(this.gridCam.scrollX, this.scrollY);
+    const left = this.maxScroll - this.scrollY;
+    this.fades[0]?.setAlpha(Math.min(1, this.scrollY / FADE));
+    this.fades[1]?.setAlpha(Math.min(1, left / FADE));
+    if (this.bar && this.maxScroll) {
+      const top = this.scale.height / 2 + BAR.y;
+      this.bar.y = top + (this.bar.getData('travel') * this.scrollY) / this.maxScroll;
+    }
   }
 
   private playLevel(level: number) {

@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
-import { FONT_MAIN } from './config';
 import { playClick } from './audio';
-import { t } from './i18n';
+import { FONT_WEIGHT, fontFor } from './fonts';
+import { getLocale } from './i18n';
+import { needsScuffs, scuff } from './scuffs';
 
 /**
  * The Unity project renders in linear colour space, so a semi-transparent white over
@@ -9,37 +10,42 @@ import { t } from './i18n';
  */
 export const linearAlpha = (a: number) => (a <= 0.0031308 ? 12.92 * a : 1.055 * Math.pow(a, 1 / 2.4) - 0.055);
 
-/** Extra touch area around text buttons, in canvas units (~10-15 screen px on a phone). */
-const BACK_MARGIN = 30;
-
 /** Extra letter spacing (in em) that matches TMP bold text in the Unity build. */
 const BOLD_SPACING = 0.09;
+
+/** Scripts whose letters join up: spacing would tear the words apart. */
+const JOINED = /[\u0600-\u06ff\u0900-\u097f]/;
+const ARABIC = /[\u0600-\u06ff]/;
 
 export interface LabelOptions {
   bold?: boolean; // TMP style 3 (bold + italic) is used almost everywhere; false = TMP style 0
   color?: string;
   alpha?: number; // Unity alpha (converted)
   originX?: number;
+  lang?: string; // language of the text, if not the current one
 }
 
 export function label(scene: Phaser.Scene, x: number, y: number, text: string, size: number, o: LabelOptions = {}) {
-  return scene.add
-    .text(x, y, text, {
-      fontFamily: FONT_MAIN,
+  const spaced = o.bold !== false && !JOINED.test(text);
+  // Right-to-left isolate, so that brackets end up on the proper side.
+  const shown = ARABIC.test(text) ? `\u2067${text}\u2069` : text;
+  const lang = o.lang ?? getLocale();
+  const result = scene.add
+    .text(x, y, shown, {
+      fontFamily: fontFor(lang),
       fontSize: `${size}px`,
       // TextMeshPro "bold" on an SDF font mostly adds letter spacing; the browser's fake bold
       // smears the distressed texture instead. So: italic + spacing, no synthetic bold.
-      fontStyle: o.bold === false ? 'normal' : 'italic',
-      letterSpacing: o.bold === false ? 0 : Math.round(size * BOLD_SPACING),
+      fontStyle: `${o.bold === false ? '' : 'italic '}${FONT_WEIGHT}`,
+      letterSpacing: spaced ? Math.round(size * BOLD_SPACING) : 0,
       color: o.color ?? '#ffffff',
       padding: { x: 16, y: 8 },
     })
     .setOrigin(o.originX ?? 0.5, 0.5)
     .setAlpha(o.alpha === undefined ? 1 : linearAlpha(o.alpha));
+  if (needsScuffs(lang)) scuff(result, size);
+  return result;
 }
-
-/** Border of the wide frames (frame.png: 5px on a 500x115 image). */
-export const FRAME_BORDER = 5;
 
 /**
  * Square/rectangular outline centred at (x, y): replaces frame.png / frame_small.png
@@ -104,39 +110,6 @@ export function button(
     onClick();
   });
   return zone;
-}
-
-/**
- * Common layout of the Levels / Settings / Languages screens in Menu.unity:
- * faint bubbles background, grey title, two lines and a "Back" button.
- */
-export function screenFrame(scene: Phaser.Scene, titleKey: string, onBack: () => void) {
-  const cx = scene.cameras.main.centerX;
-  const cy = scene.cameras.main.centerY;
-
-  // "Bg": three 1300x1300 bubble images, alpha 0.02 in linear space.
-  const bubbles: [number, number, boolean][] = [
-    [468, 72, false],
-    [-558, -872, false],
-    [-772, 333, true],
-  ];
-  for (const [x, y, flip] of bubbles) {
-    scene.add
-      .image(cx + x, cy + y, 'bg-bubbles', 'bg-bubbles_0')
-      .setDisplaySize(1300, 1300)
-      .setFlipX(flip)
-      .setAlpha(linearAlpha(0.02));
-  }
-
-  label(scene, cx - 990, cy - 455, t(titleKey), 80, { alpha: 0.39, originX: 0 });
-  const lineAlpha = linearAlpha(0.39);
-  scene.add.rectangle(cx, cy - 400, 2000, 5, 0xffffff, lineAlpha);
-  scene.add.rectangle(cx, cy + 400, 2000, 5, 0xffffff, lineAlpha);
-
-  const back = label(scene, cx - 990, cy + 455, t('back'), 70, { originX: 0 });
-  // Generous invisible hit area around the label (italic glyphs overhang the measured width).
-  const m = BACK_MARGIN;
-  button(scene, cx - 990 + back.width / 2, cy + 455, back.width + m * 2, back.height + m * 2, onBack, [back]);
 }
 
 /** Base for menu screens: builds the layout and rebuilds it when the screen size changes. */

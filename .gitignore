@@ -25,3 +25,5 @@ dist-ssr
 
 # Unity source project (reference only, will be removed)
 TicTacToe/
+
+.claude/settings.local.json

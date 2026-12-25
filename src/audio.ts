@@ -21,7 +21,7 @@ export function startMusic(scene?: Phaser.Scene) {
   if (!game.cache.audio.exists('bg')) {
     if (!scene || musicLoading) return;
     musicLoading = true;
-    scene.load.audio('bg', 'assets/sounds/bg.mp3');
+    scene.load.audio('bg', 'assets/data/bg.mp3');
     scene.load.once(Phaser.Loader.Events.COMPLETE, () => startMusic());
     scene.load.start();
     return;

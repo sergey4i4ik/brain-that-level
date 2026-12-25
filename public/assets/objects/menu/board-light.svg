@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2800 1640">
+  <!-- Faint light behind the big board of the menu's inner screens. -->
+  <defs>
+    <radialGradient id="light">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.62"/>
+      <stop offset="0.35" stop-color="#fff" stop-opacity="0.34"/>
+      <stop offset="0.7" stop-color="#fff" stop-opacity="0.09"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="1400" cy="820" rx="1400" ry="820" fill="url(#light)" opacity="0.55"/>
+</svg>
