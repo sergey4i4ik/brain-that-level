@@ -3,6 +3,7 @@ import { getLanguages, getLocale, t } from '../i18n';
 import { BOARD, boardScreen, chevron, rule, toggle, word } from '../objects/HangingBoard';
 import { prefs } from '../storage';
 import { UIScene, button } from '../ui';
+import { needs } from './WarmupScene';
 
 const FIRST_ROW = BOARD.top + 90;
 const ROW_STEP = 170;
@@ -14,6 +15,10 @@ const LANGUAGE = { right: BOARD.right - 130, size: 66, maxWidth: 600, arrowX: BO
 export class SettingsScene extends UIScene {
   constructor() {
     super('Settings');
+  }
+
+  preload() {
+    needs(this, 'screens');
   }
 
   protected build() {
@@ -34,7 +39,7 @@ export class SettingsScene extends UIScene {
     const hitX = cx + BOARD.right - 40 - LANGUAGE.hitW / 2;
     button(this, hitX, rowY(0), LANGUAGE.hitW, 150, () => this.scene.start('Languages'), [lang, arrow]);
 
-    toggle(this, cx + TOGGLE_X, rowY(1), () => prefs.music, (on) => setMusic(on, this));
+    toggle(this, cx + TOGGLE_X, rowY(1), () => prefs.music, (on) => setMusic(on));
     toggle(this, cx + TOGGLE_X, rowY(2), () => prefs.sounds, (on) => setSounds(on));
     toggle(this, cx + TOGGLE_X, rowY(3), () => prefs.rightHand, (on) => (prefs.rightHand = on));
   }

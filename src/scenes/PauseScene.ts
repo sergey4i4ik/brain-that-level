@@ -97,7 +97,7 @@ export class PauseScene extends Phaser.Scene {
         this.scene.start('Menu');
         break;
       case 'music':
-        setMusic(!prefs.music, this);
+        setMusic(!prefs.music);
         break;
       case 'sound':
         setSounds(!prefs.sounds);

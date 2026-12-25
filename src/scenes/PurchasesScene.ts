@@ -2,6 +2,7 @@ import { t } from '../i18n';
 import { BOARD, boardScreen, plate, rule, word } from '../objects/HangingBoard';
 import { prefs, TOTAL_LEVELS } from '../storage';
 import { UIScene, button } from '../ui';
+import { needs } from './WarmupScene';
 
 const FIRST_ROW = BOARD.top + 120;
 const ROW_STEP = 225;
@@ -20,6 +21,10 @@ const ITEMS: { key: string; price: string; type: PurchaseType; best?: boolean }[
 export class PurchasesScene extends UIScene {
   constructor() {
     super('Purchases');
+  }
+
+  preload() {
+    needs(this, 'screens');
   }
 
   protected build() {

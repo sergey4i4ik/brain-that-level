@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { FONT_MAIN } from '../config';
 import { drawPose, FEET, FRAME, PAD as BOY_PAD, STANDING } from '../objects/boyRig';
 import { linearAlpha } from '../ui';
+import type { WarmupScene } from './WarmupScene';
 
 // Logo layout, in canvas units from the screen centre (y down; text by its baseline).
 // nudge: slanted letters lean right of their advance box; this centres what is seen.
@@ -50,7 +51,15 @@ export class SplashScene extends Phaser.Scene {
           ease: 'Quad.easeOut',
           onStart: () => this.tweens.add({ targets: button, scaleY: 1, duration: TIME.press, ease: 'Quad.easeOut' }),
         },
-        { targets: boy, scaleX, scaleY, duration: 220, ease: 'Back.easeOut' },
+        {
+          targets: boy,
+          scaleX,
+          scaleY,
+          duration: 220,
+          ease: 'Back.easeOut',
+          // Loading starts once he has landed: nothing moves then, so a hitch cannot be seen.
+          onComplete: () => (this.scene.get('Warmup') as WarmupScene).begin('menu'),
+        },
         { targets: all, alpha: 0, delay: TIME.hold, duration: TIME.fade, ease: 'Linear' },
       ],
       onComplete: () => this.scene.start('Menu'),

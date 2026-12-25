@@ -1,6 +1,8 @@
+import { loadAllFonts } from '../fonts';
 import { getLanguages, getLocale, setLocale } from '../i18n';
 import { BOARD, boardScreen, plate, word } from '../objects/HangingBoard';
 import { UIScene, button } from '../ui';
+import { needs, waitFor } from './WarmupScene';
 
 const COLS = 4;
 const CELL = { w: 362, h: 124, stepX: 400, stepY: 164 };
@@ -12,14 +14,11 @@ export class LanguagesScene extends UIScene {
     super('Languages');
   }
 
-  create() {
-    super.create();
-    // This screen needs every font; opened early, it is drawn again once they are all here.
-    if (document.fonts.status === 'loading') {
-      document.fonts.ready.then(() => {
-        if (this.scene.isActive()) this.rebuild();
-      });
-    }
+  preload() {
+    needs(this, 'screens');
+    // Every language is written in its own letters. Loaded only here (~60 KB): most players never
+    // come, and the language they pick then switches at once.
+    waitFor(this, 'fonts', loadAllFonts());
   }
 
   protected build() {

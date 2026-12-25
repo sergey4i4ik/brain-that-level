@@ -68,7 +68,7 @@ function blip(c: AudioContext, t: number, type: OscillatorType, f0: number, f1: 
 export function synthClick() {
   if (!ready()) return;
   const c = ctx!;
-  snap(c, c.currentTime + 0.005, 5500, 2, 1.6, 0.008);
+  snap(c, c.currentTime + 0.005, 5500, 2, 1.28, 0.008);
 }
 
 /** The floor button / lever sound: one crisp mechanical snap with a short wooden ring. */

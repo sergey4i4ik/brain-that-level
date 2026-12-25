@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { prefs, TOTAL_LEVELS } from '../storage';
 import { BOARD, boardScreen, plate } from '../objects/HangingBoard';
 import { button, label, UIScene } from '../ui';
+import { needs } from './WarmupScene';
 
 // The scrolling part of the board, from the screen centre.
 const VIEW = { x: BOARD.left + 10, y: BOARD.top + 8, w: 1590, h: BOARD.bottom - BOARD.top - 16 };
@@ -28,6 +29,10 @@ export class LevelsScene extends UIScene {
 
   constructor() {
     super('Levels');
+  }
+
+  preload() {
+    needs(this, 'screens');
   }
 
   protected build() {

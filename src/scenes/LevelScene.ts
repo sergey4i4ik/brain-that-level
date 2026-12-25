@@ -11,22 +11,22 @@ import { Boy } from '../objects/Boy';
 import { Door } from '../objects/Door';
 import { CarryKey } from '../objects/CarryKey';
 import { LooseKey } from '../objects/LooseKey';
-import { ArrowGun, preloadArrowGun } from '../objects/ArrowGun';
+import { ArrowGun } from '../objects/ArrowGun';
 import { HiddingWood } from '../objects/HiddingWood';
 import { Crate } from '../objects/Crate';
 import { FloatingDeck } from '../objects/FloatingDeck';
-import { FloorButton, preloadFloorButton } from '../objects/FloorButton';
+import { FloorButton } from '../objects/FloorButton';
 import { AppearingWood } from '../objects/AppearingWood';
 import { Jumper } from '../objects/Jumper';
-import { Magnet, preloadMagnet } from '../objects/Magnet';
-import { Key, preloadKey } from '../objects/Key';
+import { Magnet } from '../objects/Magnet';
+import { Key } from '../objects/Key';
 import { Laser } from '../objects/Laser';
-import { preloadShuriken, Shuriken } from '../objects/Shuriken';
-import { preloadSpike, Spike } from '../objects/Spike';
-import { preloadSwitcher, Switcher } from '../objects/Switcher';
+import { Shuriken } from '../objects/Shuriken';
+import { Spike } from '../objects/Spike';
+import { Switcher } from '../objects/Switcher';
 import { Teleport } from '../objects/Teleport';
 import { Flashlight } from '../objects/Flashlight';
-import { addWood, preloadWood, type WoodName, type WoodPlacement } from '../objects/wood';
+import { addWood, type WoodName, type WoodPlacement } from '../objects/wood';
 import { Body, boundsOf, DEFAULT_MATERIAL, MATTER_GRAVITY_Y, type MBody, mv, staticRect } from '../physics';
 import { Scales } from '../objects/Scales';
 import { Booster } from '../objects/Booster';
@@ -34,6 +34,7 @@ import { prefs, TOTAL_LEVELS } from '../storage';
 import { label } from '../ui';
 import { wu, wx, wy } from '../world';
 import type { ControlsData, ControlsScene } from './ControlsScene';
+import { needs } from './WarmupScene';
 
 export interface LevelData {
   level: number;
@@ -191,14 +192,7 @@ export class LevelScene extends Phaser.Scene {
   }
 
   preload() {
-    preloadFloorButton(this.load);
-    preloadMagnet(this.load);
-    preloadArrowGun(this.load);
-    preloadWood(this.load);
-    preloadSpike(this.load);
-    preloadShuriken(this.load);
-    preloadKey(this.load);
-    preloadSwitcher(this.load);
+    needs(this, 'level');
   }
 
   create() {

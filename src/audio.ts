@@ -5,6 +5,10 @@ import { prefs } from './storage';
 // Port of the audio part of GameManager.cs: looping music at 0.1 volume + one-shot sounds.
 let game: Phaser.Game;
 let music: Phaser.Sound.BaseSound | undefined;
+/** Asked for (the menu was opened) and not switched off since. */
+let musicWanted = false;
+/** Loads the track; set once the pictures are in, see WarmupScene. */
+let musicLoader: Phaser.Scene | undefined;
 let musicLoading = false;
 
 export function initAudio(g: Phaser.Game) {
@@ -13,17 +17,20 @@ export function initAudio(g: Phaser.Game) {
 }
 
 /**
- * Start background music if enabled. The 3 MB track is loaded in the background on first
- * use (so it does not delay the splash), and waits for the first tap if audio is locked.
+ * Start background music if enabled. The 3 MB track is loaded in the background after all the
+ * pictures, and waits for the first tap if audio is locked.
  */
-export function startMusic(scene?: Phaser.Scene) {
+export function startMusic() {
   if (!prefs.music) return;
+  musicWanted = true;
   if (!game.cache.audio.exists('bg')) {
-    if (!scene || musicLoading) return;
+    if (!musicLoader || musicLoading) return;
     musicLoading = true;
-    scene.load.audio('bg', 'assets/data/bg.mp3');
-    scene.load.once(Phaser.Loader.Events.COMPLETE, () => startMusic());
-    scene.load.start();
+    musicLoader.load.audio('bg', 'assets/data/bg.mp3');
+    musicLoader.load.once(Phaser.Loader.Events.COMPLETE, () => {
+      if (game.cache.audio.exists('bg')) startMusic();
+    });
+    musicLoader.load.start();
     return;
   }
   const play = () => {
@@ -35,9 +42,15 @@ export function startMusic(scene?: Phaser.Scene) {
   else play();
 }
 
-export function setMusic(on: boolean, scene?: Phaser.Scene) {
+/** From now on the track may be loaded, through this scene (one that is never stopped). */
+export function allowMusicLoading(scene: Phaser.Scene) {
+  musicLoader = scene;
+  if (musicWanted) startMusic();
+}
+
+export function setMusic(on: boolean) {
   prefs.music = on;
-  if (on) startMusic(scene);
+  if (on) startMusic();
   else music?.stop();
 }
 

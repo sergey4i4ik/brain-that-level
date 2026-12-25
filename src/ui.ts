@@ -39,7 +39,8 @@ export function label(scene: Phaser.Scene, x: number, y: number, text: string, s
       fontStyle: `${o.bold === false ? '' : 'italic '}${FONT_WEIGHT}`,
       letterSpacing: spaced ? Math.round(size * BOLD_SPACING) : 0,
       color: o.color ?? '#ffffff',
-      padding: { x: 16, y: 8 },
+      // The box is as tall as the main font; other scripts reach further up and down.
+      padding: { x: 16, y: needsScuffs(lang) ? Math.round(size * 0.35) : 8 },
     })
     .setOrigin(o.originX ?? 0.5, 0.5)
     .setAlpha(o.alpha === undefined ? 1 : linearAlpha(o.alpha));

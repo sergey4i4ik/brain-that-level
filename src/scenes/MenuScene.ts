@@ -4,6 +4,7 @@ import { addMenuBoards } from '../objects/MenuBoards';
 import { MenuLamp } from '../objects/MenuLamp';
 import { prefs } from '../storage';
 import { UIScene } from '../ui';
+import { needs } from './WarmupScene';
 
 // Centres of the two halves, from the screen centre (Menu.unity: the buttons' column, the big brain).
 const BOARDS_X = -600;
@@ -25,8 +26,12 @@ export class MenuScene extends UIScene {
     super('Menu');
   }
 
+  preload() {
+    needs(this, 'menu');
+  }
+
   protected build() {
-    startMusic(this);
+    startMusic();
 
     const cx = this.cameras.main.centerX;
     const cy = this.cameras.main.centerY;

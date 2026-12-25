@@ -49,6 +49,8 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 - Downloads go to `D:\Downloads` and installs to `D:\Program Files`. Android Studio is not installed.
 - Run `sdkmanager.bat` from **PowerShell**: from bash it breaks on the space in the path.
 
+**Build the APK only when the owner asks**, not after every change.
+
 **Build steps:**
 1. `npm run build`
 2. `npx cap sync android`
@@ -61,7 +63,6 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 **Native settings.** `MainActivity.java` sets immersive full screen, keeps the screen on, and uses the display cutout. The manifest sets `sensorLandscape`.
 
 **Not done yet:**
-- native splash picture (still the Capacitor default);
 - release signing;
 - real billing.
 
@@ -72,6 +73,7 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 | `src/config.ts` | Game size 2254×1080 (Unity Canvas reference), fonts |
 | `src/world.ts` | `wx`, `wy` (y flipped), `wu`: Unity units → px. `PX_PER_UNIT` 146.34, centre `OX`/`OY` = 1127/540 |
 | `src/physics.ts` | Matter helpers: `Body`, `staticRect`, `staticPolygon`, `contactsOf`, `boundsOf`, `mv` (Unity velocity → Matter), `MBody` |
+| `src/scenes/WarmupScene.ts` | Boot loads only the splash's font; then this loads the rest in the background while the splash and menu are on: language font, menu, level, screens, music. New pictures go into a group there; scenes call `needs(this, group)` in `preload()` |
 | `src/scenes/LevelScene.ts` | Builds a level from its `LevelLayout`, frame, finish, death and restart. `api` (`LevelApi`) is what level scripts use |
 | `src/scenes/ControlsScene.ts` | On-screen buttons (left/right/jump/special), `setButtonColor`, handlers |
 | `src/levels/layout.ts` | `LevelLayout` / `LevelApi` types: every feature a level can declare |
