@@ -7,6 +7,24 @@ import type { LevelLayout } from './layout';
  * on the other. A plank rides up and down in the middle.
  */
 export const twoButtons: LevelLayout = {
+  rock: {
+    seed: 8,
+    stones: [
+      [-5.38, 0.43, 0.17], [-5.11, 0.12, 0.06], [-3.05, 0.19, 0.08], [-1.38, 0.43, 0.18], [-1.11, 0.14, 0.07],
+      [2.92, 0.4, 0.18], [4.06, 0.17, 0.09], [5.29, 0.27, 0.12], [5.5, 0.19, 0.1], [7.19, 0.11, 0.05],
+    ],
+  },
+  branches: [
+    ['branch-low', { x: -7.01, y: 0.06, scale: 0.72, flip: true }],
+    ['branch', { x: -3.14, y: 3.6, scale: 0.92 }],
+    ['roots', { x: -0.32, y: 3.59, scale: 1.05 }],
+    ['twig', { x: 2.25, y: 3.59 }],
+    ['branch-small', { x: 5.51, y: 3.6, flip: true }],
+    ['branch-low', { x: 6.79, y: -0.44, flip: true }],
+    ['branch-low', { x: -6.56, y: 2.71, flip: true, angle: 19 }],
+    ['branch-low', { x: -6.56, y: 1.51, scale: 0.94, flip: true, angle: 30 }],
+    ['branch-small', { x: 6.54, y: 0.79, scale: 1.04, flip: true, angle: -49 }],
+  ],
   woods: [
     ...decorWith([['wood_8', { x: 2.68 }]]),
     ...START_AND_EXIT,

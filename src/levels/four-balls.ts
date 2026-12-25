@@ -11,12 +11,9 @@ function toggleFreeze(lv: LevelApi) {
 }
 
 const MOVED: Record<number, Partial<Wood[1]>> = {
-  3: { x: 5.2 }, // wood_43
-  6: { x: 6.53, y: 0.14 }, // wood_35
-  7: { x: -6.53, y: 2.29 }, // wood_14
-  8: { x: 3.82 }, // wood_1
-  11: { x: 4.27 }, // wood_6
-  14: { x: 5.68 }, // wood_6, the big one
+  0: { x: 3.82 }, // wood_1
+  3: { x: 4.27 }, // wood_6
+  6: { x: 5.68 }, // wood_6, the big one
 };
 
 /**
@@ -30,6 +27,23 @@ export const fourBalls: LevelLayout = {
     ceil: [0.3439, 4.2306, 16.667337, 1.4574555],
     rightWall: [7.5817, -0.903, 2.3761976, 4.5],
   },
+  rock: {
+    seed: 68,
+    stones: [
+      [-5.4, 0.12, 0.05], [-3.28, 0.17, 0.08], [-1.37, 0.38, 0.18], [-1.12, 0.15, 0.08], [0.3, 0.12, 0.06],
+      [2.34, 0.18, 0.08], [4.59, 0.3, 0.15],
+    ],
+  },
+  branches: [
+    ['twig', { x: -7.09, y: 0.06, scale: 0.69 }],
+    ['branch', { x: -3.55, y: 3.6, scale: 1.03, flip: true }],
+    ['roots', { x: -0.32, y: 3.58, scale: 0.95 }],
+    ['twig', { x: 2.25, y: 3.58, flip: true }],
+    ['branch-small', { x: 5.61, y: 3.6, scale: 0.92 }],
+    ['twig', { x: -6.56, y: 2.71, scale: 0.65, angle: 31 }],
+    ['branch-low', { x: -6.56, y: 1.47, scale: 0.68, flip: true, angle: 25 }],
+    ['branch-low', { x: 6.53, y: 0.14, angle: -32 }],
+  ],
   woods: [
     ...ROOM_DECOR.map(([n, p], i): Wood => [n, { ...p, ...MOVED[i] }]),
     prefab('wood_21', -7.256, 0.12, { scale: [1.7357736, 1.5] }),

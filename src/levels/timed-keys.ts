@@ -1,7 +1,7 @@
 import { label } from '../ui';
 import type { Key } from '../objects/Key';
 import type { Laser } from '../objects/Laser';
-import { BOY_START, decorMoved, prefab, ROOM_DECOR, type Wood } from './common';
+import { BOY_START, prefab, ROOM_DECOR, type Wood } from './common';
 import type { LevelApi, LevelLayout } from './layout';
 
 const SOLID: Wood[] = [
@@ -101,12 +101,28 @@ function start(lv: LevelApi) {
  * barring the exit on the right.
  */
 export const timedKeys: LevelLayout = {
+  rock: {
+    seed: 41,
+    stones: [
+      [-5.06, 0.15, 0.07], [-2.22, 0.14, 0.07], [-0.77, 0.12, 0.06], [1.16, 0.17, 0.08], [1.39, 0.32, 0.08],
+      [3.44, 0.14, 0.07], [4.59, 0.14, 0.07], [6.7, 0.27, 0.08],
+    ],
+    hollows: [[-3.29, 0.65, 0.12], [0.44, 0.72, 0.11]],
+  },
+  branches: [
+    ['branch-low', { x: -3.55, y: 3.6 }],
+    ['branch', { x: -0.32, y: 3.6 }],
+    ['roots', { x: 2.25, y: 3.59, flip: true }],
+    ['branch-small', { x: 5.51, y: 3.6, flip: true }],
+    ['branch-small', { x: 7.2, y: -0.44, scale: 0.6 }],
+    ['branch-low', { x: -6.56, y: 3.12, scale: 0.93, flip: true, angle: 20 }],
+    ['branch-low', { x: 6.54, y: 1.2, scale: 1.1, angle: -26 }],
+    ['branch-small', { x: -6.56, y: 0.71, scale: 0.66, angle: 46 }],
+  ],
   woods: [
-    ...decorMoved({
-      7: { x: -6.54, y: 0.71 }, // wood_14
-    }),
+    ...ROOM_DECOR,
     // A second big wood_6 in the grass.
-    ['wood_6', { ...ROOM_DECOR[14][1], x: -0.14 }],
+    ['wood_6', { ...ROOM_DECOR[6][1], x: -0.14 }],
     ...SOLID,
   ],
   lasers: [

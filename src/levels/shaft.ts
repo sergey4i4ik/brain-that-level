@@ -1,5 +1,5 @@
 import type { ArrowGunPlacement } from '../objects/ArrowGun';
-import { BOY_START, prefab, ROOM_DECOR, roomDecor, type Wood } from './common';
+import { BOY_START, prefab, roomDecor, type Wood } from './common';
 import type { LevelApi, LevelLayout } from './layout';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { wu } from '../world';
@@ -64,31 +64,49 @@ export const shaft: LevelLayout = {
     finishWall: [9.16, TOP + 0.02, 1.11, 8.4],
     rightOver: null,
   },
-  // The top room's frame (its floor only on the left, its left wall thick; no start wall).
+  // The right side of the shaft, then the top room's frame (its floor in two parts with the shaft
+  // between them, its left wall thick; no start wall).
   extraFrame: [
+    [4.8816, 7.2889, 7.841523, 7.5741205],
+    [5.3451, TOP - 3.3403, 8.768624, 1.7539331],
     [-5.4531, TOP - 3.34, 8.059182, 1.75],
     [-7.9071, TOP + 0.7513, 2.9056718, 6.9398813],
     [0.02, TOP + 3.86, 16.02, 0.71],
     [7.19, TOP + 1.93, 1.58, 4.5],
   ],
+  rock: {
+    seed: 63,
+    stones: [
+      [-5.34, 0.41, 0.18], [-5.07, 0.17, 0.08], [-4.07, 0.12, 0.05], [-1.63, 0.13, 0.05], [1.02, 0.15, 0.07],
+      [3.86, 0.18, 0.08], [6.17, 0.14, 0.06], [9.29, 0.15, 0.07],
+    ],
+    hollows: [[5.24, 0.71, 0.11], [8.57, 0.62, 0.12]],
+  },
+  branches: [
+    ['branch-1', { x: -3.55, y: 18.6, scale: 0.95, flip: true, angle: 27 }],
+    ['vines-4', { x: 0.5, y: 18.59, scale: 0.94, flip: true }],
+    ['roots', { x: 2.25, y: 18.59 }],
+    ['twig-2', { x: 5.51, y: 18.6, scale: 0.9, flip: true, angle: -5 }],
+    ['twig-4', { x: 7.2, y: 14.78, flip: true, angle: 3 }],
+    ['roots-1', { x: -5.74, y: 3.58, scale: 1.04 }],
+    ['vines', { x: -2.15, y: 3.58, scale: 0.93, flip: true }],
+    ['branch-low', { x: -6.83, y: 0.06, scale: 0.74, flip: true }],
+    ['roots-6', { x: -6.56, y: 1.51, scale: 0.94, angle: 29 }],
+    ['branch-3', { x: -6.56, y: 17.35, scale: 0.87, angle: 24 }],
+    ['vines-5', { x: -1.53, y: 6.41, scale: 0.96, angle: 11 }],
+    ['twig-1', { x: 6.54, y: 16.05, scale: 1.04, flip: true, angle: -20 }],
+    ['branch-4', { x: 6.54, y: 2.95, flip: true, angle: -13 }],
+    ['twig-3', { x: 6.54, y: -0.7, scale: 0.92, flip: true, angle: -32 }],
+  ],
   woods: [
     ...roomDecor(0, {
-      1: { x: 6.44, y: -0.7 }, // wood_15
-      2: { x: -2.15, y: 3.38 }, // wood_16
-      4: null,
-      5: { x: -6.15, y: 3.31 }, // wood_26
-      6: null,
-      14: { x: 0.37 }, // wood_6, the big one
+      6: { x: 0.37 }, // wood_6, the big one
     }),
-    ['wood_14', { ...ROOM_DECOR[7][1], x: -1.63, y: 6.41, angle: 8.26 }],
-    ['wood_35', { ...ROOM_DECOR[6][1], x: 1.02, y: 10.9 }],
     ...up(
       roomDecor(0, {
-        6: { x: 6.59, y: 1.05 }, // wood_35
-        7: { x: -6.45, y: 0.13 }, // wood_14
-        9: { x: -2.29 }, // wood_2
-        10: { x: -5.39 }, // wood_3
-        12: { x: -1.57 }, // wood_7
+        1: { x: -2.29 }, // wood_2
+        2: { x: -5.39 }, // wood_3
+        4: { x: -1.57 }, // wood_7
       }),
     ),
     prefab('wood_21', -7.5, 0.12),

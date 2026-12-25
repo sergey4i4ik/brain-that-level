@@ -1,4 +1,4 @@
-import { BOY_START, decorMoved, DOOR, prefab } from './common';
+import { BOY_START, DOOR, prefab, ROOM_DECOR } from './common';
 import type { LevelLayout } from './layout';
 
 /**
@@ -9,8 +9,25 @@ import type { LevelLayout } from './layout';
  * (Level37.MoveDeck: 0.5 s). Two spikes sink into the floor and shoot back up.
  */
 export const looseKey: LevelLayout = {
+  rock: {
+    seed: 37,
+    stones: [
+      [-5.34, 0.38, 0.16], [-5.08, 0.18, 0.09], [-2.67, 0.18, 0.07], [1.96, 0.2, 0.08], [3.79, 0.28, 0.11],
+      [4.9, 0.18, 0.08], [7.25, 0.18, 0.09],
+    ],
+  },
+  branches: [
+    ['twig', { x: -7.08, y: 0.06, scale: 0.63 }],
+    ['branch-small', { x: -3.55, y: 3.6, scale: 0.94, flip: true }],
+    ['roots', { x: -0.32, y: 3.59, flip: true }],
+    ['branch-small', { x: 2.25, y: 3.6, flip: true }],
+    ['vines', { x: 5.1, y: 3.59, scale: 1.04, flip: true }],
+    ['branch-small', { x: 6.79, y: -0.44, scale: 0.95 }],
+    ['branch-small', { x: -6.56, y: 3.12, scale: 0.57, angle: 48 }],
+    ['branch-low', { x: 6.54, y: 1.13, scale: 0.93, angle: -19 }],
+  ],
   woods: [
-    ...decorMoved({ 6: { x: 6.59, y: 1.54 } }), // wood_35
+    ...ROOM_DECOR,
     prefab('wood_21', -7.5, 0.12),
     prefab('wood_25', 6.89, -0.37),
     prefab('wood_13', -7.66, -1.87),

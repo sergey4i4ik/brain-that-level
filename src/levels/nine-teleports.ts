@@ -1,8 +1,7 @@
-import { BOY_START, prefab, ROOM_DECOR, roomDecor, type Wood } from './common';
+import { BOY_START, prefab, roomDecor } from './common';
 import type { LevelLayout } from './layout';
 
 const R2 = 22;
-const R2S = R2 + 0.01; // Sticks (1)
 
 // The second room's arrival points: [x, y] (their Teleport scripts are off: they send nowhere).
 const ARRIVALS: [number, number][] = [
@@ -25,8 +24,6 @@ const PEAKS: [number, number[]][] = [
   [4.91, [-1.303, -0.703, -0.103, 0.497, 1.097]],
 ];
 
-const deco = (i: number, x: number, y: number, more: Partial<Wood[1]> = {}): Wood => [ROOM_DECOR[i][0], { ...ROOM_DECOR[i][1], x, y, ...more }];
-
 /**
  * Level78.unity (MultiLevel): nine teleports in the first room, each to a different spot in the
  * second, most of them over spikes or into shurikens. Only "Teleport Start" (on the right of the
@@ -47,33 +44,44 @@ export const nineTeleports: LevelLayout = {
         floor: [0.8999, -3.34, 17.658287, 1.75],
         ceil: [0.02, 4.0788, 16.02, 1.1539108],
         leftWall: [-7.18, 0.7604, 1.45, 6.9217396],
-        rightWall: null,
+        rightWall: [7.186, -1.298, 1.5847656, 5.5608582],
         startWall: null,
         leftOver: null,
         finishWall: null,
       },
     },
   ],
+  rock: {
+    seed: 78,
+    stones: [
+      [-5.4, 0.19, 0.09], [-2.7, 0.35, 0.14], [0.3, 0.18, 0.09], [3.08, 0.35, 0.14], [3.31, 0.13, 0.07],
+      [6.22, 0.13, 0.07], [19.47, 0.16, 0.08], [24.63, 0.11, 0.04], [29.18, 0.19, 0.09],
+    ],
+  },
+  branches: [
+    ['roots', { x: -5.91, y: 3.58, flip: true }],
+    ['vines-2', { x: -3.55, y: 3.58, scale: 0.95 }],
+    ['twig', { x: -0.32, y: 3.6, flip: true }],
+    ['branch-2', { x: 2.07, y: 3.6, scale: 0.8, angle: 4 }],
+    ['vines-1', { x: 5.51, y: 3.58, scale: 1.08 }],
+    ['branch', { x: 18.46, y: 3.6, scale: 1.05, flip: true }],
+    ['twig-5', { x: 20.71, y: 3.6, scale: 0.9, angle: -3 }],
+    ['branch-5', { x: 23.3, y: 3.6, scale: 1.12, flip: true, angle: -24 }],
+    ['roots-4', { x: 26.9, y: 3.58, scale: 1.03 }],
+    ['vines-5', { x: -6.56, y: 1.89, scale: 1.08, angle: 9 }],
+    ['twig-3', { x: 6.54, y: 0.06, scale: 1.03, flip: true, angle: -37 }],
+    ['vines-5', { x: 15.44, y: 1.73, scale: 0.95, angle: 6 }],
+    ['branch-3', { x: 15.44, y: -0.63, scale: 0.81, angle: 22 }],
+    ['branch-low', { x: 29.75, y: 3.05, scale: 0.9, angle: -23 }],
+  ],
   woods: [
     ...roomDecor(0, {
-      0: { x: 2.07 },
-      1: { x: 7.06, y: -1.58, angle: 35.9 },
-      6: { x: 6.49, y: 0.88 },
-      7: { x: -7.13, y: 2.02, angle: 26.7 },
-      8: { x: 3.49 },
-      10: { x: -5.04 },
-      11: { x: 3.87 },
-      13: { x: 0.86 },
+      0: { x: 3.49 },
+      2: { x: -5.04 },
+      3: { x: 3.87 },
+      5: { x: 0.86 },
     }),
-    deco(0, R2S + 1.29, 3.44),
-    deco(1, R2S + 6.23, 0.03, { angle: 98.9 }),
-    deco(2, R2S - 3.55, 2.94),
-    deco(3, R2S + 4.89, 3.36),
-    deco(4, R2S - 1.3, 3.58),
-    deco(5, R2S - 6.77, 3.44),
-    deco(7, R2S - 7.13, 2.02, { angle: 26.7 }),
-    deco(6, R2S - 6.53, -1.04, { flipY: true }),
-    ...roomDecor(R2, { 0: null, 1: null, 2: null, 3: null, 4: null, 5: null, 6: null, 7: null, 8: { x: 2.79 }, 9: { x: -0.27 }, 10: { x: -2.83 }, 11: { x: 4.25 }, 12: { x: 0.06 }, 13: { x: -5.32 }, 14: { x: 5.81 } }),
+    ...roomDecor(R2, { 0: { x: 2.79 }, 1: { x: -0.27 }, 2: { x: -2.83 }, 3: { x: 4.25 }, 4: { x: 0.06 }, 5: { x: -5.32 }, 6: { x: 5.81 } }),
     prefab('wood_13', -7.66, -1.87),
     prefab('wood_22', -7.25, -2.28),
     prefab('wood_21', -7.6351, 0.12, { scale: [1.3694999, 1.5] }),

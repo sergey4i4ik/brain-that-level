@@ -8,6 +8,25 @@ import type { LevelLayout } from './layout';
  */
 export const cloneTeleport: LevelLayout = {
   controls: { special: true },
+  rock: {
+    seed: 52,
+    stones: [
+      [-5.27, 0.12, 0.06], [-2.27, 0.11, 0.05], [2.12, 0.31, 0.16], [3.62, 0.16, 0.07], [5.09, 0.33, 0.15],
+      [5.32, 0.17, 0.09], [6.63, 0.11, 0.05],
+    ],
+    hollows: [[-3.32, 0.63, 0.11], [1.07, 0.62, 0.1]],
+  },
+  branches: [
+    ['branch-low', { x: -7.08, y: 0.06, scale: 0.71, flip: true }],
+    ['twig', { x: -3.55, y: 3.59, scale: 0.96, flip: true }],
+    ['twig', { x: -0.32, y: 3.59, scale: 1.04 }],
+    ['branch-low', { x: 2.25, y: 3.6, scale: 0.91 }],
+    ['branch', { x: 5.51, y: 3.6, scale: 1.07 }],
+    ['branch-low', { x: 6.79, y: -0.44, scale: 1.08, flip: true }],
+    ['branch-low', { x: -6.56, y: 2.71, scale: 1.08, flip: true, angle: 29 }],
+    ['twig', { x: -6.56, y: 1.51, scale: 0.63, angle: 28 }],
+    ['twig', { x: 6.54, y: 0.79, scale: 0.71, flip: true, angle: -26 }],
+  ],
   woods: [
     ...ROOM_DECOR,
     prefab('wood_21', -7.5, 0.12),

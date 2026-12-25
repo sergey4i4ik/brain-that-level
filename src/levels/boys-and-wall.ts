@@ -7,14 +7,31 @@ import type { LevelLayout } from './layout';
  * left shelf; spikes sink into the floor and shoot back up.
  */
 export const boysAndWall: LevelLayout = {
+  rock: {
+    seed: 43,
+    stones: [
+      [-5.38, 0.14, 0.06], [-3.19, 0.31, 0.15], [-2.99, 0.1, 0.05], [-1.8, 0.16, 0.07], [-0.52, 0.12, 0.05],
+      [2.85, 0.29, 0.13], [5.62, 0.15, 0.07], [7.22, 0.15, 0.06],
+    ],
+    hollows: [[0.92, 0.58, 0.11]],
+  },
+  branches: [
+    ['branch', { x: -3.55, y: 3.6, scale: 0.95, flip: true }],
+    ['branch-small', { x: -0.89, y: 3.6, scale: 0.93, flip: true }],
+    ['branch-small', { x: 2.25, y: 3.6, scale: 0.93, flip: true }],
+    ['roots', { x: 5.51, y: 3.59, scale: 0.95 }],
+    ['branch-low', { x: 6.79, y: -0.44, scale: 1.05, flip: true }],
+    ['branch-low', { x: -6.56, y: 2.71, scale: 1.05, flip: true, angle: 33 }],
+    ['branch-low', { x: -6.56, y: 1.51, scale: 1.03, flip: true, angle: 33 }],
+    ['branch-low', { x: 6.54, y: 1.2, scale: 0.92, angle: -19 }],
+  ],
   woods: [
     ...decorMoved({
-      4: { x: -0.89, y: 3.58 }, // wood_26
-      8: { x: 3.36 }, // wood_1
-      11: { x: 3.81 }, // wood_6
+      0: { x: 3.36 }, // wood_1
+      3: { x: 3.81 }, // wood_6
     }),
     // A second wood_2 in the grass.
-    ['wood_2', { ...ROOM_DECOR[9][1], x: 0.46 }],
+    ['wood_2', { ...ROOM_DECOR[1][1], x: 0.46 }],
     // The wall in the middle: wood_21 stood on end, three times as long.
     prefab('wood_21', 0, -0.26, { scale: [3, 1.5000001], angle: 90 }),
     prefab('wood_21', -7.5, 0.12),

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { Body, staticRect } from '../physics';
 import { wu, wx, wy } from '../world';
-import { BOY_START, prefab, ROOM_DECOR, type Wood } from './common';
+import { BOY_START, prefab, ROOM_DECOR } from './common';
 import type { LevelApi, LevelLayout } from './layout';
 
 // Mines: invisible triggers (0.5 x 0.05) where the floor would be, and under the ceiling.
@@ -85,11 +85,23 @@ export const mines: LevelLayout = {
     finishWall: [-9.1422, 2.1125, 0.8266282, 4.2579193],
     leftWall: [-7.7158, 0.7943, 2.5231678, 1.20922],
   },
+  rock: {
+    seed: 74,
+    evenCeiling: true,
+  },
+  branches: [
+    ['branch', { x: -7.11, y: 3.6, flip: true }],
+    ['branch-low', { x: -6.84, y: 0.06, scale: 0.7, flip: true }],
+    ['roots', { x: -3.55, y: 3.59, flip: true }],
+    ['twig', { x: -0.32, y: 3.59 }],
+    ['branch-small', { x: 2.25, y: 3.6, scale: 0.96 }],
+    ['vines', { x: 4.21, y: 3.59, scale: 1.06, flip: true }],
+    ['branch-low', { x: 6.54, y: 0.38, scale: 0.95, angle: -24 }],
+    ['branch-small', { x: 6.54, y: -1.66, flip: true, angle: -50 }],
+  ],
   woods: [
-    ...ROOM_DECOR.flatMap(([n, p], i): Wood[] =>
-      i === 7 ? [] : i === 1 ? [[n, { ...p, x: 6.6, y: -0.84 }]] : i === 5 ? [[n, { ...p, x: -7.11, y: 3.19 }]] : [[n, p]],
-    ),
-    [ROOM_DECOR[11][0], { ...ROOM_DECOR[11][1], x: -0.18 }], // wood_6 (1)
+    ...ROOM_DECOR,
+    [ROOM_DECOR[3][0], { ...ROOM_DECOR[3][1], x: -0.18 }], // wood_6 (1)
     prefab('wood_21', -7.6233, 0.12, { scale: [1.380717, 1.5] }),
     prefab('wood_13', -7.66, -1.87),
     prefab('wood_22', -7.25, -2.28),

@@ -27,6 +27,8 @@ import { Teleport } from '../objects/Teleport';
 import { Flashlight } from '../objects/Flashlight';
 import { addWood, type WoodName, type WoodPlacement } from '../objects/wood';
 import { Body, boundsOf, DEFAULT_MATERIAL, MATTER_GRAVITY_Y, type MBody, mv, staticRect } from '../physics';
+import { addBranch } from '../objects/Branch';
+import { type Box, Rock } from '../objects/Rock';
 import { Scales } from '../objects/Scales';
 import { Booster } from '../objects/Booster';
 import { prefs } from '../storage';
@@ -73,6 +75,8 @@ const LEVEL_TEXT = { y: 450, numberRight: -10 + 16, wordLeft: 15 - 16, size: 80,
 export class LevelScene extends Phaser.Scene {
   private level = 1;
   private boy?: Boy;
+  /** The frame drawn as rock (LevelLayout.rock). */
+  private rock?: Rock;
   /** The camera is zoomed in on the boy (LevelLayout.zoom). */
   private zoomed = false;
   /** Rooms' x (world units, the main room at 0) and the one the camera shows. */
@@ -147,6 +151,7 @@ export class LevelScene extends Phaser.Scene {
   init(data: LevelData) {
     this.level = data.level ?? 1;
     this.boy = undefined;
+    this.rock = undefined;
     this.zoomed = false;
     this.roomXs = [0];
     this.roomX = 0;
@@ -350,6 +355,7 @@ export class LevelScene extends Phaser.Scene {
     if (this.finished || this.dying || !this.controlled) return;
     const { x, top } = at.landing;
     const b = new Boy(this, 0, 0, 0, 0, false);
+    this.sinkIntoHollows(b);
     const bounds = b.body.bounds;
     b.carry(x - b.body.position.x, top - bounds.max.y);
     b.setControlled(false);
@@ -470,6 +476,21 @@ export class LevelScene extends Phaser.Scene {
     this.centerCamera();
   }
 
+  /** Boxes of everything but the background, the planks and the decoration: what rock must not hide. */
+  private placedThings(): Box[] {
+    return this.children.list.flatMap((o) => {
+      if (!(o instanceof Phaser.GameObjects.Image || o instanceof Phaser.GameObjects.Sprite)) return [];
+      if (/^(level-bg|wood-|branch-)/.test(o.texture.key) || this.boys.some((b) => b.sprite === o)) return [];
+      const { left, top, right, bottom } = o.getBounds();
+      return [{ l: left, t: top, r: right, b: bottom }];
+    });
+  }
+
+  private sinkIntoHollows(boy: Boy) {
+    const { rock } = this;
+    if (rock) boy.dipAt = (x, feetY) => (rock.onFloor(x, feetY) ? rock.depthAt(x) : 0);
+  }
+
   private build() {
     const layout = layoutFor(this.level);
     const rooms = [{ x: 0, frame: layout?.frame }, ...(layout?.rooms ?? [])];
@@ -494,18 +515,29 @@ export class LevelScene extends Phaser.Scene {
     const parts: Record<keyof typeof FRAME, Rect | null> = { ...FRAME, ...layout?.frame };
     // Depth 1: over the keys carried in front of the boy too.
     const frame = this.add.graphics().fillStyle(0x000000).setDepth(1);
+    const boxes: Box[] = [];
+    const floors: Box[] = [];
     for (const room of rooms) {
       const own: Record<keyof typeof FRAME, Rect | null> = { ...FRAME, ...room.frame };
       const rects = Object.values(own)
         .filter((r): r is Rect => r !== null)
         .map(([x, y, w, h]): Rect => [x + room.x, y, w, h]);
       if (room.x === 0) rects.push(...(layout?.extraFrame ?? []));
-      for (const [x, y, w, h] of rects) frame.fillRect(OX + wx(x) - wu(w) / 2, OY + wy(y) - wu(h) / 2, wu(w), wu(h));
+      const roomBoxes = rects.map(([x, y, w, h]): Box => ({ l: OX + wx(x - w / 2), t: OY + wy(y + h / 2), r: OX + wx(x + w / 2), b: OY + wy(y - h / 2) }));
+      boxes.push(...roomBoxes);
+      if (own.floor) floors.push(roomBoxes[Object.values(own).filter((r) => r !== null).indexOf(own.floor)]);
       for (const k of SOLID_FRAME) {
         const r = own[k];
         if (r) this.solidRect([r[0] + room.x, r[1], r[2], r[3]], 'frame');
       }
     }
+    if (layout?.rock) {
+      const behind = this.add.graphics().fillStyle(0x000000);
+      const back = this.boys.reduce((a, b) => (this.children.getIndex(b.sprite) < this.children.getIndex(a.sprite) ? b : a));
+      this.children.moveBelow(behind as never, back.sprite as never);
+      this.rock = new Rock(frame, behind, layout.rock, boxes, floors, this.placedThings(), (x) => OX + wx(x));
+      for (const b of this.boys) this.sinkIntoHollows(b);
+    } else for (const { l, t, r, b } of boxes) frame.fillRect(l, t, r - l, b - t);
     for (const r of layout?.extraFrame ?? []) this.solidRect(r, 'frame');
     const [fx, fy, fw, fh] = parts.finishWall ?? [0, -100, 0, 0];
     this.finishRect = new Phaser.Geom.Rectangle(OX + wx(fx) - wu(fw) / 2, OY + wy(fy) - wu(fh) / 2, wu(fw), wu(fh));
@@ -571,6 +603,7 @@ export class LevelScene extends Phaser.Scene {
       this.hazards.push(l);
     }
 
+    for (const [name, p] of layout.branches ?? []) addBranch(this, OX, OY, name, p);
     for (const [name, p] of layout.woods) {
       addWood(this, OX, OY, name, p);
       const [sx, sy] = (p.scale ?? [1, 1]).map(Math.abs);

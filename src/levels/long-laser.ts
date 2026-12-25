@@ -10,8 +10,32 @@ import { WIDE_DECOR, WIDE_FRAME, WIDE_SCROLL } from './long-room';
 export const longLaser: LevelLayout = {
   scroll: WIDE_SCROLL,
   frame: WIDE_FRAME,
+  rock: {
+    seed: 65,
+    stones: [
+      [-4.49, 0.15, 0.07], [-3.06, 0.2, 0.08], [-1.61, 0.27, 0.08], [-1.43, 0.13, 0.06], [0.75, 0.17, 0.08],
+      [1.97, 0.4, 0.08], [3.51, 0.19, 0.08], [6.37, 0.17, 0.08], [7.68, 0.18, 0.08], [7.89, 0.27, 0.08],
+      [9.72, 0.2, 0.08], [12, 0.11, 0.04], [13.27, 0.33, 0.08], [14.74, 0.32, 0.08], [14.95, 0.14, 0.07],
+      [16.51, 0.12, 0.05], [18.08, 0.13, 0.05],
+    ],
+    hollows: [[-5.4, 0.63, 0.12], [-0.17, 0.74, 0.11], [5.17, 0.67, 0.12]],
+  },
+  branches: [
+    ['vines-1', { x: -3.61, y: 3.59, scale: 0.92 }],
+    ['twig', { x: -0.32, y: 3.6, scale: 1.03, flip: true }],
+    ['branch-2', { x: 2.25, y: 3.6, scale: 1.03, flip: true, angle: -1 }],
+    ['roots-2', { x: 5.51, y: 3.59, scale: 0.97, flip: true }],
+    ['twig-1', { x: 9.56, y: 3.6, scale: 1.1, flip: true, angle: 1 }],
+    ['branch', { x: 10.94, y: 3.6, flip: true }],
+    ['roots', { x: 15.47, y: 3.59, scale: 1.04, flip: true }],
+    ['twig-5', { x: -7.1, y: 0.06, scale: 0.63, angle: 3 }],
+    ['twig-7', { x: 17.64, y: -0.44, flip: true, angle: -2 }],
+    ['branch-5', { x: -6.56, y: 2.71, flip: true, angle: 5 }],
+    ['branch-4', { x: -6.56, y: 1.1, angle: 7 }],
+    ['vines-5', { x: 17.38, y: 1.7, scale: 0.95, flip: true, angle: -12 }],
+  ],
   woods: [
-    ...WIDE_DECOR.map(([n, p], i): (typeof WIDE_DECOR)[number] => [n, i === 2 ? { ...p, x: -3.2, y: 2.96 } : p]),
+    ...WIDE_DECOR,
     prefab('wood_21', -7.5, 0.12),
     prefab('wood_25', 17.81, -0.37),
     prefab('wood_13', -7.66, -1.87),

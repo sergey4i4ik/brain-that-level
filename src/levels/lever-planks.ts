@@ -1,4 +1,4 @@
-import { BOY_START, decorWith, DOOR, prefab } from './common';
+import { BOY_START, DOOR, prefab, ROOM_DECOR } from './common';
 import type { LevelApi, LevelLayout } from './layout';
 
 // Indices into the lists below (Level21's deck1..deck4, switcher, switcherTop, button, key).
@@ -21,11 +21,26 @@ function showButtonOrKey(lv: LevelApi) {
  * swaps the button for the key it needs.
  */
 export const leverPlanks: LevelLayout = {
+  rock: {
+    seed: 21,
+    stones: [
+      [-4.57, 0.12, 0.06], [-2.15, 0.17, 0.07], [2.81, 0.17, 0.08], [4.96, 0.27, 0.11], [5.15, 0.13, 0.06],
+      [7.2, 0.19, 0.08],
+    ],
+    hollows: [[-5.43, 0.63, 0.12], [2.21, 0.67, 0.12]],
+  },
+  branches: [
+    ['twig', { x: -7.03, y: 0.06, scale: 0.95 }],
+    ['branch-low', { x: -3.55, y: 3.6, scale: 0.78 }],
+    ['branch', { x: 0.09, y: 3.6, scale: 0.95 }],
+    ['branch-low', { x: 0.95, y: 3.6, flip: true }],
+    ['branch-small', { x: 5.92, y: 3.6, flip: true }],
+    ['branch-low', { x: 6.79, y: -0.44, scale: 0.95, flip: true }],
+    ['branch-small', { x: -6.56, y: 2.71, scale: 1.06, angle: 51 }],
+    ['branch-small', { x: 6.54, y: 1.66, flip: true, angle: -54 }],
+  ],
   woods: [
-    ...decorWith([
-      ['wood_35', { x: 6.57, y: 1.66 }],
-      ['wood_14', { x: -7.03, y: 0.6 }],
-    ]),
+    ...ROOM_DECOR,
     prefab('wood_13', -7.66, -1.87),
     prefab('wood_21', -7.1995, 0.12, { scale: [1.7902501, 1.5] }),
     prefab('wood_22', -7.25, -2.28),

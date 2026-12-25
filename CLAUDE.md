@@ -83,6 +83,8 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 | `src/levels/common.ts` | `ROOM_DECOR`, `decorMoved`, `roomDecor(dx, moved)`, `prefab(name, x, y, {scale, angle, flipX, flipY})`, `DOOR`, `BOY_START` |
 | `src/levels/keyCounter.ts` | `keyCounter`, `later(scene, s, fn)` |
 | `src/objects/*` | Game objects ported from Unity prefabs and scripts: Boy, Spike, FloatingDeck, Magnet, Booster, ArrowGun, BlackHole, Scales, Teleport, Jumper, Crate and so on |
+| `src/objects/Rock.ts` | Draws the frame of every room: chipped walls and ceiling, stones, hollows (`rock` in the layout). Looks only: the physics stays flat, and the boy's picture sinks into a hollow. Edges stay straight near levers, guns and spikes; no hollows where boxes or balls roll |
+| `src/objects/Branch.ts` | The branches, roots and vines (`branches` in the layout), art in `public/assets/objects/branches/`. Six kinds on the one-screen levels, all of them on the big ones; `tools/branches/` holds the small pieces left over |
 | `src/fonts.ts`, `src/scuffs.ts` | Font per language; scratches drawn on the letters that come from the smooth fallback fonts |
 | `src/objects/HangingBoard.ts` | Inner menu screens (levels, settings, languages, purchases): `boardScreen`, `plate`, `toggle`, `word`. Glow marks only what is on, selected or current (and the best offer) |
 | `src/storage.ts` | Prefs. Progress is kept as a level number |
@@ -112,6 +114,7 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 - **Restricted tags.** Only the first `Array.size` elements count. The prefab default is `[Magnet]`.
 - **Parent scales multiply.** An override on a parent transform scales its children. Example: Magnet's `Track` scale 3.5 × Line 3 = a track 10.5 wide.
 - **Multi-room levels.** MainZone (1) is at x = 22. Use `rooms: [{ x: 22, frame: {...} }]` and `moreBoys`.
+- **Blocks added by hand.** Walls, floors and ceilings like `RightWall (1)` or `Floor (1)` are plain objects added inside the Frame instance; neither `level-dump.sh` nor `frame-mods.cjs` prints them. Search the scene for `BoxCollider2D` and put them in `extraFrame` (world coordinates).
 - **Per-frame level scripts.** Use `scene.events.on('update', fn)` and remove the listener on shutdown.
 - **Draw order is creation order.** There are no explicit depths in most objects. Match Unity sorting orders by the order you create things, or with `scene.children.moveBelow`. Examples: spikes behind planks; black hole (2) < key (4) < boy (5).
 - **Collisions.**

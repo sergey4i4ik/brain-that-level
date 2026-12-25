@@ -2,7 +2,7 @@ import { BlackHole } from '../objects/BlackHole';
 import type { Key } from '../objects/Key';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { wu } from '../world';
-import { BOY_START, decorMoved, DOOR, prefab, type Wood } from './common';
+import { BOY_START, DOOR, prefab, ROOM_DECOR, type Wood } from './common';
 import { keyCounter, later } from './keyCounter';
 import type { LevelApi, LevelLayout } from './layout';
 
@@ -117,7 +117,26 @@ function start(lv: LevelApi) {
  * the boy in. The door opens after the last key.
  */
 export const blackHoles: LevelLayout = {
-  woods: [...decorMoved({ 6: { x: 6.66, y: 1.91 } }), ...SOLID],
+  rock: {
+    seed: 64,
+    stones: [
+      [-5.35, 0.16, 0.08], [-5.15, 0.27, 0.14], [-3.77, 0.13, 0.05], [-1.64, 0.4, 0.18], [-1.38, 0.16, 0.08],
+      [1.27, 0.4, 0.18], [2.83, 0.37, 0.18], [3.05, 0.11, 0.05], [4.56, 0.12, 0.05], [7.26, 0.2, 0.1],
+    ],
+    hollows: [[-3.16, 0.63, 0.1], [2.1, 0.61, 0.11]],
+  },
+  branches: [
+    ['twig', { x: -7.11, y: 0.06, scale: 0.63 }],
+    ['branch', { x: -3.55, y: 3.6, scale: 0.96, flip: true }],
+    ['roots', { x: -0.32, y: 3.59 }],
+    ['twig', { x: 2.25, y: 3.59, scale: 1.05 }],
+    ['branch-small', { x: 5.51, y: 3.6, scale: 1.07, flip: true }],
+    ['branch-small', { x: 6.79, y: -0.44, scale: 1.03 }],
+    ['branch-small', { x: -6.56, y: 2.71, scale: 0.92, angle: 51 }],
+    ['branch-small', { x: 6.54, y: 1.91, scale: 1.07, flip: true, angle: -42 }],
+    ['branch-low', { x: -6.56, y: 1.51, scale: 0.91, flip: true, angle: 32 }],
+  ],
+  woods: [...ROOM_DECOR, ...SOLID],
   door: DOOR,
   onStart: start,
   boy: BOY_START,

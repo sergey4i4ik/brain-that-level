@@ -3,20 +3,10 @@ import type { WoodName, WoodPlacement } from '../objects/wood';
 export type Wood = [WoodName, WoodPlacement];
 
 /**
- * The room most levels share (Level*.unity > Sticks and Grass): cracks on the ceiling and
- * walls, tufts of grass on the floor. Grass positions are world (the Grass group sits at
- * y 0.76).
+ * The grass of the room most levels share (Level*.unity > Sticks and Grass). Positions are world
+ * (the Grass group sits at y 0.76). The branches on the ceiling and walls are LevelLayout.branches.
  */
 export const ROOM_DECOR: Wood[] = [
-  ['wood_15', { x: 2.25, y: 3.3, scale: [2, 2] }],
-  ['wood_15', { x: 7.2, y: -0.4, scale: [2, 2], angle: 101.8 }],
-  ['wood_16', { x: -3.55, y: 2.94, scale: [2, 2], angle: -35 }],
-  ['wood_43', { x: 5.51, y: 3.36 }],
-  ['wood_26', { x: -0.32, y: 3.58, angle: -31.7 }],
-  ['wood_26', { x: -6.22, y: 3.12, scale: [1.33, 1.33], angle: 39.2 }],
-  ['wood_35', { x: 6.62, y: 0.79, angle: -72.3, flipX: true, flipY: true }],
-  ['wood_14', { x: -6.48, y: 1.51, angle: -17.7 }],
-
   ['wood_1', { x: 4.25, y: -2.2 }],
   ['wood_2', { x: -2.45, y: -2.27 }],
   ['wood_3', { x: -4.75, y: -2.24 }],

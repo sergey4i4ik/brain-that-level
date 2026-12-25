@@ -36,13 +36,6 @@ export const WOOD = {
   wood_38: { file: 'triangle', w: 82, h: 84 },
   wood_47: { file: 'circle', w: 42, h: 44 },
   wood_33: { file: 'pole', w: 41, h: 237 },
-  // Cracks / branches (background decoration on the ceiling and walls)
-  wood_14: { file: 'crack-1', w: 148, h: 204 },
-  wood_15: { file: 'crack-2', w: 81, h: 105 },
-  wood_16: { file: 'crack-3', w: 86, h: 112 },
-  wood_26: { file: 'crack-4', w: 80, h: 135 },
-  wood_35: { file: 'crack-5', w: 131, h: 125 },
-  wood_43: { file: 'crack-6', w: 82, h: 153 },
 } as const;
 
 export type WoodName = keyof typeof WOOD;

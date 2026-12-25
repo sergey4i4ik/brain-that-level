@@ -9,17 +9,34 @@ import type { LevelLayout } from './layout';
 export const gravityFlip: LevelLayout = {
   controls: { special: true },
   gravityToggle: true,
+  rock: {
+    seed: 42,
+    evenCeiling: true,
+    stones: [
+      [-5.14, 0.14, 0.07], [-1.71, 0.19, 0.09], [0.81, 0.4, 0.18], [1.07, 0.15, 0.08], [5.22, 0.18, 0.08],
+    ],
+    hollows: [[4.61, 0.59, 0.12]],
+  },
+  branches: [
+    ['twig', { x: -6.98, y: 0.06, scale: 0.63 }],
+    ['twig', { x: -4.37, y: 3.59, scale: 0.96 }],
+    ['branch-small', { x: -0.73, y: 3.6, scale: 0.92 }],
+    ['branch-small', { x: 2.25, y: 3.6, scale: 0.97 }],
+    ['roots', { x: 5.92, y: 3.59, scale: 0.94 }],
+    ['branch-small', { x: 6.79, y: -0.44, scale: 1.03 }],
+    ['branch-low', { x: -6.56, y: 1.1, scale: 0.93, flip: true, angle: 22 }],
+    ['twig', { x: 6.54, y: 1.26, scale: 0.65, flip: true, angle: -24 }],
+  ],
   woods: [
     ...decorMoved({
-      6: { x: 6.6, y: 1.26 }, // wood_35
-      8: { x: 3.95 }, // wood_1
-      10: { x: -5.37 }, // wood_3
-      11: { x: 4.25 }, // wood_6
-      13: { x: 1.33 }, // wood_8
-      14: { x: 5.49 }, // wood_6, the big one
+      0: { x: 3.95 }, // wood_1
+      2: { x: -5.37 }, // wood_3
+      3: { x: 4.25 }, // wood_6
+      5: { x: 1.33 }, // wood_8
+      6: { x: 5.49 }, // wood_6, the big one
     }),
     // A second wood_2 in the grass.
-    ['wood_2', { ...ROOM_DECOR[9][1], x: 0.51 }],
+    ['wood_2', { ...ROOM_DECOR[1][1], x: 0.51 }],
     prefab('wood_21', -7.5, 0.12),
     prefab('wood_25', 6.89, -0.37),
     prefab('wood_13', -7.66, -1.87),

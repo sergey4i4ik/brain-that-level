@@ -1,5 +1,5 @@
 import { playSound } from '../audio';
-import { BOY_START, decorMoved, DOOR, prefab } from './common';
+import { BOY_START, DOOR, prefab, ROOM_DECOR } from './common';
 import type { LevelLayout } from './layout';
 
 // crates[0]: the bouncing ball (Bouncing: wood_47 at 1.8, bounciness 0.8, mass 0.367).
@@ -13,8 +13,26 @@ const BALL = 0;
  */
 export const bouncingBall: LevelLayout = {
   controls: { special: true },
+  rock: {
+    seed: 61,
+    stones: [
+      [-3.9, 0.16, 0.08], [-3.71, 0.27, 0.14], [-0.74, 0.11, 0.06], [0.87, 0.31, 0.12], [1.07, 0.11, 0.05],
+      [2.85, 0.17, 0.08], [5.02, 0.17, 0.08], [7.13, 0.12, 0.04],
+    ],
+  },
+  branches: [
+    ['branch-low', { x: -6.91, y: 0.06, scale: 0.63, flip: true }],
+    ['branch-small', { x: -2.2, y: 3.6 }],
+    ['roots', { x: -0.32, y: 3.59, scale: 1.05, flip: true }],
+    ['twig', { x: 2.25, y: 3.59 }],
+    ['branch-small', { x: 5.51, y: 3.6, scale: 0.91, flip: true }],
+    ['branch-low', { x: 6.79, y: -0.44, scale: 0.92, flip: true }],
+    ['branch-small', { x: -6.56, y: 2.71, angle: 40 }],
+    ['twig', { x: -6.56, y: 1.67, scale: 0.69, angle: 19 }],
+    ['branch-small', { x: 6.54, y: 0.79, scale: 0.95, flip: true, angle: -51 }],
+  ],
   woods: [
-    ...decorMoved({ 7: { x: -6.85, y: 2.08, angle: 12.3 } }), // wood_14
+    ...ROOM_DECOR,
     prefab('wood_40', 4.83, 0.59, { angle: 90 }),
     prefab('wood_21', -7.1981, 0.12, { scale: [1.7915363, 1.5] }),
     prefab('wood_25', 6.641, -0.37, { scale: [1.7416456, 1.5] }),

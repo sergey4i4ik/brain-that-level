@@ -1,4 +1,4 @@
-import { BOY_START, decorWith, DOOR, prefab, START_AND_EXIT } from './common';
+import { BOY_START, DOOR, prefab, ROOM_DECOR, START_AND_EXIT } from './common';
 import type { LevelLayout } from './layout';
 
 /**
@@ -7,8 +7,27 @@ import type { LevelLayout } from './layout';
  * open the door.
  */
 export const buttonsInOrder: LevelLayout = {
+  rock: {
+    seed: 10,
+    stones: [
+      [-4.21, 0.19, 0.08], [-2.21, 0.13, 0.06], [1.19, 0.12, 0.05], [3.51, 0.14, 0.07], [3.74, 0.35, 0.18],
+      [5.41, 0.29, 0.13], [5.6, 0.1, 0.05], [7.14, 0.16, 0.08],
+    ],
+    hollows: [[-5.27, 0.57, 0.11], [-1.46, 0.65, 0.12]],
+  },
+  branches: [
+    ['branch-small', { x: -6.74, y: 0.06, scale: 0.71 }],
+    ['roots', { x: -3.55, y: 3.59, scale: 0.93, flip: true }],
+    ['twig', { x: -0.32, y: 3.59, scale: 1.06, flip: true }],
+    ['vines', { x: 2.25, y: 3.59 }],
+    ['branch-small', { x: 5.51, y: 3.6, scale: 1.03, flip: true }],
+    ['branch-small', { x: 6.79, y: -0.44, scale: 1.05 }],
+    ['branch-low', { x: -6.56, y: 2.71, scale: 1.08, flip: true, angle: 21 }],
+    ['twig', { x: 6.54, y: 2.17, scale: 0.72, flip: true, angle: -32 }],
+    ['branch-low', { x: -6.56, y: 1.51, scale: 1.05, flip: true, angle: 20 }],
+  ],
   woods: [
-    ...decorWith([['wood_35', { x: 6.64, y: 1.76 }]]),
+    ...ROOM_DECOR,
     ...START_AND_EXIT,
     prefab('wood_36', 0, -2.12),
     prefab('wood_18', -2.964, -0.64, { scale: [1.3, 1.5] }),

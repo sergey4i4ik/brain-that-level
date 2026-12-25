@@ -1,4 +1,4 @@
-import { BOY_START, decorMoved, DOOR, prefab, ROOM_DECOR } from './common';
+import { BOY_START, DOOR, prefab, ROOM_DECOR } from './common';
 import type { LevelApi, LevelLayout } from './layout';
 
 // ButtonsGroup (0, 0.27): a long plank with three buttons only boxes can press, there only
@@ -26,15 +26,27 @@ function setButtons(lv: LevelApi, on: boolean) {
  * it goes and the boxes go back. The door opens with a box on each button at once.
  */
 export const magnetBoxes: LevelLayout = {
+  rock: {
+    seed: 48,
+    stones: [
+      [-5.37, 0.12, 0.06], [-5.13, 0.39, 0.18], [-3.17, 0.37, 0.18], [-1.49, 0.42, 0.17], [-1.21, 0.17, 0.09],
+      [0.76, 0.34, 0.14], [2.68, 0.37, 0.15], [2.91, 0.12, 0.06], [4.85, 0.18, 0.07], [7.22, 0.17, 0.09],
+    ],
+  },
+  branches: [
+    ['branch-low', { x: -7.05, y: 0.06, scale: 1.07, flip: true }],
+    ['twig', { x: -3.09, y: 3.59, scale: 1.06 }],
+    ['vines', { x: -0.32, y: 3.59, flip: true }],
+    ['branch-low', { x: 2.25, y: 3.6, scale: 0.96 }],
+    ['branch', { x: 5.51, y: 3.6, scale: 1.08 }],
+    ['branch-small', { x: 6.79, y: -0.44, scale: 1.06 }],
+    ['branch-low', { x: -6.56, y: 3.12, scale: 0.6, flip: true, angle: 30 }],
+    ['branch-small', { x: 6.54, y: 1.36, scale: 0.91, flip: true, angle: -52 }],
+  ],
   woods: [
-    ...decorMoved({
-      2: { x: -3.09, y: 2.96 }, // wood_16
-      5: { x: -6.33 }, // wood_26
-      6: { x: 6.58, y: 1.36 }, // wood_35
-      7: { x: -7.05, y: 0.35, angle: 8.5 }, // wood_14
-    }),
+    ...ROOM_DECOR,
     // A second big wood_6 in the grass.
-    ['wood_6', { ...ROOM_DECOR[14][1], x: 0.51 }],
+    ['wood_6', { ...ROOM_DECOR[6][1], x: 0.51 }],
     prefab('wood_21', -7.1075, 0.12, { scale: [1.8792, 1.5] }),
     prefab('wood_25', 6.89, -0.37),
     prefab('wood_13', -7.66, -1.87),

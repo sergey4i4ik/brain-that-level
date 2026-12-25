@@ -1,4 +1,4 @@
-import { BOY_START, decorMoved, DOOR, prefab } from './common';
+import { BOY_START, DOOR, prefab, ROOM_DECOR } from './common';
 import type { LevelLayout } from './layout';
 
 let lastMove: number | undefined;
@@ -8,11 +8,27 @@ let lastMove: number | undefined;
  * cannot be seen moving among the shurikens that come and go. Four keys, then the button.
  */
 export const invisibleWalker: LevelLayout = {
+  rock: {
+    seed: 60,
+    stones: [
+      [-5.26, 0.32, 0.14], [-5.05, 0.12, 0.06], [-2.84, 0.31, 0.14], [1.15, 0.27, 0.14], [1.36, 0.19, 0.09],
+      [3.75, 0.12, 0.06], [7.22, 0.14, 0.06],
+    ],
+    hollows: [[-1.48, 0.55, 0.1], [2.06, 0.57, 0.11]],
+  },
+  branches: [
+    ['twig', { x: -7.08, y: 0.06, scale: 0.66 }],
+    ['roots', { x: -3.96, y: 3.58 }],
+    ['twig', { x: 0.5, y: 3.58, scale: 1.06 }],
+    ['branch-small', { x: 2.25, y: 3.6, scale: 0.78 }],
+    ['branch-small', { x: 5.51, y: 3.6, flip: true }],
+    ['branch-low', { x: 6.79, y: -0.44, scale: 1.05, flip: true }],
+    ['branch-small', { x: -6.56, y: 2.71, scale: 1.07, angle: 42 }],
+    ['twig', { x: -6.56, y: 1.5, scale: 0.58, angle: 25 }],
+    ['twig', { x: 6.54, y: 1.55, scale: 0.65, flip: true, angle: -19 }],
+  ],
   woods: [
-    ...decorMoved({
-      6: { x: 6.6, y: 1.14 }, // wood_35
-      7: { x: -6.7, y: 1.91, angle: 201.8 }, // wood_14, turned over
-    }),
+    ...ROOM_DECOR,
     prefab('wood_21', -7.3592, 0.12, { scale: [1.63605, 1.5] }),
     prefab('wood_25', 6.89, -0.37),
     prefab('wood_13', -7.66, -1.87),

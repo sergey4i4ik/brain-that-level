@@ -1,10 +1,10 @@
 import { BOY_START, DOOR, prefab, ROOM_DECOR, START_AND_EXIT } from './common';
 import type { LevelLayout } from './layout';
 
-// Room decor without wood_14, with wood_35 and wood_3 moved.
-const decor = ROOM_DECOR.filter(([name]) => name !== 'wood_14').map(([name, p]): (typeof ROOM_DECOR)[number] => [
+// Room decor with wood_3 moved.
+const decor = ROOM_DECOR.map(([name, p]): (typeof ROOM_DECOR)[number] => [
   name,
-  name === 'wood_35' ? { ...p, x: 6.65, y: 0.59 } : name === 'wood_3' ? { ...p, x: -4.32 } : p,
+  name === 'wood_3' ? { ...p, x: -4.32 } : p,
 ]);
 
 /**
@@ -16,6 +16,23 @@ export const blinkingBoy: LevelLayout = {
   // The right wall a little lower; the ceiling thicker upwards, hiding the spikes that go up
   // into it (on tall screens the area above the room shows).
   frame: { ceil: [0.02, 4.3572, 16.02, 1.7107], rightWall: [7.19, 1.78, 1.58, 4.5] },
+  rock: {
+    seed: 14,
+    stones: [
+      [-4.25, 0.19, 0.09], [-3.96, 0.43, 0.18], [2.04, 0.16, 0.07], [4.5, 0.12, 0.05], [7.18, 0.11, 0.06],
+    ],
+    hollows: [[-1.39, 0.72, 0.1], [3.54, 0.61, 0.1]],
+  },
+  branches: [
+    ['branch-small', { x: -6.68, y: 0.06, scale: 0.72 }],
+    ['branch-low', { x: -3.55, y: 3.6, scale: 0.9, flip: true }],
+    ['branch', { x: -0.32, y: 3.6, scale: 1.08, flip: true }],
+    ['roots', { x: 2.25, y: 3.58, scale: 1.03, flip: true }],
+    ['branch-small', { x: 5.51, y: 3.6, flip: true }],
+    ['branch-small', { x: 6.79, y: -0.44, scale: 1.07 }],
+    ['branch-low', { x: -6.56, y: 2.71, scale: 1.06, flip: true, angle: 26 }],
+    ['branch-low', { x: 6.54, y: 0.59, scale: 0.56, angle: -20 }],
+  ],
   woods: [
     ...decor,
     ...START_AND_EXIT.filter(([name]) => name !== 'wood_25'),

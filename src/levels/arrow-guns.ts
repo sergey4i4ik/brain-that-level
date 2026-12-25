@@ -9,15 +9,29 @@ import type { LevelLayout } from './layout';
  */
 export const arrowGuns: LevelLayout = {
   frame: { ceil: [0.02, 4.075, 16.02, 1.1463772] },
+  rock: {
+    seed: 39,
+    stones: [
+      [-5.27, 0.11, 0.05], [-0.97, 0.18, 0.09], [0.42, 0.36, 0.18], [0.65, 0.14, 0.07], [4.31, 0.16, 0.08],
+      [4.51, 0.29, 0.13], [5.62, 0.12, 0.06], [6.64, 0.11, 0.05],
+    ],
+    hollows: [[-1.55, 0.61, 0.12], [2.87, 0.6, 0.1]],
+  },
+  branches: [
+    ['vines', { x: -5.5, y: 3.58, flip: true }],
+    ['branch-small', { x: -3.55, y: 3.6, scale: 0.96, flip: true }],
+    ['roots', { x: -0.84, y: 3.58, flip: true }],
+    ['twig', { x: 2.25, y: 3.58, scale: 0.93, flip: true }],
+    ['branch-low', { x: 4.69, y: 3.6, scale: 0.9 }],
+    ['branch-low', { x: 6.79, y: -0.44, scale: 1.04, flip: true }],
+    ['branch-small', { x: 6.54, y: 2.29, scale: 0.97, flip: true, angle: -50 }],
+  ],
   woods: [
     ...decorMoved({
-      4: { x: -0.84, y: 3.56 }, // wood_26
-      6: { x: 6.64, y: 1.88 }, // wood_35
-      7: { x: -7.13, y: 2.02, angle: 26.7 }, // wood_14
-      14: { x: -0.27 }, // wood_6, the big one
+      6: { x: -0.27 }, // wood_6, the big one
     }),
     // One more wood_7 in the grass, like ROOM_DECOR's.
-    ['wood_7', { ...ROOM_DECOR[12][1], x: 6.84 }],
+    ['wood_7', { ...ROOM_DECOR[4][1], x: 6.84 }],
     prefab('wood_25', 6.89, -0.37),
     prefab('wood_13', -7.66, -1.87),
     prefab('wood_22', -7.25, -2.28),

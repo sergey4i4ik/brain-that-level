@@ -1,4 +1,4 @@
-import { BOY_START, prefab, ROOM_DECOR, roomDecor, type Wood } from './common';
+import { BOY_START, prefab, roomDecor } from './common';
 import type { LevelApi, LevelLayout } from './layout';
 
 const R2 = 22;
@@ -19,13 +19,6 @@ function startBoy(lv: LevelApi) {
 function toggleGravity(lv: LevelApi) {
   for (const c of lv.crates) c.flipGravity();
 }
-
-const R2_STICKS: Wood[] = [
-  [ROOM_DECOR[0][0], { ...ROOM_DECOR[0][1], x: R2 - 3, y: 4.18 }], // wood_15
-  [ROOM_DECOR[1][0], { ...ROOM_DECOR[1][1], x: R2 + 6.68, y: 0.38, angle: 81.5 }], // wood_15 (1)
-  [ROOM_DECOR[3][0], { ...ROOM_DECOR[3][1], x: R2 + 3.51, y: 3.36 }], // wood_43
-  [ROOM_DECOR[7][0], { ...ROOM_DECOR[7][1], x: R2 - 6.7, y: 0.28, angle: 26.7 }], // wood_14
-];
 
 /**
  * Level76.unity (MultiLevel, canPickBox): five boxes that fall upwards, and through the teleport
@@ -58,10 +51,33 @@ export const boxesFallUp: LevelLayout = {
       },
     },
   ],
+  // The second room's right wall, under the way out.
+  extraFrame: [[R2 + 7.186, -1.6247, 1.5847656, 4.90765]],
+  rock: {
+    seed: 76,
+    evenCeiling: true,
+    stones: [
+      [-5.11, 0.4, 0.18], [-4.84, 0.18, 0.09], [-2.96, 0.3, 0.15], [-2.76, 0.14, 0.07], [-0.71, 0.29, 0.13],
+      [-0.5, 0.18, 0.09], [1.25, 0.18, 0.08], [3.12, 0.14, 0.07], [4.24, 0.28, 0.11], [4.45, 0.18, 0.09],
+      [5.28, 0.41, 0.18], [5.53, 0.13, 0.07], [17.91, 0.2, 0.09], [19.09, 0.2, 0.08], [20.32, 0.26, 0.12],
+      [20.5, 0.14, 0.07], [21.62, 0.35, 0.14], [23.41, 0.42, 0.18], [23.68, 0.15, 0.07], [25.17, 0.12, 0.06],
+      [27.37, 0.15, 0.06], [28.72, 0.41, 0.18], [29, 0.19, 0.1],
+    ],
+  },
+  branches: [
+    ['vines-3', { x: -3.55, y: 3.58, scale: 1.08, flip: true }],
+    ['twig-2', { x: -1.14, y: 3.6, angle: 2 }],
+    ['branch', { x: 2.42, y: 3.6, scale: 1.12, flip: true }],
+    ['roots-2', { x: 5.74, y: 3.58, scale: 1.12 }],
+    ['twig-7', { x: 19.03, y: 3.6, scale: 0.6, angle: 2 }],
+    ['branch-small', { x: 25.92, y: 3.6, flip: true }],
+    ['roots-6', { x: 6.54, y: -0.09, scale: 1.1, flip: true, angle: -32 }],
+    ['twig-6', { x: 15.44, y: 0.28, scale: 1.08, flip: true, angle: 17 }],
+    ['twig-4', { x: 29.75, y: 1.79, scale: 1.05, angle: -38 }],
+  ],
   woods: [
-    ...roomDecor(0, { 0: { x: 2.07 }, 6: { x: 6.59, y: -0.09 }, 7: { x: -7.13, y: 2.02, angle: 26.7 }, 8: { x: 3.49 }, 11: { x: 3.87 }, 13: { x: 0.27 } }),
-    ...R2_STICKS,
-    ...roomDecor(R2, { 0: null, 1: null, 2: null, 3: null, 4: null, 5: null, 6: null, 7: null, 9: { x: -1.31 }, 10: { x: -3.8 }, 12: { x: -0.84 }, 13: { x: 1.03 }, 14: { x: 2.45 } }),
+    ...roomDecor(0, { 0: { x: 3.49 }, 3: { x: 3.87 }, 5: { x: 0.27 } }),
+    ...roomDecor(R2, { 1: { x: -1.31 }, 2: { x: -3.8 }, 4: { x: -0.84 }, 5: { x: 1.03 }, 6: { x: 2.45 } }),
     prefab('wood_13', -7.66, -1.87),
     prefab('wood_22', -7.25, -2.28),
     prefab('wood_21', -7.5, 0.12),

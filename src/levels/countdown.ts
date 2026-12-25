@@ -1,5 +1,5 @@
 import { label } from '../ui';
-import { BOY_START, decorMoved, DOOR, prefab } from './common';
+import { BOY_START, DOOR, prefab, ROOM_DECOR } from './common';
 import type { LevelApi, LevelLayout } from './layout';
 
 const COUNT = 10;
@@ -49,11 +49,26 @@ let stop: () => void = () => undefined;
  * The button on the exit's shelf, once all keys are in, stops the clock and opens the door.
  */
 export const countdown: LevelLayout = {
+  rock: {
+    seed: 55,
+    stones: [
+      [-5.46, 0.27, 0.12], [-4.23, 0.13, 0.06], [-2.18, 0.15, 0.08], [1.36, 0.3, 0.14], [1.56, 0.12, 0.06],
+      [3.93, 0.36, 0.18], [4.17, 0.14, 0.07], [7.2, 0.19, 0.08],
+    ],
+    hollows: [[-1.55, 0.6, 0.11], [2.2, 0.64, 0.11]],
+  },
+  branches: [
+    ['roots', { x: -3.55, y: 3.59, scale: 1.04 }],
+    ['twig', { x: -0.04, y: 3.59 }],
+    ['vines', { x: 2.25, y: 3.59, scale: 0.95, flip: true }],
+    ['branch-small', { x: 5.51, y: 3.6, scale: 1.07, flip: true }],
+    ['branch-small', { x: 6.79, y: -0.44, scale: 0.9 }],
+    ['twig', { x: -6.56, y: 2.71, scale: 0.74, angle: 30 }],
+    ['twig', { x: -6.56, y: 1.64, scale: 0.52, angle: 21 }],
+    ['branch-low', { x: 6.54, y: 0.79, scale: 0.91, angle: -24 }],
+  ],
   woods: [
-    ...decorMoved({
-      4: { x: -0.04, y: 3.58 }, // wood_26
-      7: { x: -6.59, y: 2.05 }, // wood_14
-    }),
+    ...ROOM_DECOR,
     prefab('wood_21', -7.2748, 0.12, { scale: [1.7175, 1.5] }),
     prefab('wood_25', 6.24, -0.37),
     prefab('wood_13', -7.66, -1.87),

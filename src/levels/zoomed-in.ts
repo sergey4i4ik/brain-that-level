@@ -1,4 +1,4 @@
-import { BOY_START, decorWith, DOOR, prefab } from './common';
+import { BOY_START, DOOR, prefab, ROOM_DECOR } from './common';
 import type { LevelLayout } from './layout';
 
 /**
@@ -9,11 +9,26 @@ import type { LevelLayout } from './layout';
  */
 export const zoomedIn: LevelLayout = {
   zoom: 4,
+  rock: {
+    seed: 27,
+    stones: [
+      [-5.33, 0.35, 0.15], [-5.08, 0.18, 0.09], [-4.06, 0.17, 0.07], [-2.89, 0.43, 0.18], [-2.63, 0.11, 0.06],
+      [1.27, 0.11, 0.05], [3.69, 0.13, 0.07], [6.58, 0.43, 0.18], [6.84, 0.12, 0.06],
+    ],
+    hollows: [[-1.57, 0.63, 0.1]],
+  },
+  branches: [
+    ['roots', { x: -3.55, y: 3.59, scale: 0.95, flip: true }],
+    ['twig', { x: -0.32, y: 3.59, scale: 0.92, flip: true }],
+    ['vines', { x: 2.25, y: 3.59, flip: true }],
+    ['branch-small', { x: 5.51, y: 3.6, scale: 0.93, flip: true }],
+    ['branch-low', { x: 6.79, y: -0.44, flip: true }],
+    ['branch-low', { x: -6.56, y: 2.71, scale: 0.92, flip: true, angle: 32 }],
+    ['branch-low', { x: -6.56, y: 1.58, scale: 0.76, flip: true, angle: 27 }],
+    ['branch-low', { x: 6.54, y: 1.2, scale: 0.96, angle: -27 }],
+  ],
   woods: [
-    ...decorWith([
-      ['wood_35', { x: 6.51, y: 1.2 }],
-      ['wood_14', { x: -6.6, y: 2.4 }],
-    ]),
+    ...ROOM_DECOR,
     prefab('wood_42', 1.88, -0.51),
     prefab('wood_40', 4.08, -0.82101375),
     prefab('wood_40', -3.06, 0.65),

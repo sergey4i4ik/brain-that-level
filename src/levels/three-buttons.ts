@@ -8,8 +8,25 @@ import type { LevelLayout } from './layout';
  */
 export const threeButtons: LevelLayout = {
   controls: { special: true },
+  rock: {
+    seed: 23,
+    stones: [
+      [-5.54, 0.39, 0.15], [-5.29, 0.14, 0.07], [-4.38, 0.16, 0.08], [-3.19, 0.16, 0.07], [-1.64, 0.15, 0.08],
+      [-0.4, 0.14, 0.06], [2.88, 0.17, 0.08], [3.98, 0.29, 0.12], [4.18, 0.13, 0.07], [5.27, 0.2, 0.08],
+      [6.69, 0.31, 0.16], [6.89, 0.11, 0.06],
+    ],
+  },
+  branches: [
+    ['twig', { x: -6.69, y: 0.06, scale: 0.71 }],
+    ['roots', { x: -3.55, y: 3.59, scale: 1.06, flip: true }],
+    ['twig', { x: -0.32, y: 3.59, flip: true }],
+    ['vines', { x: 2.25, y: 3.59, flip: true }],
+    ['branch-small', { x: 5.51, y: 3.6, scale: 0.93, flip: true }],
+    ['branch-low', { x: 6.79, y: -0.43, scale: 1.04, flip: true }],
+    ['branch-low', { x: -6.56, y: 2.71, flip: true, angle: 33 }],
+  ],
   woods: [
-    ...ROOM_DECOR.filter(([name]) => name !== 'wood_35'),
+    ...ROOM_DECOR,
     prefab('wood_25', 6.89, -0.3061, { scale: [1.5, 1.9674] }),
     prefab('wood_13', -7.66, -1.87),
     prefab('wood_22', -7.25, -2.28),

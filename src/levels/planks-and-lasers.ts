@@ -1,4 +1,4 @@
-import { BOY_START, decorWith, DOOR, prefab } from './common';
+import { BOY_START, DOOR, prefab, ROOM_DECOR } from './common';
 import type { LevelLayout } from './layout';
 import type { SpikePlacement } from '../objects/Spike';
 
@@ -23,8 +23,25 @@ const deck = (x: number, y: number, dx: number) => ({
  * in the middle. With all six keys, the button on the start step opens the door.
  */
 export const planksAndLasers: LevelLayout = {
+  rock: {
+    seed: 16,
+    stones: [
+      [-5.22, 0.37, 0.18], [7.29, 0.16, 0.08],
+    ],
+  },
+  branches: [
+    ['twig', { x: -6.98, y: 0.06, scale: 0.64 }],
+    ['branch', { x: -3.55, y: 3.6, scale: 0.94, flip: true }],
+    ['twig', { x: -0.73, y: 3.59 }],
+    ['branch-small', { x: 2.25, y: 3.6, scale: 0.97, flip: true }],
+    ['roots', { x: 5.51, y: 3.59 }],
+    ['branch-small', { x: 6.79, y: -0.44, scale: 1.06 }],
+    ['branch-low', { x: -6.56, y: 2.3, scale: 0.91, flip: true, angle: 24 }],
+    ['branch-low', { x: 6.54, y: 1.25, angle: -19 }],
+    ['branch-low', { x: -6.56, y: 1.1, flip: true, angle: 23 }],
+  ],
   woods: [
-    ...decorWith([['wood_35', { x: 6.57, y: 1.66 }]]),
+    ...ROOM_DECOR,
     prefab('wood_13', -7.66, -1.87),
     prefab('wood_21', -7.027, 0.12, { scale: [2.05275, 1.5] }),
     prefab('wood_22', -7.25, -2.28),

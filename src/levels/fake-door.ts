@@ -1,4 +1,4 @@
-import { BOY_START, decorMoved, DOOR, prefab } from './common';
+import { BOY_START, DOOR, prefab, ROOM_DECOR } from './common';
 import type { LevelLayout } from './layout';
 
 /**
@@ -12,8 +12,26 @@ export const fakeDoor: LevelLayout = {
     // A little wider than the wall, so pressing against it counts.
     finishWall: [-9.1, 0.02, 0.89, 8.4],
   },
+  rock: {
+    seed: 73,
+    stones: [
+      [-4.52, 0.18, 0.09], [-2.17, 0.17, 0.07], [0.9, 0.1, 0.05], [1.15, 0.42, 0.18], [2.95, 0.12, 0.06],
+      [5.05, 0.15, 0.07], [6.74, 0.17, 0.08],
+    ],
+    hollows: [[-5.34, 0.73, 0.12], [2.24, 0.59, 0.12]],
+  },
+  branches: [
+    ['twig', { x: -5.91, y: 3.59, scale: 0.92 }],
+    ['roots', { x: -2.25, y: 3.59, scale: 0.94, flip: true }],
+    ['branch-small', { x: -0.32, y: 3.6, scale: 1.03 }],
+    ['vines', { x: 2.25, y: 3.59, scale: 0.91, flip: true }],
+    ['branch', { x: 5.51, y: 3.6, scale: 1.08 }],
+    ['branch-small', { x: 6.79, y: -0.44 }],
+    ['branch-low', { x: -6.56, y: 1.82, scale: 1.03, flip: true, angle: 23 }],
+    ['branch-small', { x: 6.54, y: 1.2, scale: 1.05, flip: true, angle: -47 }],
+  ],
   woods: [
-    ...decorMoved({ 7: { x: -6.96, y: 1.89, angle: 31.4 } }), // wood_14
+    ...ROOM_DECOR,
     prefab('wood_21', -7.321, 0.12, { scale: [1.67295, 1.5] }),
     prefab('wood_25', 6.89, -0.37),
     prefab('wood_13', -7.66, -1.87),

@@ -1,5 +1,5 @@
 import { playSound } from '../audio';
-import { BOY_START, decorMoved, DOOR, prefab } from './common';
+import { BOY_START, DOOR, prefab, ROOM_DECOR } from './common';
 import type { LevelApi, LevelLayout } from './layout';
 
 let small = false;
@@ -22,8 +22,26 @@ const post = (name: 'wood_21' | 'wood_40', x: number, y: number, sx: number) => 
 export const shrinkingBoy: LevelLayout = {
   controls: { special: true },
   frame: { ceil: [0.02, 4.1298, 16.02, 1.2558978] },
+  rock: {
+    seed: 77,
+    stones: [
+      [-5.1, 0.18, 0.09], [-3.95, 0.19, 0.09], [-2.15, 0.12, 0.04], [0.25, 0.11, 0.05], [2.37, 0.3, 0.15],
+      [2.6, 0.19, 0.09], [4.52, 0.41, 0.18], [4.77, 0.12, 0.06], [6.78, 0.14, 0.06],
+    ],
+    hollows: [[-3.29, 0.63, 0.11], [-0.84, 0.57, 0.12]],
+  },
+  branches: [
+    ['branch-low', { x: -7.09, y: 0.06, scale: 0.69, flip: true }],
+    ['branch-low', { x: -3.55, y: 3.6, scale: 0.95 }],
+    ['twig', { x: 2.25, y: 3.58, scale: 1.06 }],
+    ['branch-small', { x: 5.51, y: 3.6, scale: 1.04, flip: true }],
+    ['branch-low', { x: 6.79, y: -0.44, flip: true }],
+    ['branch-low', { x: -6.56, y: 2.71, scale: 1.08, flip: true, angle: 27 }],
+    ['branch-small', { x: -6.56, y: 1.51, scale: 1.04, angle: 47 }],
+    ['twig', { x: 6.54, y: 0.79, scale: 0.69, flip: true, angle: -28 }],
+  ],
   woods: [
-    ...decorMoved({ 4: { x: 0.46, y: 3.61 } }), // wood_26
+    ...ROOM_DECOR,
     prefab('wood_13', -7.66, -1.87),
     prefab('wood_21', -7.5, 0.12),
     prefab('wood_22', -7.25, -2.28),

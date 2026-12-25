@@ -1,4 +1,4 @@
-import { BOY_START, decorWith, DOOR, prefab } from './common';
+import { BOY_START, DOOR, prefab, ROOM_DECOR } from './common';
 import type { LevelLayout } from './layout';
 
 /**
@@ -7,8 +7,27 @@ import type { LevelLayout } from './layout';
  * key on the right, the button in the middle.
  */
 export const movingLaser: LevelLayout = {
+  rock: {
+    seed: 29,
+    stones: [
+      [-5.31, 0.42, 0.18], [-4.13, 0.15, 0.06], [-2.19, 0.16, 0.08], [-0.91, 0.3, 0.12], [1.93, 0.13, 0.06],
+      [3.36, 0.28, 0.13], [3.58, 0.18, 0.09], [5.18, 0.36, 0.14], [5.43, 0.19, 0.09], [7.19, 0.17, 0.08],
+    ],
+    hollows: [[-3.27, 0.55, 0.11], [1.09, 0.66, 0.1]],
+  },
+  branches: [
+    ['branch-low', { x: -6.78, y: 0.06, scale: 0.68, flip: true }],
+    ['branch-low', { x: -3.55, y: 3.6, scale: 1.06 }],
+    ['branch', { x: -0.32, y: 3.6, scale: 0.92, flip: true }],
+    ['roots', { x: 2.25, y: 3.59, scale: 1.05 }],
+    ['branch-small', { x: 5.51, y: 3.6, scale: 0.93, flip: true }],
+    ['branch-low', { x: 6.79, y: -0.43, flip: true }],
+    ['branch-low', { x: -6.56, y: 2.71, scale: 0.9, flip: true, angle: 20 }],
+    ['branch-small', { x: 6.54, y: 1.66, flip: true, angle: -45 }],
+    ['branch-low', { x: -6.56, y: 1.51, flip: true, angle: 29 }],
+  ],
   woods: [
-    ...decorWith([['wood_35', { x: 6.57, y: 1.66 }]]),
+    ...ROOM_DECOR,
     prefab('wood_13', -7.77, -1.87),
     prefab('wood_22', -7.44, -2.28, { scale: [1.460385, 2.23] }),
     prefab('wood_21', -7.474, 0.12, { scale: [1.5252643, 1.5] }),

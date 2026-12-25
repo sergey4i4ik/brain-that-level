@@ -8,6 +8,23 @@ import type { LevelLayout } from './layout';
  * in and out of the right wall plank.
  */
 export const rollingBall: LevelLayout = {
+  rock: {
+    seed: 31,
+    stones: [
+      [-5.28, 0.38, 0.08], [-5.02, 0.18, 0.08], [-3.73, 0.26, 0.08], [-3.53, 0.17, 0.08], [-1.59, 0.26, 0.08],
+      [-1.42, 0.1, 0.05], [0.33, 0.19, 0.08], [2.16, 0.18, 0.08], [4.57, 0.14, 0.07], [7.24, 0.2, 0.08],
+    ],
+  },
+  branches: [
+    ['branch-low', { x: -3.55, y: 3.6 }],
+    ['branch', { x: -0.32, y: 3.6, scale: 0.9 }],
+    ['roots', { x: 2.25, y: 3.59, scale: 1.07 }],
+    ['branch-small', { x: 5.51, y: 3.6, scale: 0.91, flip: true }],
+    ['branch-small', { x: 6.79, y: -0.44, scale: 0.96 }],
+    ['branch-small', { x: -6.56, y: 2.71, scale: 1.04, angle: 54 }],
+    ['branch-small', { x: -6.56, y: 0.69, scale: 0.57, angle: 44 }],
+    ['branch-small', { x: 6.54, y: 1.61, scale: 1.09, flip: true, angle: -44 }],
+  ],
   woods: [
     ...ROOM_DECOR,
     ['wood_2', { x: 0.4, y: -3.03 }],

@@ -1,4 +1,4 @@
-import { BOY_START, decorWith, DOOR, prefab, START_AND_EXIT } from './common';
+import { BOY_START, DOOR, prefab, ROOM_DECOR, START_AND_EXIT } from './common';
 import type { LevelLayout } from './layout';
 
 /**
@@ -8,8 +8,25 @@ import type { LevelLayout } from './layout';
  */
 export const carryBox: LevelLayout = {
   controls: { special: true },
+  rock: {
+    seed: 19,
+    stones: [
+      [-5.44, 0.2, 0.08], [-2.13, 0.15, 0.07], [1.14, 0.15, 0.08], [2.31, 0.14, 0.07], [3.7, 0.32, 0.13],
+      [3.9, 0.11, 0.05], [4.97, 0.18, 0.07], [6.77, 0.13, 0.06],
+    ],
+  },
+  branches: [
+    ['branch-low', { x: -3.55, y: 3.6, scale: 0.95 }],
+    ['branch', { x: -0.32, y: 3.6, scale: 1.04, flip: true }],
+    ['roots', { x: 2.25, y: 3.59, scale: 0.94, flip: true }],
+    ['branch-small', { x: 5.51, y: 3.6, scale: 0.94, flip: true }],
+    ['branch-low', { x: 6.79, y: -0.44, flip: true }],
+    ['branch-low', { x: -6.56, y: 2.71, scale: 0.93, flip: true, angle: 21 }],
+    ['twig', { x: 6.54, y: 1.25, scale: 0.69, flip: true, angle: -20 }],
+    ['branch-low', { x: -6.56, y: 1.51, flip: true, angle: 25 }],
+  ],
   woods: [
-    ...decorWith([['wood_35', { x: 6.57, y: 1.66 }]]),
+    ...ROOM_DECOR,
     ...START_AND_EXIT,
     prefab('wood_36', 0, -2.12),
     prefab('wood_30', -1.80013, -0.41507494),

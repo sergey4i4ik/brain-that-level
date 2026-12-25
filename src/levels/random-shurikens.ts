@@ -1,7 +1,7 @@
 import type { Key } from '../objects/Key';
 import type { Shuriken } from '../objects/Shuriken';
 import { wu } from '../world';
-import { BOY_START, decorMoved, DOOR, prefab, ROOM_DECOR, type Wood } from './common';
+import { BOY_START, DOOR, prefab, ROOM_DECOR, type Wood } from './common';
 import { keyCounter, later } from './keyCounter';
 import type { LevelApi, LevelLayout } from './layout';
 
@@ -85,10 +85,28 @@ function start(lv: LevelApi) {
  * places, each for 3 s. A spring helps up. After the last key the door opens.
  */
 export const randomShurikens: LevelLayout = {
+  rock: {
+    seed: 58,
+    stones: [
+      [-5.22, 0.18, 0.09], [-3.4, 0.38, 0.17], [-3.15, 0.14, 0.07], [-1.18, 0.2, 0.1], [0.47, 0.4, 0.18],
+      [0.74, 0.16, 0.08], [2.46, 0.2, 0.1], [4.48, 0.18, 0.07], [7.15, 0.2, 0.1],
+    ],
+  },
+  branches: [
+    ['branch-low', { x: -6.72, y: 0.06, scale: 0.7, flip: true }],
+    ['branch', { x: -3.55, y: 3.6, flip: true }],
+    ['roots', { x: -0.32, y: 3.59, scale: 0.95, flip: true }],
+    ['twig', { x: 2.25, y: 3.59 }],
+    ['branch-small', { x: 5.51, y: 3.6, scale: 0.96, flip: true }],
+    ['branch-low', { x: 6.79, y: -0.44, scale: 1.03, flip: true }],
+    ['branch-small', { x: -6.56, y: 2.71, scale: 1.08, angle: 54 }],
+    ['branch-small', { x: 6.54, y: 0.79, scale: 0.93, flip: true, angle: -52 }],
+    ['branch-low', { x: -6.56, y: 1.12, flip: true, angle: 27 }],
+  ],
   woods: [
-    ...decorMoved({ 7: { x: -6.54, y: 0.71 } }), // wood_14
+    ...ROOM_DECOR,
     // A second big wood_6 in the grass.
-    ['wood_6', { ...ROOM_DECOR[14][1], x: -0.14 }],
+    ['wood_6', { ...ROOM_DECOR[6][1], x: -0.14 }],
     ...SOLID,
   ],
   jumpers: [{ x: -3.679297, y: -2.214 }],

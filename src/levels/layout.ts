@@ -1,5 +1,7 @@
 import type { FloorButton } from '../objects/FloorButton';
 import type { Key } from '../objects/Key';
+import type { BranchName, BranchPlacement } from '../objects/Branch';
+import type { RockPlacement } from '../objects/Rock';
 import type { Scales, ScalesPlacement } from '../objects/Scales';
 import type { ControlsScene } from '../scenes/ControlsScene';
 import type { BoosterPlacement } from '../objects/Booster';
@@ -39,6 +41,10 @@ export interface ControlsConfig {
 export interface LevelLayout {
   /** On-screen buttons that differ from the usual: arrows and jump shown, special hidden. */
   controls?: Partial<ControlsConfig>;
+  /** Walls and floor drawn as rock, with stones and hollows (a picture only). */
+  rock?: RockPlacement;
+  /** Branches, roots and vines on the ceiling and walls, behind everything else. */
+  branches?: [BranchName, BranchPlacement][];
   /** Decoration and platforms (objects/wood SVGs), in drawing order. */
   woods: [WoodName, WoodPlacement][];
   /** allButtons: opens only while every floor button is pressed (DoorScript.checkAllButtonsPressed). */

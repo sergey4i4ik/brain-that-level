@@ -9,6 +9,23 @@ import type { LevelLayout } from './layout';
  */
 export const rightKey: LevelLayout = {
   controls: { special: true },
+  rock: {
+    seed: 26,
+    stones: [
+      [-5.18, 0.28, 0.11], [-4.99, 0.12, 0.06], [1.4, 0.34, 0.15], [4.51, 0.13, 0.05], [7.28, 0.19, 0.08],
+    ],
+    hollows: [[-1.41, 0.7, 0.12], [5.13, 0.55, 0.11]],
+  },
+  branches: [
+    ['branch-low', { x: -6.82, y: 0.06, scale: 0.66, flip: true }],
+    ['roots', { x: -3.55, y: 3.59, scale: 1.07 }],
+    ['twig', { x: -1.14, y: 3.59, scale: 0.9 }],
+    ['twig', { x: 2.66, y: 3.59, scale: 1.06 }],
+    ['branch-small', { x: 5.51, y: 3.6, scale: 0.91, flip: true }],
+    ['branch-low', { x: 6.79, y: -0.44, flip: true }],
+    ['branch-low', { x: -6.56, y: 2.71, scale: 0.96, flip: true, angle: 32 }],
+    ['branch-low', { x: 6.54, y: 2.09, scale: 0.94, angle: -30 }],
+  ],
   woods: [
     ...ROOM_DECOR,
     prefab('wood_21', -7.3228, 0.12, { scale: [1.67115, 1.5] }),

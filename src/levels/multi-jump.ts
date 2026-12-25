@@ -9,6 +9,25 @@ import type { LevelLayout } from './layout';
  */
 export const multiJump: LevelLayout = {
   multiJump: true,
+  rock: {
+    seed: 66,
+    stones: [
+      [-5.64, 0.19, 0.08], [-4.46, 0.33, 0.08], [-4.23, 0.14, 0.07], [-1.88, 0.12, 0.06], [-1.7, 0.26, 0.08],
+      [0.5, 0.13, 0.05], [2.94, 0.36, 0.08], [4.95, 0.2, 0.08], [7.18, 0.12, 0.06],
+    ],
+    hollows: [[-3.28, 0.67, 0.1], [2.18, 0.62, 0.12]],
+  },
+  branches: [
+    ['branch-low', { x: -6.86, y: 0.06, scale: 0.69, flip: true }],
+    ['vines', { x: -3.55, y: 3.59, scale: 1.05 }],
+    ['branch-small', { x: -0.32, y: 3.6, scale: 0.92 }],
+    ['roots', { x: 2.25, y: 3.59, scale: 1.08 }],
+    ['twig', { x: 5.51, y: 3.59, scale: 0.95, flip: true }],
+    ['branch-low', { x: 6.79, y: -0.44, scale: 0.97, flip: true }],
+    ['branch-small', { x: -6.56, y: 2.71, angle: 40 }],
+    ['twig', { x: -6.56, y: 1.51, scale: 0.65, angle: 29 }],
+    ['twig', { x: 6.54, y: 1.61, scale: 0.72, flip: true, angle: -20 }],
+  ],
   woods: [
     ...ROOM_DECOR,
     prefab('wood_21', -7.4099, 0.12, { scale: [1.5869999, 1.5] }),

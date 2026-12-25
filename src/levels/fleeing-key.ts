@@ -58,6 +58,24 @@ function start(lv: LevelApi) {
  * once it is taken. Spikes in the floor on both sides.
  */
 export const fleeingKey: LevelLayout = {
+  rock: {
+    seed: 70,
+    stones: [
+      [-5.05, 0.18, 0.07], [-2.82, 0.43, 0.17], [-2.54, 0.16, 0.08], [1.19, 0.17, 0.08], [4.46, 0.16, 0.07],
+      [6.63, 0.17, 0.07],
+    ],
+    hollows: [[-1.52, 0.61, 0.12], [2.11, 0.55, 0.1]],
+  },
+  branches: [
+    ['branch', { x: -3.55, y: 3.6, scale: 1.06, flip: true }],
+    ['vines', { x: -0.32, y: 3.59, flip: true }],
+    ['branch-small', { x: 2.25, y: 3.6 }],
+    ['roots', { x: 5.51, y: 3.59 }],
+    ['branch-low', { x: 6.79, y: -0.44, scale: 0.91, flip: true }],
+    ['twig', { x: -6.56, y: 2.71, scale: 0.62, angle: 22 }],
+    ['branch-small', { x: -6.56, y: 1.51, scale: 0.91, angle: 43 }],
+    ['twig', { x: 6.54, y: 0.79, scale: 0.7, flip: true, angle: -26 }],
+  ],
   woods: [
     ...ROOM_DECOR,
     prefab('wood_21', -7.5, 0.12),

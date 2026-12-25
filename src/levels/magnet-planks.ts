@@ -7,19 +7,27 @@ import type { LevelLayout } from './layout';
  * middle (driven from the joystick on the left shelf) can carry them over.
  */
 export const magnetPlanks: LevelLayout = {
+  rock: {
+    seed: 54,
+  },
+  branches: [
+    ['branch-small', { x: -7.08, y: -0.05 }],
+    ['vines', { x: -3.09, y: 3.59, scale: 1.08 }],
+    ['branch-small', { x: -0.32, y: 3.6, flip: true }],
+    ['roots', { x: 2.25, y: 3.59, scale: 0.94 }],
+    ['twig', { x: 5.51, y: 3.59, flip: true }],
+    ['branch-low', { x: 6.8, y: -0.01, flip: true }],
+    ['twig', { x: -6.56, y: 3.12, scale: 0.53, angle: 25 }],
+    ['branch-low', { x: 6.54, y: 2.81, scale: 0.61, angle: -34 }],
+  ],
   woods: [
     ...decorMoved({
-      1: { x: 7.21, y: -0.09 }, // wood_15
-      2: { x: -3.09, y: 2.96 }, // wood_16
-      5: { x: -6.33 }, // wood_26
-      6: { x: 6.6, y: 1.99 }, // wood_35
-      7: { x: -7.08, y: 0.16, angle: 8.5 }, // wood_14
-      8: { x: 3.11 }, // wood_1
-      9: { x: -2.56 }, // wood_2
+      0: { x: 3.11 }, // wood_1
+      1: { x: -2.56 }, // wood_2
     }),
     // Two more big wood_6 in the grass.
-    ['wood_6', { ...ROOM_DECOR[14][1], x: 0.83 }],
-    ['wood_6', { ...ROOM_DECOR[14][1], x: 0.51 }],
+    ['wood_6', { ...ROOM_DECOR[6][1], x: 0.83 }],
+    ['wood_6', { ...ROOM_DECOR[6][1], x: 0.51 }],
     prefab('wood_25', 6.56, 0.059999973),
     prefab('wood_13', -7.66, -1.87),
     prefab('wood_22', -7.25, -2.28),

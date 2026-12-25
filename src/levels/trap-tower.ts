@@ -1,4 +1,4 @@
-import { BOY_START, decorMoved, prefab, ROOM_DECOR } from './common';
+import { BOY_START, decorMoved, prefab } from './common';
 import type { LevelLayout } from './layout';
 
 type Pick = [x: number, y: number];
@@ -63,20 +63,29 @@ export const trapTower: LevelLayout = {
     finishWall: [-9.1161, 10.4194, 0.77890104, 2.3763988],
     leftWall: [-7.18, 4.5639, 1.45, 9.055021],
   },
+  rock: {
+    seed: 59,
+    stones: [
+      [-4.49, 0.12, 0.05], [-2.94, 0.37, 0.17], [-2.69, 0.16, 0.08], [3.24, 0.17, 0.07], [5.42, 0.18, 0.08],
+    ],
+    hollows: [[-5.39, 0.6, 0.11], [2.11, 0.7, 0.12]],
+  },
+  branches: [
+    ['vines-2', { x: -6.14, y: 11.11, scale: 1.2 }],
+    ['roots-4', { x: -3.49, y: 11.11, scale: 1.08 }],
+    ['branch-1', { x: -0.32, y: 11.12, scale: 1.25, angle: -31 }],
+    ['twig', { x: 2.25, y: 11.12, scale: 1.06 }],
+    ['vines-3', { x: 5.1, y: 11.11, scale: 1.08, flip: true }],
+    ['vines-5', { x: -6.56, y: 8.1, scale: 0.92, angle: 15 }],
+    ['branch-4', { x: -6.56, y: 3.45, angle: 1 }],
+    ['twig-1', { x: 6.54, y: 7.35, scale: 0.94, flip: true, angle: -29 }],
+    ['branch-5', { x: 6.54, y: 1.76, scale: 0.96, angle: -14 }],
+    ['branch-3', { x: 6.54, y: -0.9, scale: 0.93, flip: true, angle: -30 }],
+  ],
   woods: [
     ...decorMoved({
-      0: { x: 2.25, y: 10.81 }, // wood_15
-      1: { x: 6.19, y: 0.33 }, // wood_15
-      2: { x: -3.49, y: 10.39 }, // wood_16
-      3: { x: 5.51, y: 10.75 }, // wood_43
-      4: { x: -0.32, y: 10.97 }, // wood_26
-      5: { x: -6.14, y: 10.93, angle: 22.5 }, // wood_26
-      6: { x: 6.35, y: 3.06 }, // wood_35
-      7: { x: -6.4, y: 3.45 }, // wood_14
-      14: { x: 5.9 }, // wood_6, the big one
+      6: { x: 5.9 }, // wood_6, the big one
     }),
-    ['wood_26', { ...ROOM_DECOR[5][1], x: 6.25, y: 7.35 }],
-    ['wood_35', { ...ROOM_DECOR[6][1], x: -6.44, y: 7.28, angle: -101.6, flipX: false }],
     prefab('wood_21', -7.7, 0.12),
     prefab('wood_13', -7.66, -1.87),
     prefab('wood_22', -7.25, -2.28),

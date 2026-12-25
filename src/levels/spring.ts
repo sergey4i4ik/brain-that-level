@@ -7,8 +7,25 @@ import type { LevelLayout } from './layout';
  * The spring throws the boy up and can be pushed along.
  */
 export const spring: LevelLayout = {
+  rock: {
+    seed: 24,
+    stones: [
+      [-5.38, 0.2, 0.09], [-4.24, 0.13, 0.06], [-2.15, 0.12, 0.06], [-0.4, 0.13, 0.05], [1.26, 0.16, 0.08],
+      [2.63, 0.26, 0.12], [2.84, 0.19, 0.09], [4.83, 0.11, 0.06], [6.67, 0.36, 0.16],
+    ],
+  },
+  branches: [
+    ['twig', { x: -6.87, y: 0.06, scale: 0.64 }],
+    ['roots', { x: -4.37, y: 3.59, scale: 0.96, flip: true }],
+    ['twig', { x: -0.32, y: 3.59, flip: true }],
+    ['vines', { x: 0.95, y: 3.59, scale: 0.91 }],
+    ['branch-small', { x: 5.51, y: 3.6, flip: true }],
+    ['branch-small', { x: 6.79, y: -0.43 }],
+    ['branch-low', { x: -6.56, y: 3.12, scale: 0.92, flip: true, angle: 21 }],
+    ['twig', { x: -6.56, y: 1.1, scale: 0.64, angle: 23 }],
+  ],
   woods: [
-    ...ROOM_DECOR.filter(([name]) => name !== 'wood_35'),
+    ...ROOM_DECOR,
     prefab('wood_25', 6.89, -0.3061, { scale: [1.5, 1.9674] }),
     prefab('wood_13', -7.66, -1.87),
     prefab('wood_21', -7.5, 0.12),

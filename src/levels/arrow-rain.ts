@@ -43,10 +43,29 @@ function start(lv: LevelApi) {
  * near the floor, the counter showing how many are left; after the last the door opens.
  */
 export const arrowRain: LevelLayout = {
+  rock: {
+    seed: 44,
+    stones: [
+      [-5.47, 0.2, 0.08], [-4.4, 0.17, 0.08], [-1.66, 0.16, 0.07], [0.42, 0.14, 0.07], [3.11, 0.12, 0.06],
+      [5.27, 0.15, 0.07], [7.16, 0.15, 0.07],
+    ],
+    hollows: [[-3.33, 0.71, 0.12], [2.16, 0.62, 0.1]],
+  },
+  branches: [
+    ['twig', { x: -6.97, y: 0.06, scale: 0.73 }],
+    ['roots', { x: -3.55, y: 3.59, flip: true }],
+    ['twig', { x: -0.32, y: 3.59 }],
+    ['vines', { x: 2.25, y: 3.59, flip: true }],
+    ['branch-small', { x: 5.51, y: 3.6, scale: 1.07, flip: true }],
+    ['branch-low', { x: 6.79, y: -0.44, scale: 0.9, flip: true }],
+    ['twig', { x: -6.56, y: 3.12, scale: 0.63, angle: 23 }],
+    ['branch-small', { x: -6.56, y: 1.51, angle: 52 }],
+    ['twig', { x: 6.54, y: 0.79, scale: 0.69, flip: true, angle: -26 }],
+  ],
   woods: [
     ...ROOM_DECOR,
     // A second wood_2 in the grass.
-    ['wood_2', { ...ROOM_DECOR[9][1], x: 0.21 }],
+    ['wood_2', { ...ROOM_DECOR[1][1], x: 0.21 }],
     prefab('wood_21', -7.5, 0.12),
     prefab('wood_25', 6.89, -0.37),
     prefab('wood_13', -7.66, -1.87),

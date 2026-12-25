@@ -15,14 +15,32 @@ const group = (gx: number, gy: number, xs: number[], down = false): SpikePlaceme
 export const gravityShelves: LevelLayout = {
   controls: { special: true },
   gravityToggle: true,
+  rock: {
+    seed: 57,
+    evenCeiling: true,
+    stones: [
+      [-1.58, 0.13, 0.06], [-0.05, 0.16, 0.08], [4.49, 0.18, 0.09],
+    ],
+    hollows: [[-0.87, 0.65, 0.11], [5.22, 0.56, 0.1]],
+  },
+  branches: [
+    ['branch-low', { x: -7.1, y: -0.18, scale: 0.72, flip: true }],
+    ['twig', { x: -3.55, y: 3.58, scale: 1.07 }],
+    ['branch-low', { x: 0.98, y: 3.6, scale: 1.03, flip: true }],
+    ['branch-low', { x: 2.66, y: 3.6, scale: 1.06, flip: true }],
+    ['branch', { x: 5.51, y: 3.6, scale: 1.04, flip: true }],
+    ['twig', { x: -6.56, y: 3.12, scale: 0.54, angle: 27 }],
+    ['twig', { x: -6.56, y: 1.1, scale: 0.55, angle: 20 }],
+    ['branch-low', { x: 6.54, y: 0.79, angle: -29 }],
+    ['branch-small', { x: 6.54, y: -2.06, scale: 0.74, flip: true, angle: -47 }],
+  ],
   woods: [
     ...decorMoved({
-      1: { x: 6.45, y: -0.76 }, // wood_15
-      9: { x: -1.93 }, // wood_2
-      10: { x: -5.38 }, // wood_3
-      12: { x: -1.46 }, // wood_7
-      13: { x: 5.96 }, // wood_8
-      14: { x: 0.91 }, // wood_6, the big one
+      1: { x: -1.93 }, // wood_2
+      2: { x: -5.38 }, // wood_3
+      4: { x: -1.46 }, // wood_7
+      5: { x: 5.96 }, // wood_8
+      6: { x: 0.91 }, // wood_6, the big one
     }),
     prefab('wood_21', -7.5, -0.0005, { scale: [1.5, 2.5482] }),
     prefab('wood_25', 6.562, 1.93, { scale: [1.81845, 1.5], flipY: true }),

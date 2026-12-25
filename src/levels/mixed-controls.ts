@@ -2,11 +2,8 @@ import { BOY_START, DOOR, prefab, ROOM_DECOR, type Wood } from './common';
 import type { LevelApi, LevelLayout } from './layout';
 
 const MOVED: Record<number, Partial<Wood[1]>> = {
-  0: { x: 2.02, y: 3.5 }, // wood_15
-  5: { x: -6.46, y: 3.47 }, // wood_26
-  7: { x: -6.71, y: 1.54, angle: 8.37 }, // wood_14
-  9: { x: -2.01 }, // wood_2
-  12: { x: -1.54 }, // wood_7
+  1: { x: -2.01 }, // wood_2
+  4: { x: -1.54 }, // wood_7
 };
 
 // Group: planks hidden until the lever by the door is pulled (Level75.ShowWoods).
@@ -35,8 +32,25 @@ function showWoods(lv: LevelApi) {
  */
 export const mixedControls: LevelLayout = {
   swapControls: true,
+  rock: {
+    seed: 75,
+    stones: [
+      [-5.28, 0.4, 0.17], [-5.01, 0.19, 0.09], [-4.22, 0.4, 0.18], [-3.95, 0.19, 0.09], [-0.23, 0.14, 0.05],
+      [0.89, 0.12, 0.05], [2.17, 0.14, 0.07], [3.58, 0.12, 0.06], [3.81, 0.37, 0.14], [6.72, 0.19, 0.08],
+    ],
+    hollows: [[-1.03, 0.64, 0.1], [5.15, 0.66, 0.1]],
+  },
+  branches: [
+    ['twig', { x: -6.9, y: 0.06, scale: 0.69 }],
+    ['twig', { x: -3.55, y: 3.59, scale: 0.92 }],
+    ['vines', { x: -0.32, y: 3.59, scale: 0.92 }],
+    ['branch-low', { x: 2.02, y: 3.6, scale: 0.97, flip: true }],
+    ['branch', { x: 5.51, y: 3.6, scale: 1.08 }],
+    ['branch-small', { x: 6.79, y: -0.44 }],
+    ['branch-low', { x: -6.56, y: 1.13, scale: 1.04, flip: true, angle: 23 }],
+  ],
   woods: [
-    ...ROOM_DECOR.flatMap(([n, p], i): Wood[] => (i === 6 ? [] : [[n, { ...p, ...MOVED[i] }]])),
+    ...ROOM_DECOR.map(([n, p], i): Wood => [n, { ...p, ...MOVED[i] }]),
     prefab('wood_21', -7.5, 0.12),
     prefab('wood_25', 6.89, -0.37),
     prefab('wood_13', -7.66, -1.87),

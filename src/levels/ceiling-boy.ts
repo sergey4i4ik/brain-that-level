@@ -21,14 +21,29 @@ function special(lv: LevelApi) {
  */
 export const ceilingBoy: LevelLayout = {
   controls: { special: true },
+  rock: {
+    seed: 49,
+    evenCeiling: true,
+    stones: [
+      [-4.3, 0.11, 0.06], [-2.24, 0.13, 0.06], [1.29, 0.12, 0.05], [2.62, 0.17, 0.07], [4.09, 0.11, 0.05],
+    ],
+    hollows: [[-5.36, 0.56, 0.1], [-1.47, 0.56, 0.11]],
+  },
+  branches: [
+    ['branch-small', { x: -6.98, y: 0.06, scale: 0.61 }],
+    ['branch-low', { x: -3.55, y: 3.6, scale: 1.05 }],
+    ['branch', { x: -0.73, y: 3.6, scale: 1.08 }],
+    ['roots', { x: 2.25, y: 3.58, scale: 0.95 }],
+    ['branch-small', { x: 5.2, y: 3.6, scale: 0.93, flip: true }],
+    ['branch-low', { x: -6.56, y: 2.71, scale: 1.07, flip: true, angle: 20 }],
+    ['branch-low', { x: -6.56, y: 1.47, scale: 0.95, flip: true, angle: 21 }],
+    ['twig', { x: 6.53, y: -1.16, scale: 0.49, flip: true, angle: -28 }],
+  ],
   woods: [
     ...decorMoved({
-      3: { x: 5.2 }, // wood_43
-      6: { x: 6.53, y: 0.14 }, // wood_35
-      7: { x: -6.53, y: 2.29 }, // wood_14
-      8: { x: 3.82 }, // wood_1
-      11: { x: 4.27 }, // wood_6
-      14: { x: 5.68 }, // wood_6, the big one
+      0: { x: 3.82 }, // wood_1
+      3: { x: 4.27 }, // wood_6
+      6: { x: 5.68 }, // wood_6, the big one
     }),
     prefab('wood_21', -7.2941, 0.12, { scale: [1.6989, 1.5] }),
     prefab('wood_25', 7.16, 1.36, { flipY: true }),

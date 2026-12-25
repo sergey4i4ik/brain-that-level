@@ -87,38 +87,18 @@ function start(lv: LevelApi) {
 // The line switch of the running level (Level72.FirstLineChange / SecondLineChange).
 let current: (line: number) => void = () => {};
 
-// Decor: Room pieces moved about this big room, and a mirrored copy (Sticks (1): scale x -1 at 14.67).
+// Decor: Room pieces moved about this big room.
 const at = (i: number, x: number, y: number, more: Partial<Wood[1]> = {}): Wood => [ROOM_DECOR[i][0], { ...ROOM_DECOR[i][1], x, y, ...more }];
-const mirrored = (i: number, x: number, y: number, angle = ROOM_DECOR[i][1].angle ?? 0): Wood => {
-  const p = ROOM_DECOR[i][1];
-  return [ROOM_DECOR[i][0], { ...p, x: 14.67 - x, y, angle: -angle, flipX: !p.flipX }];
-};
 const DECOR: Wood[] = [
-  at(7, -6.41, 2.01), // wood_14
-  at(0, 17.25, 10.6), // wood_15
-  at(1, 21.24, 3.7, { angle: -0.34 }), // wood_15 (1)
-  at(2, 11.45, 10.24), // wood_16
-  at(2, -6.29, 6.12, { angle: -121.4 }), // wood_16 (1)
-  at(3, 20.51, 10.66), // wood_43
-  at(4, 14.68, 10.88), // wood_26
-  at(4, 21.12, -0.04, { angle: 102.2 }), // wood_26 (1)
-  at(5, 7.88, 10.42), // wood_26 at 1.33
-  at(6, 21.29, 6.95), // wood_35
-  ...ROOM_DECOR.slice(8), // Grass, where it always is
-  at(8, 17.81, -2.2), // wood_1 (1)
-  at(9, 12.04, -2.27), // wood_2 (1)
-  at(10, 8.81, -2.24), // wood_3 (1)
-  at(11, 18.26, -2.37), // wood_6 (1)
-  at(12, 0.17, -2.36), // wood_7 (2)
-  at(12, 12.51, -2.36), // wood_7 (1)
-  at(13, 15.23, -2.32), // wood_8 (1)
-  at(14, 20.51, -2.32), // wood_6 (2)
-  mirrored(0, 9.33, 10.86, -33.2),
-  mirrored(2, 12.46, 10.88),
-  mirrored(3, 20.51, 10.66),
-  mirrored(4, 14.68, 10.88),
-  mirrored(5, 17.18, 10.42),
-  mirrored(5, 21.53, 8.01),
+  ...ROOM_DECOR, // Grass, where it always is
+  at(0, 17.81, -2.2), // wood_1 (1)
+  at(1, 12.04, -2.27), // wood_2 (1)
+  at(2, 8.81, -2.24), // wood_3 (1)
+  at(3, 18.26, -2.37), // wood_6 (1)
+  at(4, 0.17, -2.36), // wood_7 (2)
+  at(4, 12.51, -2.36), // wood_7 (1)
+  at(5, 15.23, -2.32), // wood_8 (1)
+  at(6, 20.51, -2.32), // wood_6 (2)
 ];
 
 /**
@@ -138,6 +118,35 @@ export const fallingPlanks: LevelLayout = {
     rightOver: [23.4, 4.3353, 1.57, 14.192415],
     finishWall: [24.16, 4.2462, 1.11, 14.547681],
   },
+  rock: {
+    seed: 72,
+    stones: [
+      [-5.48, 0.17, 0.08], [-4.04, 0.18, 0.08], [-2.23, 0.13, 0.06], [-0.16, 0.19, 0.08], [1.45, 0.26, 0.08],
+      [1.62, 0.1, 0.05], [2.69, 0.29, 0.08], [2.9, 0.15, 0.07], [4.5, 0.19, 0.08], [5.81, 0.41, 0.08],
+      [7.15, 0.11, 0.05], [10.05, 0.3, 0.08], [10.26, 0.14, 0.07], [11.84, 0.17, 0.07], [13.33, 0.19, 0.08],
+      [15.59, 0.27, 0.08], [16.89, 0.15, 0.06], [19.1, 0.28, 0.08], [19.31, 0.18, 0.08], [21.23, 0.19, 0.08],
+    ],
+    hollows: [[-3.23, 0.69, 0.12], [0.64, 0.58, 0.11], [5.11, 0.71, 0.1], [9.31, 0.67, 0.11]],
+  },
+  branches: [
+    ['roots-4', { x: -5.84, y: 10.89, scale: 1.05, flip: true }],
+    ['twig', { x: -2.51, y: 10.9, scale: 1.21 }],
+    ['vines', { x: 0.4, y: 10.89, scale: 1.14 }],
+    ['branch', { x: 2.21, y: 10.9, scale: 1.04, flip: true }],
+    ['twig-2', { x: 5.34, y: 10.9, scale: 1.21, angle: -1 }],
+    ['branch-2', { x: 7.88, y: 10.9, scale: 1.26, flip: true, angle: 0 }],
+    ['vines-1', { x: 11.45, y: 10.89, scale: 1.12 }],
+    ['roots-2', { x: 14.68, y: 10.89, scale: 1.17 }],
+    ['branch-1', { x: 17.25, y: 10.9, scale: 1.17, angle: -32 }],
+    ['vines-9', { x: 20.51, y: 10.89, scale: 1.19, flip: true }],
+    ['twig-7', { x: -7.09, y: 0.06, scale: 0.67, flip: true, angle: -2 }],
+    ['vines-5', { x: -6.56, y: 8.01, scale: 1.04, angle: 13 }],
+    ['twig-3', { x: -6.56, y: 6.12, angle: 34 }],
+    ['branch-3', { x: -6.56, y: 2.01, scale: 0.81, angle: 23 }],
+    ['branch-4', { x: 21.54, y: 6.95, scale: 0.96, flip: true, angle: -9 }],
+    ['branch-5', { x: 21.54, y: 3.7, angle: -7 }],
+    ['vines-5', { x: 21.54, y: -0.04, scale: 0.94, flip: true, angle: -10 }],
+  ],
   woods: [
     ...DECOR,
     prefab('wood_21', -7.6841, 0.12, { scale: [1.3219305, 1.5] }),

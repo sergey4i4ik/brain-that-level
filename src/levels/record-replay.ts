@@ -69,6 +69,25 @@ function replay(lv: LevelApi) {
  */
 export const recordReplay: LevelLayout = {
   controls: { special: true },
+  rock: {
+    seed: 71,
+    stones: [
+      [-4.48, 0.14, 0.07], [-2.83, 0.4, 0.16], [1.96, 0.29, 0.12], [3.91, 0.43, 0.18], [5.91, 0.28, 0.14],
+      [6.12, 0.18, 0.09], [7.21, 0.11, 0.06],
+    ],
+    hollows: [[-5.44, 0.64, 0.12], [-1.52, 0.56, 0.12]],
+  },
+  branches: [
+    ['branch-low', { x: -6.92, y: 0.06, scale: 0.68, flip: true }],
+    ['branch-low', { x: -3.55, y: 3.6, scale: 0.94, flip: true }],
+    ['branch', { x: -0.32, y: 3.6, scale: 0.95 }],
+    ['roots', { x: 2.25, y: 3.59, flip: true }],
+    ['branch-small', { x: 5.51, y: 3.6, scale: 1.07, flip: true }],
+    ['branch-small', { x: 6.79, y: -0.44, scale: 1.05 }],
+    ['branch-small', { x: -6.56, y: 2.71, angle: 51 }],
+    ['branch-small', { x: -6.56, y: 1.51, scale: 1.09, angle: 44 }],
+    ['twig', { x: 6.54, y: 0.79, scale: 0.67, flip: true, angle: -28 }],
+  ],
   woods: [
     ...ROOM_DECOR,
     prefab('wood_21', -7.5, 0.12),

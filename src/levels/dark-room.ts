@@ -1,4 +1,4 @@
-import { BOY_START, decorWith, DOOR, prefab, START_AND_EXIT } from './common';
+import { BOY_START, DOOR, prefab, ROOM_DECOR, START_AND_EXIT } from './common';
 import type { LevelLayout } from './layout';
 
 /**
@@ -7,8 +7,25 @@ import type { LevelLayout } from './layout';
  */
 export const darkRoom: LevelLayout = {
   dark: true,
+  rock: {
+    seed: 20,
+    stones: [
+      [-5.37, 0.35, 0.15], [1.34, 0.14, 0.07], [3.97, 0.18, 0.07], [6.59, 0.26, 0.11],
+    ],
+    hollows: [[-1.46, 0.61, 0.11]],
+  },
+  branches: [
+    ['branch', { x: -3.55, y: 3.6, scale: 0.94, flip: true }],
+    ['roots', { x: -0.73, y: 3.59, scale: 0.9 }],
+    ['twig', { x: 2.25, y: 3.59, flip: true }],
+    ['branch-small', { x: 5.51, y: 3.6, flip: true }],
+    ['branch-low', { x: 6.79, y: -0.44, flip: true }],
+    ['twig', { x: -6.56, y: 2.71, scale: 0.49, angle: 19 }],
+    ['branch-low', { x: 6.54, y: 1.25, scale: 1.04, angle: -21 }],
+    ['twig', { x: -6.56, y: 1.51, scale: 0.55, angle: 18 }],
+  ],
   woods: [
-    ...decorWith([['wood_35', { x: 6.57, y: 1.66 }]]),
+    ...ROOM_DECOR,
     ...START_AND_EXIT,
     prefab('wood_36', 0, -2.12),
     prefab('wood_40', 1.6312171, -0.84281904),

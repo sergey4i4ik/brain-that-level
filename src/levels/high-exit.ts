@@ -1,18 +1,15 @@
 import { BOY_START, prefab, ROOM_DECOR, type Wood } from './common';
 import type { LevelLayout } from './layout';
 
-// Room decor with a few pieces moved (Level25 against Level1), and one more wood_14.
+// Room decor with a few pieces moved (Level25 against Level1).
 const MOVED: Record<number, { x?: number; y?: number }> = {
-  4: { x: -0.58, y: 3.54 }, // wood_26
-  6: { x: 6.49, y: 1.57 }, // wood_35
-  10: { x: -2.89 }, // wood_2
-  11: { x: -5.3 }, // wood_3
-  13: { x: -2.11 }, // wood_7
-  15: { x: -0.11 }, // wood_6, the big one
+  2: { x: -2.89 }, // wood_2
+  3: { x: -5.3 }, // wood_3
+  5: { x: -2.11 }, // wood_7
+  7: { x: -0.11 }, // wood_6, the big one
 };
 const decor: Wood[] = [
   ...ROOM_DECOR.map(([name, p], i): Wood => [name, { ...p, ...MOVED[i] }]),
-  ['wood_14', { x: 6.96, y: -1.29, angle: 15.2 }],
 ];
 const SHELF = [1.21365, 1.5] as [number, number];
 
@@ -31,6 +28,22 @@ export const highExit: LevelLayout = {
   // In the released game (not in the Unity scene we have) the right wall also stands above the
   // top-right ledge, from the ledge up to the ceiling: the way out is only between the ledges.
   extraFrame: [[7.186, 2.68, 1.585, 2.36]],
+  rock: {
+    seed: 25,
+    stones: [
+      [-6.2, 0.2, 0.08], [-3.36, 0.19, 0.09], [1.63, 0.38, 0.16], [1.89, 0.17, 0.09],
+    ],
+    hollows: [[-0.34, 0.64, 0.11], [5.36, 0.55, 0.1]],
+  },
+  branches: [
+    ['twig', { x: -3.55, y: 3.59, scale: 1.06, flip: true }],
+    ['twig', { x: 0.24, y: 3.59, scale: 0.92 }],
+    ['branch-low', { x: 2.25, y: 3.6, flip: true }],
+    ['branch-small', { x: 5.92, y: 3.6, scale: 1.08, flip: true }],
+    ['branch-small', { x: 6.94, y: 1.46, scale: 1.04 }],
+    ['twig', { x: -6.56, y: 3.12, scale: 0.49, angle: 20 }],
+    ['branch-low', { x: -6.56, y: 1.1, scale: 1.09, flip: true, angle: 19 }],
+  ],
   woods: [
     ...decor,
     prefab('wood_21', -7.6293, -0.63, { scale: [1.37505, 1.5] }),

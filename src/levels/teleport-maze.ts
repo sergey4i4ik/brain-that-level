@@ -10,16 +10,28 @@ const HIGH = 1.742;
  * gets the boy to the last one, behind the door (it only receives), from where he walks out.
  */
 export const teleportMaze: LevelLayout = {
+  rock: {
+    seed: 35,
+  },
+  branches: [
+    ['twig', { x: -6.98, y: 0.06, scale: 0.64 }],
+    ['twig', { x: -2.86, y: 3.59, scale: 1.05 }],
+    ['vines', { x: -0.32, y: 3.59 }],
+    ['branch-low', { x: 2.25, y: 3.6, scale: 0.91, flip: true }],
+    ['branch', { x: 5.51, y: 3.6, scale: 1.05 }],
+    ['branch-low', { x: 6.79, y: -0.44, flip: true }],
+    ['branch-small', { x: -6.56, y: 2.71, scale: 1.08, angle: 41 }],
+    ['branch-small', { x: 6.54, y: 2.09, scale: 1.07, flip: true, angle: -51 }],
+  ],
   woods: [
     ...decorMoved({
-      2: { x: -2.86, y: 3.63 }, // wood_16
-      8: { x: 0.3 }, // wood_1
-      9: { x: -4.27 }, // wood_2
-      10: { x: -5.49 }, // wood_3
-      11: { x: 5.78 }, // wood_6
-      12: { x: -1.61 }, // wood_7
-      13: { x: 1.05 }, // wood_8
-      14: { x: 3.84 }, // wood_6, the big one
+      0: { x: 0.3 }, // wood_1
+      1: { x: -4.27 }, // wood_2
+      2: { x: -5.49 }, // wood_3
+      3: { x: 5.78 }, // wood_6
+      4: { x: -1.61 }, // wood_7
+      5: { x: 1.05 }, // wood_8
+      6: { x: 3.84 }, // wood_6, the big one
     }),
     prefab('wood_25', 6.89, -0.37),
     prefab('wood_13', -7.66, -1.87),

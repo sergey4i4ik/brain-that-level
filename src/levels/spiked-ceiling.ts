@@ -54,14 +54,27 @@ function start(lv: LevelApi) {
  * every jump the boy makes from the ground pushes the ceiling 0.2 back up and stops it for 1 s.
  */
 export const spikedCeiling: LevelLayout = {
+  rock: {
+    seed: 46,
+    stones: [
+      [-4.94, 0.2, 0.08], [-2.21, 0.11, 0.05], [-0.52, 0.35, 0.14], [-0.3, 0.12, 0.06], [1.35, 0.38, 0.17],
+      [1.59, 0.12, 0.06], [2.77, 0.19, 0.08], [4.94, 0.38, 0.18], [5.18, 0.12, 0.06], [6.08, 0.41, 0.18],
+      [6.33, 0.12, 0.06],
+    ],
+    hollows: [[-1.5, 0.73, 0.12], [3.65, 0.68, 0.1]],
+  },
+  branches: [
+    ['branch-low', { x: -6.93, y: 0.06, scale: 0.66, flip: true }],
+    ['branch-low', { x: -6.56, y: 1.82, scale: 0.92, flip: true, angle: 20 }],
+    ['branch-low', { x: 6.54, y: 1.2, angle: -31 }],
+  ],
   woods: [
     ...decorMoved({
-      1: { x: 6.86, y: -0.37 }, // wood_15
-      10: { x: -5.36 }, // wood_3
-      14: { x: 6.4 }, // wood_6, the big one
+      2: { x: -5.36 }, // wood_3
+      6: { x: 6.4 }, // wood_6, the big one
     }),
     // A second wood_2 in the grass.
-    ['wood_2', { ...ROOM_DECOR[9][1], x: 0.21 }],
+    ['wood_2', { ...ROOM_DECOR[1][1], x: 0.21 }],
     prefab('wood_21', -7.49, 0.12),
     prefab('wood_25', 7.22, -0.37),
     prefab('wood_13', -7.66, -1.87),

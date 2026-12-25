@@ -68,6 +68,9 @@ function clipFor(x: number, y: number): ClipName {
   return x === 0 ? 'down' : 'walkDown';
 }
 
+/** How fast his picture follows the bottom of a hollow, ms. */
+const DIP_MS = 35;
+
 /** The player character: walks in at the start, then walks and jumps on the controls. */
 export class Boy {
   readonly sprite: Phaser.GameObjects.Sprite;
@@ -90,6 +93,9 @@ export class Boy {
   private jumpSpeed = JUMP;
   /** How far (px) his picture is drawn below his body (riding a spring's cap down). */
   sink = 0;
+  /** How deep (px) the floor looks under him (Rock's hollows): his picture goes down into it. */
+  dipAt?: (x: number, feetY: number) => number;
+  private dip = 0;
   /** Falling upwards, upside down, standing on ceilings (BoyScript.ToggleGravity). */
   antigravity = false;
   /** His gravity scale (a level may change it). */
@@ -365,7 +371,12 @@ export class Boy {
   update() {
     if (this.frozen) return;
     const up = this.antigravity ? -1 : 1;
-    this.sprite.setPosition(this.body.position.x, this.body.position.y - (this.lift - this.sink) * up);
+    // Eased, so that jumping out of a hollow or landing in one does not make the picture jerk.
+    if (this.dipAt && !this.antigravity) {
+      const depth = this.dipAt(this.body.position.x, this.body.bounds.max.y);
+      this.dip += (depth - this.dip) * (1 - Math.exp(-this.scene.game.loop.delta / DIP_MS));
+    } else this.dip = 0;
+    this.sprite.setPosition(this.body.position.x, this.body.position.y - (this.lift - this.sink - this.dip) * up);
     const contacts = contactsOf(this.scene, this.body);
     // What he stands on (BoyScript.ChechColliding: normal.y > 0.85, |normal.x| < 0.55).
     // Upside down: what is above him (normal.y < -0.85).

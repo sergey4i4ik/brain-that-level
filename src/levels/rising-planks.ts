@@ -29,24 +29,37 @@ export const risingPlanks: LevelLayout = {
     ceil: [0.1093, 3.9118, 19.285393, 0.8198654],
     rightWall: [7.19, -1.72, 1.58, 4.3082247],
   },
+  // The wall over the way out.
+  extraFrame: [[7.5007, 3.113, 2.4414897, 1.6515989]],
+  rock: {
+    seed: 36,
+    stones: [
+      [-4.55, 0.17, 0.09], [-4.34, 0.3, 0.15], [-1.42, 0.37, 0.15], [-1.18, 0.14, 0.07], [0.81, 0.14, 0.06],
+      [3, 0.13, 0.05], [5.06, 0.16, 0.08],
+    ],
+    hollows: [[-4.98, 0.6, 0.12], [-2.11, 0.65, 0.1]],
+  },
+  branches: [
+    ['branch-low', { x: -6.74, y: 0.06, scale: 0.71, flip: true }],
+    ['branch-low', { x: -2.86, y: 3.6, scale: 1.04 }],
+    ['twig', { x: -0.52, y: 3.58, scale: 0.95 }],
+    ['roots', { x: 3.36, y: 3.58, scale: 1.07, flip: true }],
+    ['branch-small', { x: 6.96, y: 3.6, scale: 0.91, flip: true }],
+    ['branch-low', { x: -6.56, y: 3.03, scale: 0.92, flip: true, angle: 20 }],
+    ['branch-low', { x: -6.56, y: 1.92, flip: true, angle: 31 }],
+    ['branch-low', { x: 6.54, y: -0.73, scale: 1.08, angle: -24 }],
+  ],
   woods: [
     ...decorMoved(
       {
-        0: { x: 3.36, y: 3.57 }, // wood_15
-        1: { x: 6.34, y: -0.73 }, // wood_15, turned
-        2: { x: -2.86, y: 3.63 }, // wood_16
-        3: { x: 6.14, y: 3.25 }, // wood_43
-        4: { x: 0.3, y: 3.49 }, // wood_26
-        5: { x: -6.29, y: 3.03 }, // wood_26
-        8: { x: 2.58 }, // wood_1
-        9: { x: -2.72 }, // wood_2
-        10: { x: -5.49 }, // wood_3
-        11: { x: 1.25 }, // wood_6
-        12: { x: -0.29 }, // wood_7
-        13: { x: -0.92 }, // wood_8
-        14: { x: 4.78 }, // wood_6, the big one
+        0: { x: 2.58 }, // wood_1
+        1: { x: -2.72 }, // wood_2
+        2: { x: -5.49 }, // wood_3
+        3: { x: 1.25 }, // wood_6
+        4: { x: -0.29 }, // wood_7
+        5: { x: -0.92 }, // wood_8
+        6: { x: 4.78 }, // wood_6, the big one
       },
-      [6], // no wood_35
     ),
     ...WALLS.map(wallWood),
     prefab('wood_4', 7.62, 2.3779998),

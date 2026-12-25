@@ -4,6 +4,7 @@ import { loadLanguageFont } from '../fonts';
 import { getLocale } from '../i18n';
 import { createLevelBackground } from '../levelBackground';
 import { preloadArrowGun } from '../objects/ArrowGun';
+import { preloadBranches } from '../objects/Branch';
 import { createBoyAnimations } from '../objects/boyRig';
 import { preloadFloorButton } from '../objects/FloorButton';
 import { preloadHangingBoard } from '../objects/HangingBoard';
@@ -33,6 +34,7 @@ const GROUPS = {
       preloadMagnet(load);
       preloadArrowGun(load);
       preloadWood(load);
+      preloadBranches(load);
       preloadSpike(load);
       preloadShuriken(load);
       preloadKey(load);

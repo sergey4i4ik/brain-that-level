@@ -1,4 +1,4 @@
-import { BOY_START, decorWith, DOOR, START_AND_EXIT } from './common';
+import { BOY_START, DOOR, ROOM_DECOR, START_AND_EXIT } from './common';
 import type { LevelLayout } from './layout';
 
 // Level11.disapearWoods, in order: the first appears after 1 s, the second after 4 s, then one
@@ -28,7 +28,26 @@ const STEPS = [
  * press the button in the middle of the floor.
  */
 export const laserFloor: LevelLayout = {
-  woods: [...decorWith([['wood_35', { x: 6.59, y: 1.64 }]]), ...START_AND_EXIT],
+  rock: {
+    seed: 11,
+    stones: [
+      [-5.62, 0.41, 0.08], [-2.68, 0.17, 0.08], [-1.53, 0.12, 0.06], [1.27, 0.42, 0.08], [1.53, 0.13, 0.07],
+      [3.15, 0.19, 0.07], [4.47, 0.15, 0.07], [6.57, 0.16, 0.07],
+    ],
+    hollows: [[-3.29, 0.7, 0.1], [2.22, 0.66, 0.11]],
+  },
+  branches: [
+    ['twig', { x: -6.88, y: 0.06, scale: 0.63 }],
+    ['vines', { x: -3.55, y: 3.59, scale: 1.03, flip: true }],
+    ['branch-small', { x: -0.32, y: 3.6 }],
+    ['roots', { x: 2.25, y: 3.59, scale: 0.95 }],
+    ['twig', { x: 5.51, y: 3.59, scale: 1.07, flip: true }],
+    ['branch-small', { x: 6.79, y: -0.44, scale: 1.05 }],
+    ['twig', { x: -6.56, y: 3.12, scale: 0.66, angle: 21 }],
+    ['twig', { x: 6.54, y: 1.64, scale: 0.64, flip: true, angle: -30 }],
+    ['twig', { x: -6.56, y: 1.51, scale: 0.71, angle: 21 }],
+  ],
+  woods: [...ROOM_DECOR, ...START_AND_EXIT],
   appearingWoods: {
     wood: 'wood_42',
     at: STEPS.map((_, i) => (i === 0 ? 1 : 4 + 2 * (i - 1))),

@@ -1,4 +1,4 @@
-import { BOY_START, decorMoved, DOOR, prefab } from './common';
+import { BOY_START, DOOR, prefab, ROOM_DECOR } from './common';
 import type { LevelApi, LevelLayout } from './layout';
 
 /**
@@ -24,8 +24,27 @@ function start(lv: LevelApi) {
  * and every few seconds the room goes dark. The lever up on the left opens the door.
  */
 export const lightsOut: LevelLayout = {
+  rock: {
+    seed: 62,
+    stones: [
+      [-4.41, 0.11, 0.05], [-3.06, 0.3, 0.14], [-2.86, 0.11, 0.05], [-1.5, 0.2, 0.09], [0.98, 0.14, 0.05],
+      [3.22, 0.13, 0.06], [4.9, 0.15, 0.07], [6.65, 0.2, 0.08],
+    ],
+    hollows: [[-5.39, 0.55, 0.1], [2.12, 0.55, 0.12]],
+  },
+  branches: [
+    ['twig', { x: -6.94, y: 0.06, scale: 0.64 }],
+    ['twig', { x: -2.34, y: 3.59 }],
+    ['vines', { x: 0.5, y: 3.59, flip: true }],
+    ['branch-low', { x: 2.25, y: 3.6, scale: 1.04, flip: true }],
+    ['branch', { x: 5.51, y: 3.6, scale: 0.97 }],
+    ['branch-low', { x: 6.79, y: -0.44, scale: 0.93, flip: true }],
+    ['branch-low', { x: -6.56, y: 2.71, scale: 0.91, flip: true, angle: 30 }],
+    ['branch-low', { x: -6.56, y: 0.69, scale: 0.62, flip: true, angle: 34 }],
+    ['branch-small', { x: 6.54, y: 0.79, scale: 1.04, flip: true, angle: -53 }],
+  ],
   woods: [
-    ...decorMoved({ 2: { x: -2.34, y: 2.96 } }), // wood_16
+    ...ROOM_DECOR,
     prefab('wood_21', -7.3168, 0.12, { scale: [1.677, 1.5] }),
     prefab('wood_25', 6.89, -0.37),
     prefab('wood_13', -7.66, -1.87),

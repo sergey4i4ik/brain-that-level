@@ -8,10 +8,29 @@ import type { LevelLayout } from './layout';
  */
 export const boxGravity: LevelLayout = {
   controls: { special: true },
+  rock: {
+    seed: 45,
+    evenCeiling: true,
+    stones: [
+      [-5.14, 0.19, 0.09], [-3.13, 0.16, 0.06], [-0.89, 0.15, 0.06], [2.97, 0.2, 0.08], [4.8, 0.16, 0.08],
+      [5.05, 0.37, 0.15], [6.65, 0.37, 0.18],
+    ],
+  },
+  branches: [
+    ['branch-low', { x: -6.89, y: 0.06, scale: 0.64, flip: true }],
+    ['twig', { x: -3.55, y: 3.59, scale: 1.06 }],
+    ['roots', { x: -0.32, y: 3.59, scale: 1.08, flip: true }],
+    ['branch-small', { x: 1.84, y: 3.6 }],
+    ['twig', { x: 5.51, y: 3.59, flip: true }],
+    ['branch-small', { x: 6.79, y: -0.44 }],
+    ['branch-small', { x: -6.56, y: 2.71, scale: 1.09, angle: 42 }],
+    ['twig', { x: -6.56, y: 1.1, scale: 0.61, angle: 28 }],
+    ['branch-low', { x: 6.54, y: 1.61, scale: 0.92, angle: -23 }],
+  ],
   woods: [
     ...ROOM_DECOR,
     // A second wood_2 in the grass.
-    ['wood_2', { ...ROOM_DECOR[9][1], x: 0.21 }],
+    ['wood_2', { ...ROOM_DECOR[1][1], x: 0.21 }],
     prefab('wood_21', -7.5, 0.12),
     prefab('wood_25', 6.89, -0.37),
     prefab('wood_13', -7.66, -1.87),
