@@ -20,9 +20,9 @@ export const darkRoom: LevelLayout = {
     ['twig', { x: 2.25, y: 3.59, flip: true }],
     ['branch-small', { x: 5.51, y: 3.6, flip: true }],
     ['branch-low', { x: 6.79, y: -0.44, flip: true }],
-    ['twig', { x: -6.56, y: 2.71, scale: 0.49, angle: 19 }],
-    ['branch-low', { x: 6.54, y: 1.25, scale: 1.04, angle: -21 }],
-    ['twig', { x: -6.56, y: 1.51, scale: 0.55, angle: 18 }],
+    ['twig-5', { x: -6.56, y: 2.71, scale: 0.83, angle: 25 }],
+    ['twig-1', { x: 6.54, y: 1.25, scale: 0.78, flip: true, angle: -30 }],
+    ['twig-6', { x: -6.56, y: 1.51, scale: 1.04, flip: true, angle: 17 }],
   ],
   woods: [
     ...ROOM_DECOR,

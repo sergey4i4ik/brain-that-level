@@ -32,7 +32,7 @@ export const climbOut: LevelLayout = {
     stones: [
       [-5.01, 0.2, 0.1], [-3.02, 0.42, 0.18], [0.85, 0.14, 0.07], [3.75, 0.11, 0.06], [6.15, 0.17, 0.07],
     ],
-    hollows: [[-0.3, 0.57, 0.1], [5.23, 0.59, 0.12]],
+    hollows: [[-0.4, 0.58, 0.1]],
   },
   branches: [
     ['twig', { x: -6.97, y: -0.26, scale: 0.69 }],
@@ -41,8 +41,8 @@ export const climbOut: LevelLayout = {
     ['branch-small', { x: 2.25, y: 3.6, scale: 0.97 }],
     ['roots', { x: 5.51, y: 3.59, scale: 1.05 }],
     ['branch-low', { x: -6.56, y: 2.71, scale: 1.05, flip: true, angle: 24 }],
-    ['twig', { x: -6.56, y: 1.51, scale: 0.64, angle: 28 }],
-    ['twig', { x: 6.54, y: -0.12, scale: 0.63, flip: true, angle: -23 }],
+    ['vines-5', { x: -6.56, y: 1.51, scale: 1.12, angle: 2 }],
+    ['twig-3', { x: 6.54, y: -0.12, scale: 1.12, flip: true, angle: -34 }],
   ],
   woods: [
     ...decor,

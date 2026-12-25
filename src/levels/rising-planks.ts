@@ -37,17 +37,17 @@ export const risingPlanks: LevelLayout = {
       [-4.55, 0.17, 0.09], [-4.34, 0.3, 0.15], [-1.42, 0.37, 0.15], [-1.18, 0.14, 0.07], [0.81, 0.14, 0.06],
       [3, 0.13, 0.05], [5.06, 0.16, 0.08],
     ],
-    hollows: [[-4.98, 0.6, 0.12], [-2.11, 0.65, 0.1]],
+    hollows: [[5.73, 0.49, 0.08]],
   },
   branches: [
-    ['branch-low', { x: -6.74, y: 0.06, scale: 0.71, flip: true }],
+    ['vines-9', { x: -6.74, y: 0.06, scale: 0.69, flip: true }],
     ['branch-low', { x: -2.86, y: 3.6, scale: 1.04 }],
     ['twig', { x: -0.52, y: 3.58, scale: 0.95 }],
     ['roots', { x: 3.36, y: 3.58, scale: 1.07, flip: true }],
     ['branch-small', { x: 6.96, y: 3.6, scale: 0.91, flip: true }],
-    ['branch-low', { x: -6.56, y: 3.03, scale: 0.92, flip: true, angle: 20 }],
-    ['branch-low', { x: -6.56, y: 1.92, flip: true, angle: 31 }],
-    ['branch-low', { x: 6.54, y: -0.73, scale: 1.08, angle: -24 }],
+    ['twig-6', { x: -6.56, y: 3.03, scale: 0.95, flip: true, angle: 24 }],
+    ['twig-3', { x: -6.56, y: 2.23, scale: 1.12, angle: 28 }],
+    ['twig-5', { x: 6.54, y: -0.73, scale: 1.12, flip: true, angle: -32 }],
   ],
   woods: [
     ...decorMoved(

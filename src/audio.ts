@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { initSfx, synthJump, synthSpecial, synthButton, synthClick, synthDie, synthDoor, synthFinish, synthKey, synthTeleport, synthWalking, synthMagnet, type MagnetSound } from './sfx';
+import { initSfx, synthJump, synthRope, synthSpecial, synthButton, synthClick, synthDie, synthDoor, synthFinish, synthKey, synthTeleport, synthWalking, synthMagnet, type MagnetSound } from './sfx';
 import { prefs } from './storage';
 
 // Port of the audio part of GameManager.cs: looping music at 0.1 volume + one-shot sounds.
@@ -68,6 +68,7 @@ export function playSound(key: string) {
   else if (key === 'key') synthKey();
   else if (key === 'finish') synthFinish();
   else if (key === 'jump') synthJump();
+  else if (key === 'rope') synthRope();
   // The special key: rising when it turns something on (picks up), lower when off (puts down).
   else if (key === 'special' || key === 'special-up') synthSpecial(true);
   else if (key === 'special-down') synthSpecial(false);

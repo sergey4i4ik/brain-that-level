@@ -17,17 +17,17 @@ export const leverBehindDoor: LevelLayout = {
     stones: [
       [-4.69, 0.15, 0.07], [-4.43, 0.39, 0.18], [-2.13, 0.2, 0.09], [1.62, 0.37, 0.18], [3.73, 0.13, 0.06],
     ],
-    hollows: [[-5.26, 0.55, 0.12], [-1.52, 0.63, 0.1]],
+    hollows: [[2.18, 0.46, 0.08]],
   },
   branches: [
-    ['branch-small', { x: -7.11, y: 0.06, scale: 0.62 }],
+    ['vines-9', { x: -7.11, y: 0.06, scale: 0.59, flip: true }],
     ['twig', { x: -3.55, y: 3.59, flip: true }],
     ['roots', { x: -0.32, y: 3.59, scale: 0.92 }],
-    ['branch-small', { x: 2.25, y: 3.6, scale: 0.93 }],
+    ['branch-2', { x: 2.25, y: 3.6, scale: 0.55, angle: 7 }],
     ['vines', { x: 5.51, y: 3.59, scale: 1.06 }],
     ['branch-small', { x: 6.79, y: -0.44 }],
-    ['twig', { x: -6.56, y: 3.12, scale: 0.64, angle: 29 }],
-    ['branch-low', { x: -6.56, y: 0.88, scale: 0.63, flip: true, angle: 19 }],
+    ['branch-4', { x: -6.56, y: 3.12, scale: 0.86, angle: 3 }],
+    ['branch-5', { x: -6.56, y: 0.88, scale: 0.67, flip: true, angle: 5 }],
     ['branch-low', { x: 6.54, y: 1.2, angle: -20 }],
   ],
   woods: [

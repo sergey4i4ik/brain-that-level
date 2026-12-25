@@ -49,7 +49,7 @@ export const threeBoys: LevelLayout = {
       [41.05, 0.13, 0.06], [44.51, 0.16, 0.06], [47.93, 0.17, 0.07], [49.38, 0.26, 0.11], [49.58, 0.16, 0.08],
       [51.08, 0.12, 0.04],
     ],
-    hollows: [[-1.39, 0.55, 0.12], [1.98, 0.55, 0.1]],
+    hollows: [[-1.33, 0.57, 0.09], [27.4, 0.57, 0.09], [39.81, 0.4, 0.07]],
   },
   branches: [
     ['twig-1', { x: -5.91, y: 3.6, angle: 2 }],
@@ -68,7 +68,7 @@ export const threeBoys: LevelLayout = {
     ['branch-small', { x: -6.87, y: 0.06, scale: 0.69 }],
     ['twig-5', { x: 50.79, y: -0.44, scale: 1.03, angle: 1 }],
     ['branch-4', { x: -6.56, y: 1.82, scale: 0.96, angle: 12 }],
-    ['vines-5', { x: 6.54, y: 1.5, scale: 0.94, flip: true, angle: -12 }],
+    ['branch-low', { x: 6.54, y: 1.5, scale: 0.85, angle: -27 }],
     ['twig-3', { x: 6.54, y: -0.69, flip: true, angle: -41 }],
     ['vines-5', { x: 15.44, y: 2.71, scale: 1.06, angle: 4 }],
     ['roots-6', { x: 15.44, y: -1.18, scale: 1.09, angle: 37 }],

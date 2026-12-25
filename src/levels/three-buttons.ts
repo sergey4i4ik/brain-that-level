@@ -15,15 +15,16 @@ export const threeButtons: LevelLayout = {
       [-0.4, 0.14, 0.06], [2.88, 0.17, 0.08], [3.98, 0.29, 0.12], [4.18, 0.13, 0.07], [5.27, 0.2, 0.08],
       [6.69, 0.31, 0.16], [6.89, 0.11, 0.06],
     ],
+    hollows: [[-0.94, 0.67, 0.11]],
   },
   branches: [
-    ['twig', { x: -6.69, y: 0.06, scale: 0.71 }],
+    ['vines-4', { x: -6.69, y: 0.06, scale: 0.74 }],
     ['roots', { x: -3.55, y: 3.59, scale: 1.06, flip: true }],
     ['twig', { x: -0.32, y: 3.59, flip: true }],
     ['vines', { x: 2.25, y: 3.59, flip: true }],
     ['branch-small', { x: 5.51, y: 3.6, scale: 0.93, flip: true }],
     ['branch-low', { x: 6.79, y: -0.43, scale: 1.04, flip: true }],
-    ['branch-low', { x: -6.56, y: 2.71, flip: true, angle: 33 }],
+    ['twig-3', { x: -6.56, y: 2.71, scale: 1.12, angle: 33 }],
   ],
   woods: [
     ...ROOM_DECOR,

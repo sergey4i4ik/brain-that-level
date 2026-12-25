@@ -12,17 +12,17 @@ export const uselessKeys: LevelLayout = {
     stones: [
       [-4.24, 0.13, 0.06], [-2.13, 0.16, 0.08], [1.84, 0.11, 0.04], [3.68, 0.19, 0.08], [5.75, 0.15, 0.07],
     ],
-    hollows: [[-5.26, 0.66, 0.11], [-1.49, 0.73, 0.1]],
+    hollows: [[5.29, 0.59, 0.1]],
   },
   branches: [
-    ['branch-low', { x: -6.78, y: 0.06, scale: 0.62, flip: true }],
+    ['vines-4', { x: -6.78, y: 0.06, scale: 0.55, flip: true }],
     ['branch', { x: -3.55, y: 3.6, scale: 1.08 }],
     ['vines', { x: -0.32, y: 3.59, scale: 0.93, flip: true }],
     ['branch-small', { x: 2.25, y: 3.6, scale: 0.97 }],
     ['roots', { x: 5.51, y: 3.59, scale: 0.94, flip: true }],
     ['branch-low', { x: 6.79, y: -0.44, scale: 1.06, flip: true }],
-    ['branch-low', { x: -6.56, y: 2.71, scale: 0.91, flip: true, angle: 31 }],
-    ['branch-small', { x: -6.56, y: 1.44, angle: 43 }],
+    ['branch-5', { x: -6.56, y: 3.02, scale: 0.88, flip: true, angle: 14 }],
+    ['twig-5', { x: -6.56, y: 1.75, scale: 1.12, angle: 37 }],
     ['twig', { x: 6.54, y: 0.79, scale: 0.63, flip: true, angle: -19 }],
   ],
   woods: [

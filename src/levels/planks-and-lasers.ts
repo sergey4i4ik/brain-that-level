@@ -28,17 +28,18 @@ export const planksAndLasers: LevelLayout = {
     stones: [
       [-5.22, 0.37, 0.18], [7.29, 0.16, 0.08],
     ],
+    hollows: [[5.08, 0.38, 0.06]],
   },
   branches: [
-    ['twig', { x: -6.98, y: 0.06, scale: 0.64 }],
+    ['vines-2', { x: -6.98, y: 0.06, scale: 0.97, flip: true }],
     ['branch', { x: -3.55, y: 3.6, scale: 0.94, flip: true }],
     ['twig', { x: -0.73, y: 3.59 }],
-    ['branch-small', { x: 2.25, y: 3.6, scale: 0.97, flip: true }],
+    ['vines-4', { x: 2.25, y: 3.6, scale: 0.64 }],
     ['roots', { x: 5.51, y: 3.59 }],
     ['branch-small', { x: 6.79, y: -0.44, scale: 1.06 }],
-    ['branch-low', { x: -6.56, y: 2.3, scale: 0.91, flip: true, angle: 24 }],
+    ['branch-4', { x: -6.56, y: 2.61, scale: 0.83, angle: 2 }],
     ['branch-low', { x: 6.54, y: 1.25, angle: -19 }],
-    ['branch-low', { x: -6.56, y: 1.1, flip: true, angle: 23 }],
+    ['twig-4', { x: -6.56, y: 1.41, flip: true, angle: 42 }],
   ],
   woods: [
     ...ROOM_DECOR,

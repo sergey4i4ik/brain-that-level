@@ -14,7 +14,7 @@ export const syncedBoys: LevelLayout = {
       [-5.33, 0.2, 0.08], [-2.73, 0.12, 0.05], [1.46, 0.2, 0.09], [3.12, 0.18, 0.09], [4.86, 0.34, 0.14],
       [5.08, 0.13, 0.06], [7.28, 0.15, 0.08],
     ],
-    hollows: [[-1.52, 0.7, 0.11], [2.22, 0.72, 0.12]],
+    hollows: [[2.4, 0.46, 0.08]],
   },
   branches: [
     ['branch', { x: -3.55, y: 3.6, flip: true }],
@@ -22,9 +22,9 @@ export const syncedBoys: LevelLayout = {
     ['twig', { x: 2.25, y: 3.59, scale: 1.06 }],
     ['branch-small', { x: 5.51, y: 3.6, flip: true }],
     ['branch-low', { x: 6.79, y: -0.44, scale: 0.92, flip: true }],
-    ['branch-low', { x: -6.56, y: 2.71, scale: 0.96, flip: true, angle: 29 }],
-    ['twig', { x: -6.56, y: 1.92, scale: 0.4, angle: 21 }],
-    ['branch-low', { x: 6.54, y: 0.38, scale: 1.08, angle: -26 }],
+    ['twig-4', { x: -6.56, y: 3.02, scale: 0.92, flip: true, angle: 41 }],
+    ['vines-5', { x: -6.56, y: 2.23, scale: 0.75, angle: 13 }],
+    ['twig-3', { x: 6.54, y: 0.38, scale: 1.12, flip: true, angle: -29 }],
   ],
   woods: [
     ...ROOM_DECOR,

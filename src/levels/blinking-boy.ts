@@ -21,17 +21,17 @@ export const blinkingBoy: LevelLayout = {
     stones: [
       [-4.25, 0.19, 0.09], [-3.96, 0.43, 0.18], [2.04, 0.16, 0.07], [4.5, 0.12, 0.05], [7.18, 0.11, 0.06],
     ],
-    hollows: [[-1.39, 0.72, 0.1], [3.54, 0.61, 0.1]],
+    hollows: [[5.39, 0.68, 0.11]],
   },
   branches: [
-    ['branch-small', { x: -6.68, y: 0.06, scale: 0.72 }],
+    ['branch-2', { x: -6.68, y: 0.06, scale: 0.55, angle: 1 }],
     ['branch-low', { x: -3.55, y: 3.6, scale: 0.9, flip: true }],
     ['branch', { x: -0.32, y: 3.6, scale: 1.08, flip: true }],
     ['roots', { x: 2.25, y: 3.58, scale: 1.03, flip: true }],
-    ['branch-small', { x: 5.51, y: 3.6, flip: true }],
+    ['vines-9', { x: 5.51, y: 3.6 }],
     ['branch-small', { x: 6.79, y: -0.44, scale: 1.07 }],
-    ['branch-low', { x: -6.56, y: 2.71, scale: 1.06, flip: true, angle: 26 }],
-    ['branch-low', { x: 6.54, y: 0.59, scale: 0.56, angle: -20 }],
+    ['twig-4', { x: -6.56, y: 2.71, scale: 0.94, flip: true, angle: 45 }],
+    ['roots-6', { x: 6.54, y: 0.59, scale: 0.64, flip: true, angle: -30 }],
   ],
   woods: [
     ...decor,

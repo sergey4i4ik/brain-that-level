@@ -145,7 +145,7 @@ export const fallingPlanks: LevelLayout = {
     ['branch-3', { x: -6.56, y: 2.01, scale: 0.81, angle: 23 }],
     ['branch-4', { x: 21.54, y: 6.95, scale: 0.96, flip: true, angle: -9 }],
     ['branch-5', { x: 21.54, y: 3.7, angle: -7 }],
-    ['vines-5', { x: 21.54, y: -0.04, scale: 0.94, flip: true, angle: -10 }],
+    ['roots-6', { x: 21.54, y: -0.04, scale: 0.88, flip: true, angle: -28 }],
   ],
   woods: [
     ...DECOR,

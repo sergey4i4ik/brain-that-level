@@ -23,9 +23,9 @@ export const zoomedIn: LevelLayout = {
     ['vines', { x: 2.25, y: 3.59, flip: true }],
     ['branch-small', { x: 5.51, y: 3.6, scale: 0.93, flip: true }],
     ['branch-low', { x: 6.79, y: -0.44, flip: true }],
-    ['branch-low', { x: -6.56, y: 2.71, scale: 0.92, flip: true, angle: 32 }],
-    ['branch-low', { x: -6.56, y: 1.58, scale: 0.76, flip: true, angle: 27 }],
-    ['branch-low', { x: 6.54, y: 1.2, scale: 0.96, angle: -27 }],
+    ['twig-4', { x: -6.56, y: 2.71, scale: 0.9, flip: true, angle: 36 }],
+    ['branch-4', { x: -6.56, y: 1.58, scale: 0.67 }],
+    ['twig-7', { x: 6.54, y: 1.2, scale: 1.12, angle: -18 }],
   ],
   woods: [
     ...ROOM_DECOR,

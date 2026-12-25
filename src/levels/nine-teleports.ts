@@ -57,6 +57,7 @@ export const nineTeleports: LevelLayout = {
       [-5.4, 0.19, 0.09], [-2.7, 0.35, 0.14], [0.3, 0.18, 0.09], [3.08, 0.35, 0.14], [3.31, 0.13, 0.07],
       [6.22, 0.13, 0.07], [19.47, 0.16, 0.08], [24.63, 0.11, 0.04], [29.18, 0.19, 0.09],
     ],
+    hollows: [[4.31, 0.46, 0.08]],
   },
   branches: [
     ['roots', { x: -5.91, y: 3.58, flip: true }],
@@ -70,7 +71,7 @@ export const nineTeleports: LevelLayout = {
     ['roots-4', { x: 26.9, y: 3.58, scale: 1.03 }],
     ['vines-5', { x: -6.56, y: 1.89, scale: 1.08, angle: 9 }],
     ['twig-3', { x: 6.54, y: 0.06, scale: 1.03, flip: true, angle: -37 }],
-    ['vines-5', { x: 15.44, y: 1.73, scale: 0.95, angle: 6 }],
+    ['twig-4', { x: 15.44, y: 1.42, scale: 0.79, flip: true, angle: 38 }],
     ['branch-3', { x: 15.44, y: -0.63, scale: 0.81, angle: 22 }],
     ['branch-low', { x: 29.75, y: 3.05, scale: 0.9, angle: -23 }],
   ],

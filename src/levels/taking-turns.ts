@@ -14,7 +14,7 @@ export const takingTurns: LevelLayout = {
     stones: [
       [-5.25, 0.18, 0.09], [-2.69, 0.17, 0.07], [1.2, 0.12, 0.05], [4.42, 0.13, 0.05], [7.17, 0.14, 0.06],
     ],
-    hollows: [[-1.53, 0.64, 0.1], [2.18, 0.59, 0.11]],
+    hollows: [[5.34, 0.56, 0.09]],
   },
   branches: [
     ['twig', { x: -6.81, y: 0.06, scale: 0.63 }],
@@ -22,9 +22,9 @@ export const takingTurns: LevelLayout = {
     ['branch', { x: -0.32, y: 3.6, scale: 0.93, flip: true }],
     ['roots', { x: 2.25, y: 3.59, flip: true }],
     ['branch-small', { x: 5.51, y: 3.6, scale: 0.97, flip: true }],
-    ['branch-small', { x: 6.79, y: -0.44, scale: 0.96 }],
-    ['branch-small', { x: -6.56, y: 2.71, scale: 0.95, angle: 48 }],
-    ['branch-small', { x: 6.54, y: 1.25, scale: 1.04, flip: true, angle: -46 }],
+    ['roots-1', { x: 6.79, y: -0.44, scale: 0.84 }],
+    ['vines-5', { x: -6.56, y: 2.71, scale: 1.12, angle: 7 }],
+    ['twig-7', { x: 6.54, y: 1.25, scale: 1.12, angle: -20 }],
   ],
   woods: [
     ...ROOM_DECOR,

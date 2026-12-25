@@ -61,12 +61,12 @@ export const spikedCeiling: LevelLayout = {
       [1.59, 0.12, 0.06], [2.77, 0.19, 0.08], [4.94, 0.38, 0.18], [5.18, 0.12, 0.06], [6.08, 0.41, 0.18],
       [6.33, 0.12, 0.06],
     ],
-    hollows: [[-1.5, 0.73, 0.12], [3.65, 0.68, 0.1]],
+    hollows: [[3.43, 0.57, 0.09]],
   },
   branches: [
     ['branch-low', { x: -6.93, y: 0.06, scale: 0.66, flip: true }],
-    ['branch-low', { x: -6.56, y: 1.82, scale: 0.92, flip: true, angle: 20 }],
-    ['branch-low', { x: 6.54, y: 1.2, angle: -31 }],
+    ['twig-1', { x: -6.56, y: 1.82, scale: 0.68, angle: 23 }],
+    ['branch-3', { x: 6.54, y: 1.2, scale: 0.56, flip: true, angle: -24 }],
   ],
   woods: [
     ...decorMoved({

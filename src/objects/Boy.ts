@@ -68,6 +68,13 @@ function clipFor(x: number, y: number): ClipName {
   return x === 0 ? 'down' : 'walkDown';
 }
 
+/** On a rope: the rope is this far in front of his middle (units), as in the hang clip. */
+const ROPE_FRONT = 0.275;
+/** How fast he settles onto the rope he caught, s. */
+const CATCH_S = 0.05;
+/** Flung off a rope he keeps his speed in the air; the arrow against it slows him (units/s²). */
+const AIR_BRAKE = 7;
+
 /** How fast his picture follows the bottom of a hollow, ms. */
 const DIP_MS = 35;
 
@@ -120,6 +127,10 @@ export class Boy {
   private lift: number;
   private dragging = false;
   private lastGrounded = 0;
+  /** Holding a rope: which side of him it is on, and how far (px) he still is from his place on it. */
+  private hanging?: { side: -1 | 1; dx: number; dy: number; fresh: boolean };
+  /** Speed (px per step) kept in the air after letting go of a rope. */
+  private airVx = 0;
 
   /** (ox, oy): screen position of the world origin; (x, y): spawn position in world units. */
   constructor(scene: Phaser.Scene, ox: number, oy: number, x: number, y: number, walkIn = true) {
@@ -232,6 +243,8 @@ export class Boy {
     const body = this.body as MBody & { ignoreGravity: boolean };
     sprite.on('dragstart', () => {
       if (!this.alive) return;
+      this.dropRope();
+      this.airVx = 0;
       this.started = true;
       this.dragging = true;
       body.ignoreGravity = true;
@@ -246,6 +259,81 @@ export class Boy {
       body.ignoreGravity = false;
       this.setVelocity(0, 0);
     });
+  }
+
+  /** Can hold a rope: in play, at the controls and the right way up. */
+  get canHang() {
+    return !this.frozen && this.started && this.controlled && !this.held && !this.dragging && !this.antigravity;
+  }
+
+  get isHanging() {
+    return !!this.hanging;
+  }
+
+  /** Catches a rope on this side of him: from now on it moves him (Rope). */
+  catchRope(side: -1 | 1) {
+    this.hanging = { side, dx: 0, dy: 0, fresh: true };
+    this.airVx = 0;
+    this.wantJump = false;
+    this.lastCouldJump = -Infinity;
+    this.setVelocity(0, 0);
+    (this.body as MBody & { ignoreGravity: boolean }).ignoreGravity = true;
+    setWalkingSound(false);
+    this.sprite.setFlipX(side < 0);
+    this.clip = 'hang';
+    this.sprite.play(animKey('hang'));
+  }
+
+  /** His body's place when his hands are at (x, y) on a rope at this angle (0 down, + right). */
+  placeOnRope(x: number, y: number, angle: number) {
+    const h = this.hanging;
+    if (!h) return;
+    const d = -h.side * wu(ROPE_FRONT);
+    const tx = x + d * Math.cos(angle);
+    const ty = y - d * Math.sin(angle);
+    if (h.fresh) {
+      h.dx = this.body.position.x - tx;
+      h.dy = this.body.position.y - ty;
+      h.fresh = false;
+    }
+    this.placeBody(tx + h.dx, ty + h.dy);
+  }
+
+  placeBody(x: number, y: number) {
+    Body.setPosition(this.body, { x, y });
+    this.setVelocity(0, 0);
+  }
+
+  /** Every frame on a rope: his place on it, his picture leaning with it. */
+  hangAt(x: number, y: number, angle: number, dt: number) {
+    const h = this.hanging;
+    if (!h) return;
+    const k = Math.exp(-dt / CATCH_S);
+    h.dx *= k;
+    h.dy *= k;
+    this.placeOnRope(x, y, angle);
+    this.sprite.setRotation(-angle);
+  }
+
+  /** A jump pressed since the last call (on a rope: let go). */
+  takeJump() {
+    const j = this.wantJump;
+    this.wantJump = false;
+    return j;
+  }
+
+  /** Lets go of the rope at this speed (px per step). */
+  leaveRope(vx: number, vy: number) {
+    this.dropRope();
+    this.airVx = vx;
+    this.setVelocity(vx, vy);
+  }
+
+  private dropRope() {
+    if (!this.hanging) return;
+    this.hanging = undefined;
+    (this.body as MBody & { ignoreGravity: boolean }).ignoreGravity = false;
+    this.sprite.setRotation(0);
   }
 
   /** Which way he is trying to walk. */
@@ -371,6 +459,13 @@ export class Boy {
   update() {
     if (this.frozen) return;
     const up = this.antigravity ? -1 : 1;
+    if (this.hanging) {
+      this.ground = [];
+      const a = this.sprite.rotation;
+      this.dip = 0;
+      this.sprite.setPosition(this.body.position.x + this.lift * Math.sin(a), this.body.position.y - this.lift * Math.cos(a));
+      return;
+    }
     // Eased, so that jumping out of a hollow or landing in one does not make the picture jerk.
     if (this.dipAt && !this.antigravity) {
       const depth = this.dipAt(this.body.position.x, this.body.bounds.max.y);
@@ -418,6 +513,15 @@ export class Boy {
 
     setWalkingSound(grounded && this.move !== 0);
     let vx = this.move * mv(this.speed);
+    // Flung off a rope: he flies on until he lands or hits a wall.
+    if (this.airVx && (grounded || contacts.some((c) => c.nx * this.airVx > 0 && Math.abs(c.nx) > 0.5))) this.airVx = 0;
+    if (this.airVx) {
+      if (this.move * this.airVx < 0) {
+        const left = Math.abs(this.airVx) - mv(AIR_BRAKE) * (this.scene.game.loop.delta / 1000);
+        this.airVx = left > 0 ? Math.sign(this.airVx) * left : 0;
+        if (left > 0) vx = this.airVx;
+      } else if (Math.abs(this.airVx) > Math.abs(vx)) vx = this.airVx;
+    }
     // Walking into a loose body (a box): in Unity his velocity is set every frame and each
     // contact shares momentum by mass (2 against the box's 10), so a box picks up speed
     // gradually and friction holds it below his walking pace. Matter would just shove it at his

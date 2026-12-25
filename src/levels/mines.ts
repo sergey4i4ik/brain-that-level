@@ -96,8 +96,8 @@ export const mines: LevelLayout = {
     ['twig', { x: -0.32, y: 3.59 }],
     ['branch-small', { x: 2.25, y: 3.6, scale: 0.96 }],
     ['vines', { x: 4.21, y: 3.59, scale: 1.06, flip: true }],
-    ['branch-low', { x: 6.54, y: 0.38, scale: 0.95, angle: -24 }],
-    ['branch-small', { x: 6.54, y: -1.66, flip: true, angle: -50 }],
+    ['branch-5', { x: 6.54, y: 0.38, scale: 0.87, angle: -11 }],
+    ['twig-4', { x: 6.54, y: -1.66, angle: -37 }],
   ],
   woods: [
     ...ROOM_DECOR,

@@ -15,12 +15,12 @@ export const vanishingShurikens: LevelLayout = {
     hollows: [[-3.32, 0.67, 0.1], [2.27, 0.7, 0.1]],
   },
   branches: [
-    ['twig', { x: -3.55, y: 3.59, scale: 0.91, flip: true }],
+    ['vines-3', { x: -3.55, y: 3.59, scale: 0.89, flip: true }],
     ['roots', { x: -1.62, y: 3.59, scale: 0.93, flip: true }],
     ['branch-small', { x: 2.25, y: 3.6, scale: 0.97 }],
     ['twig', { x: 5.51, y: 3.59, scale: 0.96, flip: true }],
     ['branch-low', { x: 6.79, y: -0.44, scale: 0.92, flip: true }],
-    ['twig', { x: -6.56, y: 3.12, scale: 0.53, angle: 20 }],
+    ['branch-5', { x: -6.56, y: 3.12, scale: 0.75, flip: true, angle: 16 }],
   ],
   woods: [
     ...ROOM_DECOR,

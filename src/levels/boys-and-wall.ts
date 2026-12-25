@@ -18,12 +18,12 @@ export const boysAndWall: LevelLayout = {
   branches: [
     ['branch', { x: -3.55, y: 3.6, scale: 0.95, flip: true }],
     ['branch-small', { x: -0.89, y: 3.6, scale: 0.93, flip: true }],
-    ['branch-small', { x: 2.25, y: 3.6, scale: 0.93, flip: true }],
+    ['vines-3', { x: 2.25, y: 3.6, scale: 0.59, flip: true }],
     ['roots', { x: 5.51, y: 3.59, scale: 0.95 }],
     ['branch-low', { x: 6.79, y: -0.44, scale: 1.05, flip: true }],
-    ['branch-low', { x: -6.56, y: 2.71, scale: 1.05, flip: true, angle: 33 }],
-    ['branch-low', { x: -6.56, y: 1.51, scale: 1.03, flip: true, angle: 33 }],
-    ['branch-low', { x: 6.54, y: 1.2, scale: 0.92, angle: -19 }],
+    ['roots-6', { x: -6.56, y: 2.71, scale: 1.12, angle: 27 }],
+    ['branch-4', { x: -6.56, y: 1.51, scale: 0.9, angle: 1 }],
+    ['twig-4', { x: 6.54, y: 1.2, scale: 0.85, angle: -41 }],
   ],
   woods: [
     ...decorMoved({

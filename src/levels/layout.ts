@@ -2,6 +2,7 @@ import type { FloorButton } from '../objects/FloorButton';
 import type { Key } from '../objects/Key';
 import type { BranchName, BranchPlacement } from '../objects/Branch';
 import type { RockPlacement } from '../objects/Rock';
+import type { RopePlacement } from '../objects/Rope';
 import type { Scales, ScalesPlacement } from '../objects/Scales';
 import type { ControlsScene } from '../scenes/ControlsScene';
 import type { BoosterPlacement } from '../objects/Booster';
@@ -51,6 +52,8 @@ export interface LevelLayout {
   door?: { x: number; y: number; allButtons?: boolean };
   /** Planks gliding back and forth (wood_27_floating): they carry the boy. */
   floating?: FloatingDeckPlacement[];
+  /** Ropes under the ceiling: caught in the air, rocked with the arrows, let go of with jump. */
+  ropes?: RopePlacement[];
   /** Boxes that fall and can be pushed (wood_17, MovingObject). */
   crates?: CratePlacement[];
   /** Triangles that throw a bouncing ball up, sliding along their lines (Booster prefab). */

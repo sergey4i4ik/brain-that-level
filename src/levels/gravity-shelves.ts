@@ -21,17 +21,17 @@ export const gravityShelves: LevelLayout = {
     stones: [
       [-1.58, 0.13, 0.06], [-0.05, 0.16, 0.08], [4.49, 0.18, 0.09],
     ],
-    hollows: [[-0.87, 0.65, 0.11], [5.22, 0.56, 0.1]],
+    hollows: [[-0.73, 0.64, 0.11]],
   },
   branches: [
-    ['branch-low', { x: -7.1, y: -0.18, scale: 0.72, flip: true }],
+    ['roots-1', { x: -7.1, y: -0.18, scale: 0.65 }],
     ['twig', { x: -3.55, y: 3.58, scale: 1.07 }],
-    ['branch-low', { x: 0.98, y: 3.6, scale: 1.03, flip: true }],
+    ['vines-1', { x: 0.98, y: 3.6, scale: 0.84 }],
     ['branch-low', { x: 2.66, y: 3.6, scale: 1.06, flip: true }],
     ['branch', { x: 5.51, y: 3.6, scale: 1.04, flip: true }],
-    ['twig', { x: -6.56, y: 3.12, scale: 0.54, angle: 27 }],
-    ['twig', { x: -6.56, y: 1.1, scale: 0.55, angle: 20 }],
-    ['branch-low', { x: 6.54, y: 0.79, angle: -29 }],
+    ['twig-7', { x: -6.56, y: 3.12, scale: 1.07, flip: true, angle: 18 }],
+    ['branch-1', { x: -6.56, y: 0.79, scale: 0.55, angle: 15 }],
+    ['roots-6', { x: 6.54, y: 1.1, scale: 1.03, flip: true, angle: -34 }],
     ['branch-small', { x: 6.54, y: -2.06, scale: 0.74, flip: true, angle: -47 }],
   ],
   woods: [

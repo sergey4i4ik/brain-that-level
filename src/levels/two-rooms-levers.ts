@@ -66,6 +66,7 @@ export const twoRoomsLevers: LevelLayout = {
       [6.87, 0.1, 0.05], [16.19, 0.41, 0.18], [17.85, 0.3, 0.12], [19.85, 0.13, 0.05], [21.26, 0.19, 0.09],
       [23.31, 0.17, 0.06], [24.59, 0.13, 0.05], [25.74, 0.17, 0.07], [27.25, 0.38, 0.15], [27.5, 0.15, 0.08],
     ],
+    hollows: [[1.87, 0.59, 0.1], [20.36, 0.68, 0.11], [25.17, 0.69, 0.11]],
   },
   branches: [
     ['branch-2', { x: -5.91, y: 3.6, angle: 4 }],
@@ -79,7 +80,7 @@ export const twoRoomsLevers: LevelLayout = {
     ['twig-4', { x: -6.77, y: 0.06, scale: 0.76, flip: true, angle: -1 }],
     ['twig-7', { x: 6.79, y: -0.44, scale: 1.09, flip: true, angle: -2 }],
     ['vines-5', { x: -6.56, y: 2.1, scale: 0.92, angle: 7 }],
-    ['twig-6', { x: 6.54, y: 1.06, scale: 0.91, angle: -17 }],
+    ['roots-6', { x: 6.54, y: 1.37, scale: 0.84, flip: true, angle: -24 }],
     ['twig-6', { x: 15.44, y: 3.12, flip: true, angle: 14 }],
     ['branch-4', { x: 15.44, y: -1.18, scale: 1.03, angle: 6 }],
     ['branch-1', { x: 28.53, y: -1.01, flip: true, angle: -4 }],

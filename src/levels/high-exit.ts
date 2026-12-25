@@ -37,12 +37,12 @@ export const highExit: LevelLayout = {
   },
   branches: [
     ['twig', { x: -3.55, y: 3.59, scale: 1.06, flip: true }],
-    ['twig', { x: 0.24, y: 3.59, scale: 0.92 }],
+    ['roots-2', { x: 0.24, y: 3.59, scale: 1.12 }],
     ['branch-low', { x: 2.25, y: 3.6, flip: true }],
     ['branch-small', { x: 5.92, y: 3.6, scale: 1.08, flip: true }],
-    ['branch-small', { x: 6.94, y: 1.46, scale: 1.04 }],
-    ['twig', { x: -6.56, y: 3.12, scale: 0.49, angle: 20 }],
-    ['branch-low', { x: -6.56, y: 1.1, scale: 1.09, flip: true, angle: 19 }],
+    ['vines-2', { x: 6.94, y: 1.46, scale: 0.93, flip: true }],
+    ['vines-5', { x: -6.56, y: 3.12, angle: 10 }],
+    ['branch-1', { x: -6.56, y: 0.79, scale: 0.6, angle: 11 }],
   ],
   woods: [
     ...decor,

@@ -29,6 +29,7 @@ import { addWood, type WoodName, type WoodPlacement } from '../objects/wood';
 import { Body, boundsOf, DEFAULT_MATERIAL, MATTER_GRAVITY_Y, type MBody, mv, staticRect } from '../physics';
 import { addBranch } from '../objects/Branch';
 import { type Box, Rock } from '../objects/Rock';
+import { Rope } from '../objects/Rope';
 import { Scales } from '../objects/Scales';
 import { Booster } from '../objects/Booster';
 import { prefs } from '../storage';
@@ -115,6 +116,7 @@ export class LevelScene extends Phaser.Scene {
   private crates: Crate[] = [];
   private scales: Scales[] = [];
   private boosters: Booster[] = [];
+  private ropes: Rope[] = [];
   private picks: { body: MBody; spikes: Spike[] }[] = [];
   private finished = false;
   private dying = false;
@@ -187,6 +189,7 @@ export class LevelScene extends Phaser.Scene {
     this.scales = [];
     this.boosters = [];
     this.picks = [];
+    this.ropes = [];
     this.jumpers = [];
     this.independent = new Set();
     this.magnet = undefined;
@@ -286,6 +289,7 @@ export class LevelScene extends Phaser.Scene {
     });
     for (const j of this.jumpers) j.update(pressers, this.boys);
     this.magnet?.update(delta, this.boy?.alive ? this.boy.rect : undefined, pressers);
+    for (const r of this.ropes) r.update(delta, this.boys);
     for (const boy of this.boys) {
       boy.onButton = onButton.has(boy.body);
       boy.update();
@@ -679,6 +683,8 @@ export class LevelScene extends Phaser.Scene {
       this.keys.push(key);
       this.decks[i].riders.push(key);
     });
+
+    this.ropes = (layout.ropes ?? []).map((p) => new Rope(this, OX, OY, p));
 
     this.boy = new Boy(this, OX, OY, layout.boy.x, layout.boy.y, layout.boy.walkIn ?? true);
     if (layout.boyTune) this.boy.tune(layout.boyTune);

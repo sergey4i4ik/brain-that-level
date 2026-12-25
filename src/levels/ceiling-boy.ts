@@ -27,16 +27,16 @@ export const ceilingBoy: LevelLayout = {
     stones: [
       [-4.3, 0.11, 0.06], [-2.24, 0.13, 0.06], [1.29, 0.12, 0.05], [2.62, 0.17, 0.07], [4.09, 0.11, 0.05],
     ],
-    hollows: [[-5.36, 0.56, 0.1], [-1.47, 0.56, 0.11]],
+    hollows: [[4.95, 0.65, 0.11]],
   },
   branches: [
-    ['branch-small', { x: -6.98, y: 0.06, scale: 0.61 }],
+    ['roots-1', { x: -6.98, y: 0.06, scale: 0.55, flip: true }],
     ['branch-low', { x: -3.55, y: 3.6, scale: 1.05 }],
     ['branch', { x: -0.73, y: 3.6, scale: 1.08 }],
     ['roots', { x: 2.25, y: 3.58, scale: 0.95 }],
     ['branch-small', { x: 5.2, y: 3.6, scale: 0.93, flip: true }],
-    ['branch-low', { x: -6.56, y: 2.71, scale: 1.07, flip: true, angle: 20 }],
-    ['branch-low', { x: -6.56, y: 1.47, scale: 0.95, flip: true, angle: 21 }],
+    ['twig-7', { x: -6.56, y: 2.71, scale: 1.12, flip: true, angle: 23 }],
+    ['vines-5', { x: -6.56, y: 1.78, scale: 1.12, angle: 16 }],
     ['twig', { x: 6.53, y: -1.16, scale: 0.49, flip: true, angle: -28 }],
   ],
   woods: [

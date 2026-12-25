@@ -457,6 +457,16 @@ export function synthJump() {
   osc.stop(t + dur + 0.02);
 }
 
+/** Catching a rope: hands clapping onto it and the fibres creaking, soft and low. */
+export function synthRope() {
+  if (!ready()) return;
+  const c = ctx!;
+  const t = c.currentTime + 0.005;
+  snap(c, t, 420, 1.2, 0.5, 0.05);
+  snap(c, t + 0.012, 1100, 1.6, 0.25, 0.03);
+  for (const [i, f] of [610, 560, 640, 520].entries()) snap(c, t + 0.09 + i * 0.035, f, 6, 0.16, 0.022);
+}
+
 // The magnet moving (the original game had no sound for it): a loop while it glides along its
 // track (trolley: wheels on a rail) or pays out / winds in its rope (belt: rollers ticking by).
 export type MagnetSound = 'belt' | 'trolley';

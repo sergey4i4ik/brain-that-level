@@ -3,8 +3,8 @@ import { wx, wy } from '../world';
 
 /**
  * Branches, roots and vines growing out of the ceiling and walls (decoration only). Sizes are the
- * SVGs' own, in screen px; the root is the point they grow from. The first six
- * are for the one-screen levels, all of them for the big ones. tools/branches/ holds the small ones
+ * SVGs' own, in screen px; the root is the point they grow from. A level uses
+ * each kind once at most. tools/branches/ holds the small ones
  * left over: move one to public/assets/objects/branches/ and add it here to use it.
  */
 const BRANCHES = {
@@ -14,7 +14,6 @@ const BRANCHES = {
   branch: { w: 207, h: 144, rootX: 198, rootY: 40 },
   'branch-low': { w: 113, h: 88, rootX: 107, rootY: 22 },
   vines: { w: 262, h: 235, rootX: 161, rootY: 2 },
-  // For the big levels
   'branch-1': { w: 234, h: 139, rootX: 7, rootY: 27 },
   'branch-2': { w: 149, h: 235, rootX: 12, rootY: 8 },
   'branch-3': { w: 206, h: 182, rootX: 9, rootY: 10 },

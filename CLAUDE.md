@@ -83,8 +83,9 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 | `src/levels/common.ts` | `ROOM_DECOR`, `decorMoved`, `roomDecor(dx, moved)`, `prefab(name, x, y, {scale, angle, flipX, flipY})`, `DOOR`, `BOY_START` |
 | `src/levels/keyCounter.ts` | `keyCounter`, `later(scene, s, fn)` |
 | `src/objects/*` | Game objects ported from Unity prefabs and scripts: Boy, Spike, FloatingDeck, Magnet, Booster, ArrowGun, BlackHole, Scales, Teleport, Jumper, Crate and so on |
-| `src/objects/Rock.ts` | Draws the frame of every room: chipped walls and ceiling, stones, hollows (`rock` in the layout). Looks only: the physics stays flat, and the boy's picture sinks into a hollow. Edges stay straight near levers, guns and spikes; no hollows where boxes or balls roll |
-| `src/objects/Branch.ts` | The branches, roots and vines (`branches` in the layout), art in `public/assets/objects/branches/`. Six kinds on the one-screen levels, all of them on the big ones; `tools/branches/` holds the small pieces left over |
+| `src/objects/Rock.ts` | Draws the frame of every room: chipped walls and ceiling, stones, hollows (`rock` in the layout). Looks only: the physics stays flat, and the boy's picture sinks into a hollow. Edges stay straight near levers, guns and spikes. Every level has a hollow at least (the owner's rule), clear of grass, stones and springs |
+| `src/objects/Branch.ts` | The branches, roots and vines (`branches` in the layout), art in `public/assets/objects/branches/`. No kind twice in one level (the owner's rule), above all not side by side; `tools/branches/` holds the small pieces left over |
+| `src/objects/Rope.ts` | Rope under the ceiling (`ropes` in the layout), new in the port: caught in the air, rocked with the arrows, jump lets go and he flies on (`Boy.catchRope` / `leaveRope`, clip `hang`). First used in `src/levels/rope.ts` |
 | `src/fonts.ts`, `src/scuffs.ts` | Font per language; scratches drawn on the letters that come from the smooth fallback fonts |
 | `src/objects/HangingBoard.ts` | Inner menu screens (levels, settings, languages, purchases): `boardScreen`, `plate`, `toggle`, `word`. Glow marks only what is on, selected or current (and the best offer) |
 | `src/storage.ts` | Prefs. Progress is kept as a level number |
@@ -129,6 +130,7 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 ## Status
 
 - **Levels.** All 78 levels are ported. The last commit with the port is `c251863`. The owner is play-testing on the phone and reporting bugs, which are fixed one at a time.
+- **New levels** (not from Unity) go at the end of the order while the owner tests the old ones by number; they move to their place later. So far: `rope` (79).
 - Level numbers in this file are the Unity ones; find the level by `LevelN.unity` in `src/levels/`.
 - **Not yet verified in play:**
   - lever line switching (72);

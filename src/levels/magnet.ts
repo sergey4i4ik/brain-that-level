@@ -14,17 +14,18 @@ export const magnet: LevelLayout = {
       [-5.36, 0.41, 0.18], [-5.1, 0.13, 0.07], [-4.28, 0.15, 0.06], [-1.87, 0.14, 0.07], [-1.68, 0.27, 0.12],
       [0.12, 0.4, 0.18], [0.37, 0.1, 0.05], [3.1, 0.12, 0.06], [5.03, 0.31, 0.13], [7.17, 0.14, 0.07],
     ],
+    hollows: [[5.54, 0.53, 0.07]],
   },
   branches: [
-    ['branch-small', { x: -7.05, y: 0.06, scale: 0.65 }],
+    ['vines-4', { x: -7.05, y: 0.06, scale: 0.55 }],
     ['roots', { x: -2.86, y: 3.59 }],
     ['twig', { x: -0.73, y: 3.59, scale: 1.04, flip: true }],
     ['vines', { x: 2.66, y: 3.59, scale: 0.92 }],
     ['branch-small', { x: 5.51, y: 3.6, flip: true }],
-    ['branch-small', { x: 6.79, y: -0.44, scale: 0.91 }],
+    ['vines-3', { x: 6.79, y: -0.44, scale: 0.55, flip: true }],
     ['branch-low', { x: -6.56, y: 2.71, scale: 1.05, flip: true, angle: 32 }],
-    ['branch-low', { x: -6.56, y: 1.1, scale: 0.74, flip: true, angle: 22 }],
-    ['branch-small', { x: 6.54, y: 0.79, scale: 0.9, flip: true, angle: -41 }],
+    ['twig-5', { x: -6.56, y: 0.79, scale: 0.82, angle: 32 }],
+    ['roots-6', { x: 6.54, y: 0.79, flip: true, angle: -30 }],
   ],
   woods: [
     ...decorWith([

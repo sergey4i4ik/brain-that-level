@@ -21,7 +21,7 @@ export const PAD = 12;
 /** Texture pixels per frame unit. */
 export const TEX_SCALE = 2;
 
-export type ClipName = 'idle' | 'walk' | 'jump' | 'down' | 'walkJump' | 'walkDown';
+export type ClipName = 'idle' | 'walk' | 'jump' | 'down' | 'walkJump' | 'walkDown' | 'hang';
 
 /** [upper, lower] limb angles in degrees from straight down, positive towards +x. */
 type Limb = [number, number];
@@ -224,6 +224,31 @@ const WALK_DOWN: Key[] = [
   [0.23, { armL: [-14, 4], armR: [16, -6], legL: [14, -30], legR: [-6, -50], ey: 32.4, tilt: 2.8, hy: 29, eLx: 39.6, eRx: 51, eLw: 11.8, eLh: 11.4, eRw: 6.2, eRh: 9.4 }],
 ];
 
+/** Angles of a limb of two segments from root that ends at the target, bending downwards. */
+function reach(rx: number, ry: number, tx: number, ty: number, { upper, lower }: { upper: number; lower: number }, bend: 1 | -1): Limb {
+  const deg = 180 / Math.PI;
+  const d = Math.min(Math.hypot(tx - rx, ty - ry), upper + lower - 0.01);
+  const to = Math.atan2(tx - rx, ty - ry);
+  const a = to + bend * Math.acos((upper * upper + d * d - lower * lower) / (2 * upper * d));
+  const kx = rx + Math.sin(a) * upper;
+  const ky = ry + Math.cos(a) * upper;
+  return [a * deg, Math.atan2(tx - kx, ty - ky) * deg];
+}
+
+// Holding a rope in front of him (at x 60), facing right: one hand over the other, the legs drawn
+// up towards it and swaying a little. New in the port; Boy.ROPE_FRONT matches the 60.
+function hangPose(t: number): Pose {
+  const s = Math.sin((t / 1.2) * Math.PI * 2);
+  const p = { ...SIDE, hx: 33, hy: 29, eLx: 36.4, eRx: 48.6, ey: 26, sLx: 41.4, sRx: 42.6 };
+  return {
+    ...p,
+    armL: reach(p.sLx, p.sy, 60, 57, ARM, -1),
+    armR: reach(p.sRx, p.sy, 60, 46, ARM, -1),
+    legL: [42 + 5 * s, -4 + 9 * s],
+    legR: [62 - 4 * s, 14 - 8 * s],
+  };
+}
+
 interface FrameSpec {
   pose: Pose;
   /** ms; omitted = 1/60 s. */
@@ -257,6 +282,7 @@ function clips(): Record<ClipName, ClipSpec> {
     jump: { loop: false, frames: at60(0.2, (t) => sample(FRONT, JUMP, t)) },
     down: { loop: false, frames: at60(0.32, (t) => sample(FRONT, DOWN, t)) },
     walkJump: { loop: false, frames: at60(0.4, (t) => sample(SIDE, WALK_JUMP, t)) },
+    hang: { loop: true, frames: Array.from({ length: 20 }, (_, i) => ({ pose: hangPose((i / 20) * 1.2), ms: 60 })) },
     walkDown: { loop: false, frames: at60(0.23, (t) => sample(SIDE, WALK_DOWN, t)) },
   };
 }

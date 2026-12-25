@@ -5,9 +5,14 @@ import { PX_PER_UNIT } from './world';
 // Box2D-based 2D physics). Matter 0.20 steps at a fixed 60 Hz; velocities are in px per step
 // (1/60 s), gravity in units of 0.001 px/ms².
 
+interface MatterQuery {
+  /** Every body the given one overlaps, and how deep (px). */
+  collides(body: MatterJS.BodyType, bodies: MatterJS.BodyType[]): { depth: number }[];
+}
+
 // The bundled matter-js library (present at runtime, missing from Phaser's typings).
 const lib = (Phaser.Physics.Matter as unknown as {
-  Matter: { Body: typeof MatterJS.Body; Bodies: typeof MatterJS.Bodies; Vertices: typeof MatterJS.Vertices; Query: typeof MatterJS.Query };
+  Matter: { Body: typeof MatterJS.Body; Bodies: typeof MatterJS.Bodies; Vertices: typeof MatterJS.Vertices; Query: typeof MatterJS.Query & MatterQuery };
 }).Matter;
 export const { Body, Bodies, Vertices, Query } = lib;
 export type MBody = MatterJS.BodyType;

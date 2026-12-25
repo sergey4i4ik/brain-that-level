@@ -13,12 +13,12 @@ export const magnetPlanks: LevelLayout = {
   branches: [
     ['branch-small', { x: -7.08, y: -0.05 }],
     ['vines', { x: -3.09, y: 3.59, scale: 1.08 }],
-    ['branch-small', { x: -0.32, y: 3.6, flip: true }],
+    ['branch', { x: -0.32, y: 3.6, scale: 0.56 }],
     ['roots', { x: 2.25, y: 3.59, scale: 0.94 }],
     ['twig', { x: 5.51, y: 3.59, flip: true }],
     ['branch-low', { x: 6.8, y: -0.01, flip: true }],
-    ['twig', { x: -6.56, y: 3.12, scale: 0.53, angle: 25 }],
-    ['branch-low', { x: 6.54, y: 2.81, scale: 0.61, angle: -34 }],
+    ['twig-5', { x: -6.56, y: 3.12, scale: 0.93, angle: 36 }],
+    ['vines-5', { x: 6.54, y: 2.81, scale: 0.78, flip: true, angle: -9 }],
   ],
   woods: [
     ...decorMoved({

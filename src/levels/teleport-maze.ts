@@ -12,16 +12,17 @@ const HIGH = 1.742;
 export const teleportMaze: LevelLayout = {
   rock: {
     seed: 35,
+    hollows: [[-3.52, 0.45, 0.07]],
   },
   branches: [
-    ['twig', { x: -6.98, y: 0.06, scale: 0.64 }],
+    ['roots-3', { x: -6.98, y: 0.06, scale: 0.61, flip: true }],
     ['twig', { x: -2.86, y: 3.59, scale: 1.05 }],
     ['vines', { x: -0.32, y: 3.59 }],
-    ['branch-low', { x: 2.25, y: 3.6, scale: 0.91, flip: true }],
+    ['twig-2', { x: 2.25, y: 3.6, scale: 0.58, angle: -4 }],
     ['branch', { x: 5.51, y: 3.6, scale: 1.05 }],
     ['branch-low', { x: 6.79, y: -0.44, flip: true }],
     ['branch-small', { x: -6.56, y: 2.71, scale: 1.08, angle: 41 }],
-    ['branch-small', { x: 6.54, y: 2.09, scale: 1.07, flip: true, angle: -51 }],
+    ['twig-7', { x: 6.54, y: 2.09, scale: 1.12, angle: -30 }],
   ],
   woods: [
     ...decorMoved({

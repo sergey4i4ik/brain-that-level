@@ -18,18 +18,18 @@ export const fiveButtons: LevelLayout = {
       [-4.95, 0.14, 0.07], [-4.72, 0.35, 0.17], [-0.91, 0.31, 0.14], [0.6, 0.14, 0.07], [3.79, 0.19, 0.08],
       [6.69, 0.12, 0.06],
     ],
-    hollows: [[-1.64, 0.72, 0.1], [5.11, 0.58, 0.12]],
+    hollows: [[5.35, 0.47, 0.08]],
   },
   branches: [
-    ['branch-low', { x: -6.84, y: 0.06, scale: 0.67, flip: true }],
+    ['vines-2', { x: -6.84, y: 0.06, scale: 0.66 }],
     ['branch', { x: -3.55, y: 3.6 }],
     ['roots', { x: -0.32, y: 3.59, flip: true }],
     ['twig', { x: 2.25, y: 3.59 }],
     ['branch-small', { x: 5.51, y: 3.6, flip: true }],
     ['branch-low', { x: 6.79, y: -0.44, scale: 0.92, flip: true }],
-    ['branch-low', { x: -6.56, y: 2.71, scale: 1.07, flip: true, angle: 23 }],
-    ['branch-small', { x: 6.54, y: 2.17, scale: 0.93, flip: true, angle: -45 }],
-    ['branch-low', { x: -6.56, y: 0.69, scale: 0.73, flip: true, angle: 21 }],
+    ['twig-4', { x: -6.56, y: 2.71, scale: 1.09, flip: true, angle: 40 }],
+    ['twig-7', { x: 6.54, y: 2.17, scale: 1.12, angle: -31 }],
+    ['branch-4', { x: -6.56, y: 0.69, scale: 0.65, angle: 1 }],
   ],
   woods: [
     ...decorMoved({

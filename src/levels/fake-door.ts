@@ -18,7 +18,7 @@ export const fakeDoor: LevelLayout = {
       [-4.52, 0.18, 0.09], [-2.17, 0.17, 0.07], [0.9, 0.1, 0.05], [1.15, 0.42, 0.18], [2.95, 0.12, 0.06],
       [5.05, 0.15, 0.07], [6.74, 0.17, 0.08],
     ],
-    hollows: [[-5.34, 0.73, 0.12], [2.24, 0.59, 0.12]],
+    hollows: [[-3.61, 0.46, 0.08]],
   },
   branches: [
     ['twig', { x: -5.91, y: 3.59, scale: 0.92 }],
@@ -26,9 +26,9 @@ export const fakeDoor: LevelLayout = {
     ['branch-small', { x: -0.32, y: 3.6, scale: 1.03 }],
     ['vines', { x: 2.25, y: 3.59, scale: 0.91, flip: true }],
     ['branch', { x: 5.51, y: 3.6, scale: 1.08 }],
-    ['branch-small', { x: 6.79, y: -0.44 }],
+    ['vines-4', { x: 6.79, y: -0.44, scale: 0.58, flip: true }],
     ['branch-low', { x: -6.56, y: 1.82, scale: 1.03, flip: true, angle: 23 }],
-    ['branch-small', { x: 6.54, y: 1.2, scale: 1.05, flip: true, angle: -47 }],
+    ['roots-6', { x: 6.54, y: 1.2, scale: 1.12, flip: true, angle: -34 }],
   ],
   woods: [
     ...ROOM_DECOR,
