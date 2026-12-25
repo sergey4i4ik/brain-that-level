@@ -75,6 +75,9 @@ const CATCH_S = 0.05;
 /** Flung off a rope he keeps his speed in the air; the arrow against it slows him (units/s²). */
 const AIR_BRAKE = 7;
 
+/** Slipping off a slanting mirror (units/s). */
+const SLIP_SPEED = 1.3;
+
 /** How fast his picture follows the bottom of a hollow, ms. */
 const DIP_MS = 35;
 
@@ -95,6 +98,8 @@ export class Boy {
   onButton = false;
   /** Riding a floating deck (set by the deck each frame): counts as on the ground. */
   onDeck = false;
+  /** On a seesaw's board, which carries him (set by the Seesaw): counts as on the ground. */
+  onBoard = false;
   /** Walking speed and jump velocity (units/s): BoyScript.moveSpeed / jumpForce, some levels change them. */
   private speed = SPEED;
   private jumpSpeed = JUMP;
@@ -169,7 +174,7 @@ export class Boy {
 
   /** Standing on something (BoyScript.isGrounded). */
   get isGrounded() {
-    return this.ground.length > 0 || this.onButton || this.onDeck;
+    return this.ground.length > 0 || this.onButton || this.onDeck || this.onBoard;
   }
 
   /** Axis-aligned box of his collider. */
@@ -495,7 +500,7 @@ export class Boy {
       this.animate(0, 0);
       return;
     }
-    const grounded = this.ground.length > 0 || this.onButton || this.onDeck;
+    const grounded = this.isGrounded;
     if (this.move !== 0) this.sprite.setFlipX(this.move < 0);
 
     let vy = this.dragging ? 0 : this.body.velocity.y;
@@ -503,7 +508,7 @@ export class Boy {
     // a press just after he steps off an edge still jumps (COYOTE_MS). A press in the air does
     // nothing: he must land first.
     const now = this.scene.time.now;
-    if (grounded && (this.onButton || this.onDeck || Math.abs(vy) < mv(JUMP_MAX_VY))) this.lastCouldJump = now;
+    if (grounded && (this.onButton || this.onDeck || this.onBoard || Math.abs(vy) < mv(JUMP_MAX_VY))) this.lastCouldJump = now;
     if (this.wantJump && (this.multiJump || now - this.lastCouldJump <= COYOTE_MS)) {
       this.lastCouldJump = -Infinity;
       vy = -mv(this.jumpSpeed) * up;
@@ -522,6 +527,9 @@ export class Boy {
         if (left > 0) vx = this.airVx;
       } else if (Math.abs(this.airVx) > Math.abs(vx)) vx = this.airVx;
     }
+    // Come down on a slanting mirror, he slips off it instead of hanging there.
+    const slope = this.move === 0 && !grounded && contacts.find((c) => c.other.label === 'mirror' && c.ny > 0.5 && Math.abs(c.nx) > 0.5);
+    if (slope) vx = -Math.sign(slope.nx) * mv(SLIP_SPEED);
     // Walking into a loose body (a box): in Unity his velocity is set every frame and each
     // contact shares momentum by mass (2 against the box's 10), so a box picks up speed
     // gradually and friction holds it below his walking pace. Matter would just shove it at his

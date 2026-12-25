@@ -1,8 +1,10 @@
 import type { FloorButton } from '../objects/FloorButton';
 import type { Key } from '../objects/Key';
 import type { BranchName, BranchPlacement } from '../objects/Branch';
+import type { Beam, BeamPlacement, Mirror, MirrorPlacement, ReceiverPlacement } from '../objects/Optics';
 import type { RockPlacement } from '../objects/Rock';
 import type { RopePlacement } from '../objects/Rope';
+import type { SeesawPlacement } from '../objects/Seesaw';
 import type { Scales, ScalesPlacement } from '../objects/Scales';
 import type { ControlsScene } from '../scenes/ControlsScene';
 import type { BoosterPlacement } from '../objects/Booster';
@@ -54,6 +56,8 @@ export interface LevelLayout {
   floating?: FloatingDeckPlacement[];
   /** Ropes under the ceiling: caught in the air, rocked with the arrows, let go of with jump. */
   ropes?: RopePlacement[];
+  /** Boards on a stand, tipped by whoever and whatever is on them. */
+  seesaws?: SeesawPlacement[];
   /** Boxes that fall and can be pushed (wood_17, MovingObject). */
   crates?: CratePlacement[];
   /** Triangles that throw a bouncing ball up, sliding along their lines (Booster prefab). */
@@ -108,6 +112,11 @@ export interface LevelLayout {
   carryKeys?: CarryKeyPlacement[];
   /** Lasers (Lazer prefab): touching the ray kills the boy. */
   lasers?: LaserPlacement[];
+  /** Lasers that turn at mirrors, and what they have to reach (its action runs once). */
+  beams?: BeamPlacement[];
+  /** Mirrors on rods; a box may carry one too (crates: mirror), after these in LevelApi.mirrors. */
+  mirrors?: MirrorPlacement[];
+  receivers?: ReceiverPlacement<LevelAction>[];
   /** Blocks that appear one after another for a while (Level11.disapearWoods): prefab and times. */
   appearingWoods?: { wood: WoodName; at: number[]; places: { x: number; y: number }[] };
   /** Spinning shurikens (Lance prefab): touching one kills the boy. */
@@ -199,6 +208,8 @@ export interface LevelApi {
   /** toggleWoods: show or hide each. */
   toggles: { set(on: boolean): void; readonly visible: boolean }[];
   lasers: Laser[];
+  beams: Beam[];
+  mirrors: Mirror[];
   /** For level scripts that need more (timers, text). */
   scene: Phaser.Scene;
   /** A key to collect, added during play (Level41); removeKey takes one away unpicked. */

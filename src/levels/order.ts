@@ -45,6 +45,7 @@ export const LEVEL_ORDER: LevelName[] = [
   'loose-key',
   'upside-down',
   'arrow-guns',
+  'rope',
   'two-rooms-levers',
   'timed-keys',
   'gravity-flip',
@@ -56,6 +57,7 @@ export const LEVEL_ORDER: LevelName[] = [
   'magnet-boxes',
   'ceiling-boy',
   'five-buttons',
+  'mirrors',
   'long-room-lasers',
   'clone-teleport',
   'three-boys',
@@ -84,5 +86,4 @@ export const LEVEL_ORDER: LevelName[] = [
   'boxes-fall-up',
   'shrinking-boy',
   'nine-teleports',
-  'rope',
 ];

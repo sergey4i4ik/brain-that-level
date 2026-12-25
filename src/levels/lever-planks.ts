@@ -14,6 +14,12 @@ function showButtonOrKey(lv: LevelApi) {
   lv.keys[0].setShown(!buttonShown);
 }
 
+/** Level21.Swtich4OnOff: the top lever's plank goes or stops; the floor lever is there while it stands. */
+function toggleTopPlank(lv: LevelApi) {
+  lv.decks[DECK.d4].toggle();
+  lv.switchers[FLOOR_SWITCHER].setActive(!lv.decks[DECK.d4].started);
+}
+
 /**
  * Level21.unity: four planks wait up under the ceiling until their lever starts them gliding up
  * and down. The top lever (on at the start, so its plank already moves) stops and starts its
@@ -56,10 +62,7 @@ export const leverPlanks: LevelLayout = {
       x: 0.93,
       y: 2.361,
       twoSides: true,
-      action: (lv) => {
-        lv.decks[DECK.d4].toggle();
-        lv.switchers[FLOOR_SWITCHER].setActive(!lv.decks[DECK.d4].started);
-      },
+      action: toggleTopPlank,
     },
     {
       x: -1.032,
@@ -86,10 +89,12 @@ export const leverPlanks: LevelLayout = {
   // Button.prefab with Top / Bottom moved to its root: 2.29 higher in prefab terms.
   buttons: [{ x: -0.39, y: 2.05 + 2.29, action: 'openDoor' }],
   boy: BOY_START,
-  // Level21.Reset: button shown, key hidden; the top lever switched on.
+  // Level21.Reset: button shown, key hidden; the top lever switched on (without the
+  // click the original makes here: the owner's choice).
   onStart: (lv) => {
     buttonShown = true;
     showButtonOrKey(lv);
-    lv.switchers[TOP_SWITCHER].switch(true);
+    lv.switchers[TOP_SWITCHER].setState(true);
+    toggleTopPlank(lv);
   },
 };

@@ -79,6 +79,8 @@ import { vanishingShurikens } from './vanishing-shurikens';
 import { weights } from './weights';
 import { zoomedIn } from './zoomed-in';
 import { rope } from './rope';
+import { seesaw } from './seesaw';
+import { mirrors } from './mirrors';
 
 /** Every level by name. The playing order is in order.ts; add one with tools/register-level.mjs. */
 const LAYOUTS = {
@@ -161,6 +163,8 @@ const LAYOUTS = {
   weights,
   'zoomed-in': zoomedIn,
   rope,
+  seesaw,
+  mirrors,
 } satisfies Record<string, LevelLayout>;
 
 export type LevelName = keyof typeof LAYOUTS;

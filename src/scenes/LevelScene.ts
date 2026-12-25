@@ -29,7 +29,9 @@ import { addWood, type WoodName, type WoodPlacement } from '../objects/wood';
 import { Body, boundsOf, DEFAULT_MATERIAL, MATTER_GRAVITY_Y, type MBody, mv, staticRect } from '../physics';
 import { addBranch } from '../objects/Branch';
 import { type Box, Rock } from '../objects/Rock';
+import { Beam, Mirror, Receiver } from '../objects/Optics';
 import { Rope } from '../objects/Rope';
+import { Seesaw } from '../objects/Seesaw';
 import { Scales } from '../objects/Scales';
 import { Booster } from '../objects/Booster';
 import { prefs } from '../storage';
@@ -95,7 +97,7 @@ export class LevelScene extends Phaser.Scene {
   /** Per button: the boy does not press it (restrictedTags Boy). */
   private buttonNoBoy: boolean[] = [];
   /** Things that kill on touch. */
-  private hazards: (Spike | Shuriken | Laser)[] = [];
+  private hazards: (Spike | Shuriken | Laser | Beam)[] = [];
   private lasers: Laser[] = [];
   /** pressInOrder: the buttons pressed so far, and the order they must go in. */
   private pressedInOrder: FloorButton[] = [];
@@ -117,6 +119,10 @@ export class LevelScene extends Phaser.Scene {
   private scales: Scales[] = [];
   private boosters: Booster[] = [];
   private ropes: Rope[] = [];
+  private seesaws: Seesaw[] = [];
+  private beams: Beam[] = [];
+  private mirrors: Mirror[] = [];
+  private receivers: Receiver[] = [];
   private picks: { body: MBody; spikes: Spike[] }[] = [];
   private finished = false;
   private dying = false;
@@ -190,6 +196,10 @@ export class LevelScene extends Phaser.Scene {
     this.boosters = [];
     this.picks = [];
     this.ropes = [];
+    this.seesaws = [];
+    this.beams = [];
+    this.mirrors = [];
+    this.receivers = [];
     this.jumpers = [];
     this.independent = new Set();
     this.magnet = undefined;
@@ -262,6 +272,7 @@ export class LevelScene extends Phaser.Scene {
       },
     };
     this.scene.launch('Controls', data);
+    if (import.meta.env.DEV) this.addLevelKeys();
 
     // The controls follow the level: paused, resumed and stopped with it.
     this.events.on('pause', () => setWalkingSound(false));
@@ -274,11 +285,58 @@ export class LevelScene extends Phaser.Scene {
     this.scale.on('resize', this.centerCamera, this);
   }
 
+  /**
+   * TEMPORARY, remove before release: key 1 opens the previous level, key 2 the next one. On the
+   * phone, a swipe with two fingers: to the left the next level, to the right the previous one.
+   */
+  private addLevelKeys() {
+    const go = (step: number) => {
+      const level = this.level + step;
+      if (this.scene.isActive() && level >= 1 && level <= TOTAL_LEVELS) this.scene.start('Level', { level });
+    };
+    const onKey = (step: number) => (e: KeyboardEvent) => !e.repeat && go(step);
+    for (const key of ['ONE', 'NUMPAD_ONE']) this.input.keyboard?.on(`keydown-${key}`, onKey(-1));
+    for (const key of ['TWO', 'NUMPAD_TWO']) this.input.keyboard?.on(`keydown-${key}`, onKey(1));
+
+    // Both fingers must go the same way, so holding an arrow and the jump button is not a swipe.
+    let from: Map<number, Touch> | undefined;
+    const onStart = (e: TouchEvent) => {
+      from = e.touches.length === 2 ? new Map([...e.touches].map((t) => [t.identifier, t])) : undefined;
+    };
+    const onSwipe = (e: TouchEvent) => {
+      if (!from || e.touches.length !== 2) return;
+      const need = window.innerWidth * 0.12;
+      const dirs = [...e.touches].map((t) => {
+        const start = from?.get(t.identifier);
+        if (!start) return 0;
+        const dx = t.clientX - start.clientX;
+        return Math.abs(dx) > need && Math.abs(dx) > 2 * Math.abs(t.clientY - start.clientY) ? Math.sign(dx) : 0;
+      });
+      if (!dirs[0] || dirs[0] !== dirs[1]) return;
+      from = undefined;
+      go(-dirs[0]);
+    };
+    const onEnd = () => (from = undefined);
+    window.addEventListener('touchstart', onStart);
+    window.addEventListener('touchmove', onSwipe);
+    window.addEventListener('touchend', onEnd);
+    window.addEventListener('touchcancel', onEnd);
+    this.events.once('shutdown', () => {
+      window.removeEventListener('touchstart', onStart);
+      window.removeEventListener('touchmove', onSwipe);
+      window.removeEventListener('touchend', onEnd);
+      window.removeEventListener('touchcancel', onEnd);
+    });
+  }
+
   update(_time: number, delta: number) {
     this.followRoom();
     if (this.flashlight && this.boy) this.flashlight.follow(this.boy.body.position.x, this.boy.body.position.y);
     for (const s of this.shurikens) s.update(delta);
     for (const c of this.crates) c.update();
+    for (const m of this.mirrors) m.update();
+    for (const b of this.beams) b.update(this.mirrors, this.receivers, this.crates);
+    for (const r of this.receivers) r.update(delta, this.beams.some((b) => b.target === r));
     const pressers = [...this.crates.filter((c) => !c.holder).map((c) => c.body), ...this.jumpers.map((j) => j.body)];
     for (const boy of this.boys) if (boy.alive) pressers.push(boy.body);
     const onButton = new Set<MBody>();
@@ -290,6 +348,7 @@ export class LevelScene extends Phaser.Scene {
     for (const j of this.jumpers) j.update(pressers, this.boys);
     this.magnet?.update(delta, this.boy?.alive ? this.boy.rect : undefined, pressers);
     for (const r of this.ropes) r.update(delta, this.boys);
+    for (const s of this.seesaws) s.update(this.boys);
     for (const boy of this.boys) {
       boy.onButton = onButton.has(boy.body);
       boy.update();
@@ -629,7 +688,13 @@ export class LevelScene extends Phaser.Scene {
       this.decks.push(new FloatingDeck(this, OX, OY, p));
     }
 
+    this.seesaws = (layout.seesaws ?? []).map((p) => new Seesaw(this, OX, OY, p));
     for (const p of layout.crates ?? []) this.crates.push(new Crate(this, OX, OY, p));
+    this.mirrors = (layout.mirrors ?? []).map((p) => new Mirror(this, OX, OY, p));
+    for (const c of this.crates) if (c.placement.mirror) this.mirrors.push(new Mirror(this, OX, OY, c));
+    this.receivers = (layout.receivers ?? []).map((p) => new Receiver(this, OX, OY, p, () => this.runAction(p.action)));
+    this.beams = (layout.beams ?? []).map((p) => new Beam(this, OX, OY, p));
+    this.hazards.push(...this.beams);
     if (layout.tube) this.buildTube(layout.tube);
     if (layout.magnet) this.magnet = new Magnet(this, OX, OY, layout.magnet);
 
@@ -797,6 +862,8 @@ export class LevelScene extends Phaser.Scene {
     return {
       scene: this,
       lasers: this.lasers,
+      beams: this.beams,
+      mirrors: this.mirrors,
       addKey: (x, y) => {
         const k = new Key(this, OX, OY, x, y);
         this.keys.push(k);

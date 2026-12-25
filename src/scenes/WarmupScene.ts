@@ -12,6 +12,7 @@ import { preloadKey } from '../objects/Key';
 import { preloadMagnet } from '../objects/Magnet';
 import { preloadMenuBoards } from '../objects/MenuBoards';
 import { preloadMenuLamp } from '../objects/MenuLamp';
+import { preloadOptics } from '../objects/Optics';
 import { preloadShuriken } from '../objects/Shuriken';
 import { preloadSpike } from '../objects/Spike';
 import { preloadSwitcher } from '../objects/Switcher';
@@ -39,6 +40,7 @@ const GROUPS = {
       preloadShuriken(load);
       preloadKey(load);
       preloadSwitcher(load);
+      preloadOptics(load);
       // Curved icon glyphs of the pause menu, rasterised at 2x their on-screen size. Borders and
       // the simple glyphs (menu, pause, play) are drawn in code, see ui.ts.
       for (const key of ['music', 'sound', 'restart']) load.svg(key, `assets/icons/${key}.svg`, { width: 320, height: 320 });

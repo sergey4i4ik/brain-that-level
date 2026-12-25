@@ -467,6 +467,16 @@ export function synthRope() {
   for (const [i, f] of [610, 560, 640, 520].entries()) snap(c, t + 0.09 + i * 0.035, f, 6, 0.16, 0.022);
 }
 
+/** A seesaw's end coming down on the floor: a dull wooden knock. */
+export function synthThud() {
+  if (!ready()) return;
+  const c = ctx!;
+  const t = c.currentTime + 0.005;
+  blip(c, t, 'sine', 170, 70, 0.5, 0.11);
+  snap(c, t, 380, 1.4, 0.7, 0.05);
+  snap(c, t + 0.004, 950, 2, 0.25, 0.025);
+}
+
 // The magnet moving (the original game had no sound for it): a loop while it glides along its
 // track (trolley: wheels on a rail) or pays out / winds in its rope (belt: rollers ticking by).
 export type MagnetSound = 'belt' | 'trolley';

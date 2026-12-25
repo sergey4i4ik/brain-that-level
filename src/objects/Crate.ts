@@ -47,6 +47,8 @@ export interface CratePlacement {
   pickable?: boolean;
   /** Rigidbody2D gravityScale of a box (default 1; -1 falls up). */
   gravity?: number;
+  /** A box with a mirror in it (Optics), open at the top and on the right. */
+  mirror?: boolean;
   /** Never turns (Rigidbody2D constraints: freeze rotation). */
   noRotate?: boolean;
   /** A loose plank (wood_27_moving) instead, at this localScale.x (default 1.05). */
@@ -97,6 +99,7 @@ export class Crate {
     } else {
       const k = (this.size = p.scale ?? 1);
       this.image = addWood(scene, ox, oy, 'wood_17', { x: p.x, y: p.y, scale: [k, k] });
+      if (p.mirror) this.image.setTexture('mirror-box').setDisplaySize(this.image.displayWidth, this.image.displayHeight);
       this.offset = { x: wx(BODY.x * k), y: wy(BODY.y * k) };
       this.body = scene.matter.add.rectangle(this.image.x + this.offset.x, this.image.y + this.offset.y, wu(BODY.w * k), wu(BODY.h * k), {
         label: 'crate',
