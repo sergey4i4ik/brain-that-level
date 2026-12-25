@@ -1,12 +1,14 @@
 import Phaser from 'phaser';
 import { prefab } from '../levels/common';
-import { playSound, setWalkingSound } from '../audio';
+import { playSound, setWalkingSound, setWindSound } from '../audio';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { t } from '../i18n';
 import { createLevelBackground } from '../levelBackground';
 import { layoutFor, TOTAL_LEVELS } from '../levels';
 import type { LevelAction, LevelApi, LevelLayout } from '../levels/layout';
+import { Bomb, CrackedWall } from '../objects/Bomb';
 import { Boy } from '../objects/Boy';
+import { Fan } from '../objects/Fan';
 import { Door } from '../objects/Door';
 import { CarryKey } from '../objects/CarryKey';
 import { LooseKey } from '../objects/LooseKey';
@@ -120,6 +122,9 @@ export class LevelScene extends Phaser.Scene {
   private boosters: Booster[] = [];
   private ropes: Rope[] = [];
   private seesaws: Seesaw[] = [];
+  private fans: Fan[] = [];
+  private bombs: Bomb[] = [];
+  private cracked: CrackedWall[] = [];
   private beams: Beam[] = [];
   private mirrors: Mirror[] = [];
   private receivers: Receiver[] = [];
@@ -197,6 +202,9 @@ export class LevelScene extends Phaser.Scene {
     this.picks = [];
     this.ropes = [];
     this.seesaws = [];
+    this.fans = [];
+    this.bombs = [];
+    this.cracked = [];
     this.beams = [];
     this.mirrors = [];
     this.receivers = [];
@@ -265,7 +273,7 @@ export class LevelScene extends Phaser.Scene {
             if (!this.finished && !this.dying) layout.special(this.api);
           } else if (layout?.gravityToggle) this.toggleGravity();
           else if (layout?.specialResetsBall) this.resetBall();
-          else if (this.crates.some((c) => c.pickable) || this.carryKeys.length > 0 || layout?.tube) this.pickPut();
+          else if (this.crates.some((c) => c.pickable) || this.carryKeys.length > 0 || this.bombs.length > 0 || layout?.tube) this.pickPut();
           else this.switchBoy();
         },
         pause: () => this.pauseGame(),
@@ -275,10 +283,14 @@ export class LevelScene extends Phaser.Scene {
     if (import.meta.env.DEV) this.addLevelKeys();
 
     // The controls follow the level: paused, resumed and stopped with it.
-    this.events.on('pause', () => setWalkingSound(false));
+    this.events.on('pause', () => {
+      setWalkingSound(false);
+      setWindSound(0);
+    });
     this.events.on('resume', () => this.scene.resume('Controls'));
     this.events.once('shutdown', () => {
       setWalkingSound(false);
+      setWindSound(0);
       this.scene.stop('Controls');
       this.scale.off('resize', this.centerCamera, this);
     });
@@ -349,6 +361,8 @@ export class LevelScene extends Phaser.Scene {
     this.magnet?.update(delta, this.boy?.alive ? this.boy.rect : undefined, pressers);
     for (const r of this.ropes) r.update(delta, this.boys);
     for (const s of this.seesaws) s.update(this.boys);
+    for (const b of this.bombs) b.update(delta);
+    if (this.fans.length) this.updateFans(delta);
     for (const boy of this.boys) {
       boy.onButton = onButton.has(boy.body);
       boy.update();
@@ -380,13 +394,26 @@ export class LevelScene extends Phaser.Scene {
     }
   }
 
+  private updateFans(delta: number) {
+    for (const b of this.boys) b.wind = 0;
+    for (const f of this.fans) f.update(delta, this.boys, this.crates);
+    const running = this.fans.filter((f) => f.running);
+    setWindSound(running.length === 0 || this.finished ? 0 : running.some((f) => f.felt) ? 1 : 0.35);
+  }
+
   /**
    * Special button with a box or key to carry (LevelScript.CheckPickPut): standing on something,
    * he puts down what he holds, or picks up one beside him.
    */
   private pickPut() {
     const boy = this.boy;
-    if (!boy?.alive || this.finished || this.dying || !boy.isGrounded) return;
+    if (!boy?.alive || this.finished || this.dying) return;
+    // A bomb can be let go of in the air too.
+    const bomb = this.bombs.find((b) => b.holder === boy);
+    if (bomb) return bomb.putDown();
+    if (!boy.isGrounded) return;
+    const near = this.bombs.find((b) => b.isNear(boy));
+    if (near) return near.pickUp(boy);
     const held = this.crates.find((c) => c.holder === boy) ?? this.carryKeys.find((k) => k.holder === boy);
     if (held) return held.putDown();
     (this.crates.find((c) => c.isNear(boy)) ?? this.carryKeys.find((k) => k.isNear(boy)))?.pickUp(boy);
@@ -749,6 +776,11 @@ export class LevelScene extends Phaser.Scene {
       this.decks[i].riders.push(key);
     });
 
+    this.cracked = (layout.cracked ?? []).map((p) => new CrackedWall(this, OX, OY, p));
+    this.fans = (layout.fans ?? []).map((p) => new Fan(this, OX, OY, p));
+    this.bombs = (layout.bombs ?? []).map(
+      (p) => new Bomb(this, OX, OY, p, { boys: () => this.boys, walls: () => this.cracked, boxes: () => this.crates, kill: (b) => this.die(b) }),
+    );
     this.ropes = (layout.ropes ?? []).map((p) => new Rope(this, OX, OY, p));
 
     this.boy = new Boy(this, OX, OY, layout.boy.x, layout.boy.y, layout.boy.walkIn ?? true);

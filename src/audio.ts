@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { initSfx, synthJump, synthRope, synthThud, synthSpecial, synthButton, synthClick, synthDie, synthDoor, synthFinish, synthKey, synthTeleport, synthWalking, synthMagnet, type MagnetSound } from './sfx';
+import { initSfx, synthJump, synthRope, synthThud, synthTick, synthBoom, synthWind, synthSpecial, synthButton, synthClick, synthDie, synthDoor, synthFinish, synthKey, synthTeleport, synthWalking, synthMagnet, type MagnetSound } from './sfx';
 import { prefs } from './storage';
 
 // Port of the audio part of GameManager.cs: looping music at 0.1 volume + one-shot sounds.
@@ -70,6 +70,8 @@ export function playSound(key: string) {
   else if (key === 'jump') synthJump();
   else if (key === 'rope') synthRope();
   else if (key === 'thud') synthThud();
+  else if (key === 'tick') synthTick();
+  else if (key === 'boom') synthBoom();
   // The special key: rising when it turns something on (picks up), lower when off (puts down).
   else if (key === 'special' || key === 'special-up') synthSpecial(true);
   else if (key === 'special-down') synthSpecial(false);
@@ -90,6 +92,16 @@ export function setWalkingSound(on: boolean) {
   if (play === walkingOn) return;
   walkingOn = play;
   synthWalking(play);
+}
+
+// Fans running: louder while the boy is in the wind (0 is silence).
+let windOn = 0;
+
+export function setWindSound(level: number) {
+  const to = prefs.sounds ? level : 0;
+  if (to === windOn) return;
+  windOn = to;
+  synthWind(to);
 }
 
 // The magnet moving (the magnet level on): trolley sideways, belt while the rope drops and winds up.

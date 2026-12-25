@@ -10,7 +10,9 @@ import type { ControlsScene } from '../scenes/ControlsScene';
 import type { BoosterPlacement } from '../objects/Booster';
 import type { CarryKey, CarryKeyPlacement } from '../objects/CarryKey';
 import type { Crate, CratePlacement } from '../objects/Crate';
+import type { BombPlacement, CrackedPlacement } from '../objects/Bomb';
 import type { Boy } from '../objects/Boy';
+import type { FanPlacement } from '../objects/Fan';
 import type { FloatingDeck, FloatingDeckPlacement } from '../objects/FloatingDeck';
 import type { JumperPlacement } from '../objects/Jumper';
 import type { Magnet, MagnetPlacement } from '../objects/Magnet';
@@ -58,6 +60,11 @@ export interface LevelLayout {
   ropes?: RopePlacement[];
   /** Boards on a stand, tipped by whoever and whatever is on them. */
   seesaws?: SeesawPlacement[];
+  /** Fans that carry the boy up or blow him back. */
+  fans?: FanPlacement[];
+  /** Bombs for the special key to carry (controls: special), and what they can break. */
+  bombs?: BombPlacement[];
+  cracked?: CrackedPlacement[];
   /** Boxes that fall and can be pushed (wood_17, MovingObject). */
   crates?: CratePlacement[];
   /** Triangles that throw a bouncing ball up, sliding along their lines (Booster prefab). */

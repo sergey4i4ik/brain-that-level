@@ -100,6 +100,8 @@ export class Boy {
   onDeck = false;
   /** On a seesaw's board, which carries him (set by the Seesaw): counts as on the ground. */
   onBoard = false;
+  /** What a wind adds to his walking, units/s (a Fan sets it every frame). */
+  wind = 0;
   /** Walking speed and jump velocity (units/s): BoyScript.moveSpeed / jumpForce, some levels change them. */
   private speed = SPEED;
   private jumpSpeed = JUMP;
@@ -341,6 +343,11 @@ export class Boy {
     this.sprite.setRotation(0);
   }
 
+  /** Carried up or down by a wind, at this speed (px per step). */
+  blowUp(vy: number) {
+    this.setVelocity(this.body.velocity.x, vy);
+  }
+
   /** Which way he is trying to walk. */
   get moving() {
     return this.move;
@@ -527,6 +534,7 @@ export class Boy {
         if (left > 0) vx = this.airVx;
       } else if (Math.abs(this.airVx) > Math.abs(vx)) vx = this.airVx;
     }
+    vx += mv(this.wind);
     // Come down on a slanting mirror, he slips off it instead of hanging there.
     const slope = this.move === 0 && !grounded && contacts.find((c) => c.other.label === 'mirror' && c.ny > 0.5 && Math.abs(c.nx) > 0.5);
     if (slope) vx = -Math.sign(slope.nx) * mv(SLIP_SPEED);

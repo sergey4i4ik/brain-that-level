@@ -477,6 +477,48 @@ export function synthThud() {
   snap(c, t + 0.004, 950, 2, 0.25, 0.025);
 }
 
+/** A bomb's fuse ticking: a small dry click. */
+export function synthTick() {
+  if (!ready()) return;
+  const c = ctx!;
+  snap(c, c.currentTime + 0.005, 2400, 4, 0.7, 0.014);
+}
+
+/** A bomb: a short overdriven blast sinking to a rumble, with a crack on top. */
+export function synthBoom() {
+  if (!ready()) return;
+  const c = ctx!;
+  const t = c.currentTime + 0.005;
+  const d = drive(c, 3);
+  const level = c.createGain();
+  level.gain.value = 0.6;
+  d.output.connect(level).connect(out!);
+  sub(c, t, d.input, 150, 38, 1, 0.55);
+  rumble(c, t, d.input, 2600, 110, 1, 0.8);
+  snap(c, t, 1500, 0.8, 0.9, 0.05);
+}
+
+let windLoop: { gain: GainNode } | undefined;
+
+/** Wind from a fan: soft low noise that swells and dies away with the level (0 to 1). */
+export function synthWind(level: number) {
+  if (!windLoop) {
+    if (level === 0 || !ready()) return;
+    const c = ctx!;
+    const src = loopNoise(c);
+    const band = c.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = 420;
+    band.Q.value = 0.6;
+    const gain = c.createGain();
+    gain.gain.value = 0;
+    src.connect(band).connect(gain).connect(out!);
+    src.start();
+    windLoop = { gain };
+  }
+  windLoop.gain.gain.setTargetAtTime(level * 0.22, ctx!.currentTime, 0.12);
+}
+
 // The magnet moving (the original game had no sound for it): a loop while it glides along its
 // track (trolley: wheels on a rail) or pays out / winds in its rope (belt: rollers ticking by).
 export type MagnetSound = 'belt' | 'trolley';

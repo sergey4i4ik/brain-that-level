@@ -81,6 +81,8 @@ import { zoomedIn } from './zoomed-in';
 import { rope } from './rope';
 import { seesaw } from './seesaw';
 import { mirrors } from './mirrors';
+import { wind } from './wind';
+import { bomb } from './bomb';
 
 /** Every level by name. The playing order is in order.ts; add one with tools/register-level.mjs. */
 const LAYOUTS = {
@@ -165,6 +167,8 @@ const LAYOUTS = {
   rope,
   seesaw,
   mirrors,
+  wind,
+  bomb,
 } satisfies Record<string, LevelLayout>;
 
 export type LevelName = keyof typeof LAYOUTS;

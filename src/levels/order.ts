@@ -86,4 +86,6 @@ export const LEVEL_ORDER: LevelName[] = [
   'boxes-fall-up',
   'shrinking-boy',
   'nine-teleports',
+  'wind',
+  'bomb',
 ];
