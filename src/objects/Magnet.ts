@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { setMagnetSound } from '../audio';
-import { JoystickPanel, preloadJoystick } from './Joystick';
+import { JoystickPanel, panelX, preloadJoystick } from './Joystick';
 import { Body, type MBody, staticRect } from '../physics';
 import { wu, wx, wy } from '../world';
 
@@ -83,7 +83,7 @@ export class Magnet {
     rect(line, this.x, this.y + wy(GROOVE.y), track.groove, GROOVE.h, GROOVE.color);
     this.head = staticRect(scene, this.x, this.y + wy(HEAD_BODY.y), wu(HEAD_BODY.w), wu(HEAD_BODY.h), 'magnet');
 
-    this.controls = new JoystickPanel(scene, ox + wx(p.joystick.x), oy + wy(p.joystick.y), ox + wx(p.panel.x), oy + wy(p.panel.y), {
+    this.controls = new JoystickPanel(scene, ox + wx(p.joystick.x), oy + wy(p.joystick.y), ox + wx(panelX(p.panel.x)), oy + wy(p.panel.y), {
       side: (dir) => this.moveSide(dir),
       stop: () => this.stopSide(),
       middle: () => this.drop(),

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { boundsOf, contactsOf, type MBody, staticPolygon } from '../physics';
 import { wu, wx, wy } from '../world';
 import type { Boy } from './Boy';
-import { JoystickPanel } from './Joystick';
+import { JoystickPanel, panelX } from './Joystick';
 import { addWood } from './wood';
 
 // woods/Booster.prefab: a black right triangle (wood_38, 0.82 x 0.84), solid (its polygon
@@ -75,7 +75,7 @@ export class Booster {
     this.body = this.build();
     if (p.joystick) {
       const j = p.joystick;
-      this.controls = new JoystickPanel(scene, ox + wx(j.x), oy + wy(j.y), ox + wx(j.panel.x), oy + wy(j.panel.y), {
+      this.controls = new JoystickPanel(scene, ox + wx(j.x), oy + wy(j.y), ox + wx(panelX(j.panel.x)), oy + wy(j.panel.y), {
         side: (dir) => (this.dir = dir),
         stop: () => (this.dir = 0),
         middle: () => (this.goal -= TURN),

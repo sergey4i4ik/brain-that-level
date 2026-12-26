@@ -59,7 +59,7 @@ export function frameBox(scene: Phaser.Scene, x: number, y: number, w: number, h
 }
 
 /** Simple icon glyphs drawn in code, in a 150x150 box like the original PNGs. */
-export type DrawnGlyph = 'menu' | 'pause' | 'play';
+export type DrawnGlyph = 'menu' | 'pause' | 'play' | 'skip';
 
 export function glyph(scene: Phaser.Scene, name: DrawnGlyph, size: number, color = 0xffffff) {
   const k = size / 150;
@@ -69,6 +69,10 @@ export function glyph(scene: Phaser.Scene, name: DrawnGlyph, size: number, color
     for (const y of [31, 67, 103]) g.fillRoundedRect(o + 22 * k, o + y * k, 106 * k, 16 * k, 8 * k);
   } else if (name === 'pause') {
     g.fillRect(o + 39 * k, o + 36 * k, 22 * k, 78 * k).fillRect(o + 89 * k, o + 36 * k, 22 * k, 78 * k);
+  } else if (name === 'skip') {
+    // Two triangles running into a bar, as tall as the pause bars look.
+    for (const x of [31, 67]) g.fillTriangle(o + x * k, o + 42 * k, o + x * k, o + 108 * k, o + (x + 36) * k, o + 75 * k);
+    g.fillRect(o + 104 * k, o + 42 * k, 15 * k, 66 * k);
   } else {
     g.fillTriangle(o + 52 * k, o + 35 * k, o + 52 * k, o + 115 * k, o + 108 * k, o + 75 * k);
   }
@@ -80,7 +84,7 @@ export function glyph(scene: Phaser.Scene, name: DrawnGlyph, size: number, color
  * glyph drawn in code or an SVG texture key.
  */
 export function iconBox(scene: Phaser.Scene, x: number, y: number, size: number, icon: DrawnGlyph | string) {
-  const drawn = icon === 'menu' || icon === 'pause' || icon === 'play';
+  const drawn = icon === 'menu' || icon === 'pause' || icon === 'play' || icon === 'skip';
   const inner = drawn ? glyph(scene, icon, size) : scene.add.image(0, 0, icon).setDisplaySize(size, size);
   const border = frameBox(scene, 0, 0, size, size, (size * 8) / 150);
   return scene.add.container(x, y, [border, inner]);

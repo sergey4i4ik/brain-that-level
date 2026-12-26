@@ -7,7 +7,7 @@ import { prefs } from '../storage';
 import { frameBox, glyph, linearAlpha } from '../ui';
 import { wu, wx, wy } from '../world';
 
-export type ControlButton = 'left' | 'right' | 'jump' | 'special' | 'pause';
+export type ControlButton = 'left' | 'right' | 'jump' | 'special' | 'pause' | 'skip';
 
 export interface ControlsHandlers {
   /** -1 left, 1 right, 0 stop. */
@@ -19,6 +19,8 @@ export interface ControlsHandlers {
   /** On release, like ArrowScript Direction.Special. */
   special(): void;
   pause(): void;
+  /** The skip icon: will have the boy play the level by himself (not made yet, so nothing happens). */
+  skip?(): void;
 }
 
 export interface ControlsData {
@@ -44,6 +46,7 @@ const ARROWS = { outer: -6.4, inner: -3.8, padRight: -2.5 };
 const JUMP = { x: 6.1, zoneLeft: 4.7 };
 const SPECIAL = { x: 3.5, zoneLeft: 2.5, zoneRight: 4.5 };
 const PAUSE = { x: -7.1, y: 2.8, icon: 0.7 * 0.9, zone: 1.6 };
+const SKIP_X = -PAUSE.x; // the opposite corner, level with the pause
 // For testing (dev only, for now): touch zones only just around each icon, so taps elsewhere on
 // the screen (dragging the boy) are not taken as presses.
 const TIGHT_ZONES = import.meta.env.DEV;
@@ -74,11 +77,11 @@ interface Pressable {
  */
 export class ControlsScene extends Phaser.Scene {
   private handlers!: ControlsHandlers;
-  private visible: Record<ControlButton, boolean> = { left: true, right: true, jump: true, special: false, pause: true };
+  private visible: Record<ControlButton, boolean> = { left: true, right: true, jump: true, special: false, pause: true, skip: true };
   private views = new Map<ControlButton, Pressable>();
   /** Buttons recoloured by the level (kept across a rebuild). */
   private colors = new Map<ControlButton, number>();
-  private zones = new Map<'pad' | 'pad2' | 'jump' | 'special' | 'pause', Phaser.GameObjects.Zone>();
+  private zones = new Map<'pad' | 'pad2' | 'jump' | 'special' | 'pause' | 'skip', Phaser.GameObjects.Zone>();
   /** Screen x of each arrow, to pick the direction under the finger. */
   private arrowX = { left: 0, right: 0 };
 
@@ -95,7 +98,7 @@ export class ControlsScene extends Phaser.Scene {
 
   init(data: ControlsData) {
     this.handlers = data.handlers;
-    this.visible = { ...data.config, pause: true };
+    this.visible = { ...data.config, pause: true, skip: true };
     this.padTouch = null;
     this.keyDirs = [];
     this.moveDir = 0;
@@ -145,7 +148,7 @@ export class ControlsScene extends Phaser.Scene {
 
   /** Show or hide every button at once. */
   setAllVisible(visible: boolean) {
-    (['left', 'right', 'jump', 'special', 'pause'] as ControlButton[]).forEach((b) => this.setButtonVisible(b, visible));
+    (['left', 'right', 'jump', 'special', 'pause', 'skip'] as ControlButton[]).forEach((b) => this.setButtonVisible(b, visible));
   }
 
   /** Lets go of everything without firing release actions (used when the level pauses). */
@@ -214,6 +217,7 @@ export class ControlsScene extends Phaser.Scene {
     this.zones.set('jump', jump).set('special', special);
 
     this.addPause(X(PAUSE.x), cy + wy(PAUSE.y));
+    this.addSkip(X(SKIP_X), cy + wy(PAUSE.y));
 
     for (const name of Object.keys(this.visible) as ControlButton[]) {
       if (!this.visible[name]) this.views.get(name)?.objects.forEach((o) => (o as unknown as Phaser.GameObjects.Components.Visible).setVisible(false));
@@ -233,7 +237,7 @@ export class ControlsScene extends Phaser.Scene {
 
   /** Zones follow button visibility. */
   private syncZones() {
-    const enable = (key: 'pad' | 'pad2' | 'jump' | 'special' | 'pause', on: boolean) => {
+    const enable = (key: 'pad' | 'pad2' | 'jump' | 'special' | 'pause' | 'skip', on: boolean) => {
       const z = this.zones.get(key);
       if (z?.input) z.input.enabled = on;
     };
@@ -244,6 +248,7 @@ export class ControlsScene extends Phaser.Scene {
     enable('jump', this.visible.jump);
     enable('special', this.visible.special);
     enable('pause', this.visible.pause);
+    enable('skip', this.visible.skip);
   }
 
   /** Path of an icon centred on (0, 0): triangles point right, 'up' is rotated afterwards. */
@@ -300,13 +305,31 @@ export class ControlsScene extends Phaser.Scene {
     return { objects: [bg, fg], draw };
   }
 
-  private addPause(x: number, y: number) {
+  /** A framed icon in a top corner and its touch zone. */
+  private cornerIcon(name: 'pause' | 'skip', x: number, y: number) {
     const s = wu(PAUSE.icon);
     // pause.png: 5px border on 70px.
-    const icon = this.add.container(x, y, [frameBox(this, 0, 0, s, s, (s * 5) / 70), glyph(this, 'pause', s)]);
+    const icon = this.add.container(x, y, [frameBox(this, 0, 0, s, s, (s * 5) / 70), glyph(this, name, s)]);
     const size = wu(TIGHT_ZONES ? PAUSE.icon + 2 * TIGHT_MARGIN : PAUSE.zone);
     const zone = this.add.zone(x, y, size, size).setInteractive({ useHandCursor: true });
     zone.on('pointerdown', () => icon.setAlpha(PAUSE_PRESSED_ALPHA));
+    this.views.set(name, { objects: [icon], draw: () => {} });
+    this.zones.set(name, zone);
+    return { icon, zone };
+  }
+
+  private addSkip(x: number, y: number) {
+    const { icon, zone } = this.cornerIcon('skip', x, y);
+    zone.on('pointerout', () => icon.setAlpha(1));
+    zone.on('pointerup', () => {
+      icon.setAlpha(1);
+      playClick();
+      this.handlers.skip?.();
+    });
+  }
+
+  private addPause(x: number, y: number) {
+    const { icon, zone } = this.cornerIcon('pause', x, y);
     // Slid off while held: cancelled. (A touch also gets pointerout when the finger lifts, after
     // pointerup: then it is no longer down and the icon stays dimmed for the pause menu.)
     zone.on('pointerout', (p: Phaser.Input.Pointer) => {
@@ -321,8 +344,6 @@ export class ControlsScene extends Phaser.Scene {
     const lit = () => icon.setAlpha(1);
     this.events.on('resume', lit);
     this.events.once('shutdown', () => this.events.off('resume', lit));
-    this.views.set('pause', { objects: [icon], draw: () => {} });
-    this.zones.set('pause', zone);
   }
 
   /** Arrow closest to the finger, among the visible ones. */

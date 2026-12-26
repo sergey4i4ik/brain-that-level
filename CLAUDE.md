@@ -16,7 +16,7 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 - **Sound choices** go through the dev picker in `src/dev/variants.ts`, so the owner can compare options.
 - **Product rules.**
   - Landscape only.
-  - No hint icon.
+  - No text hints. A "skip" icon is in the corner opposite the pause (`addSkip` in `ControlsScene.ts`); it does nothing yet. Later a tap will have the boy play the level by himself.
   - Purchases are UI only for now. Their effects run only under `import.meta.env.DEV`.
 
 ## Dev workflow

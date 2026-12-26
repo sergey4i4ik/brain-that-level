@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { playClick } from '../audio';
 import { haloTexture } from '../halo';
 import { staticRect } from '../physics';
+import { prefs } from '../storage';
 import { wu, wx } from '../world';
 
 // LevelControls.prefab: a machine's own controls, shown in the level while the boy touches the
@@ -23,6 +24,12 @@ const STICK = { w: 0.68 * 0.7, h: 1.02 * 0.7 };
 export function preloadJoystick(load: Phaser.Loader.LoaderPlugin) {
   load.svg('joystick', 'assets/objects/joystick.svg', { scale: 3 });
 }
+
+/**
+ * The panel's x from the middle of the room (units). It stands over the walking arrows, so with the
+ * left-handed controls it goes to the other side with them.
+ */
+export const panelX = (x: number) => (prefs.rightHand ? x : -x);
 
 /** What the panel's buttons do (IControls: MoveLeft / MoveRight, StopMoving, MoveDown). */
 export interface PanelActions {
