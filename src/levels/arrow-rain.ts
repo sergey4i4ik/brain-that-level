@@ -1,12 +1,15 @@
 import type { Key } from '../objects/Key';
 import { BOY_START, DOOR, prefab, ROOM_DECOR } from './common';
-import { inZone, keyCounter, later } from './keyCounter';
+import { inZone, keyCounter, later, showLeft } from './keyCounter';
 import type { LevelApi, LevelLayout } from './layout';
 
 const KEYS = 10;
 const ZONE: [number, number, number, number] = [-0.02, -1.57, 11.44, 1.31];
 
-/** Level44: keys one at a time low in the room, while 7 of the 13 guns fire every 2.3 s. */
+/**
+ * Level44: keys one at a time low in the room, while 7 of the 13 guns fire every 2.3 s,
+ * until the last key (the owner's choice; in Unity they go on).
+ */
 function start(lv: LevelApi) {
   const { scene } = lv;
   let left = KEYS;
@@ -18,11 +21,14 @@ function start(lv: LevelApi) {
     if (key) {
       if (!key.picked) return later(scene, 0.25, check);
       left--;
-      text.setText(String(left));
+      showLeft(text, left);
       lv.removeKey(key);
       key = undefined;
     }
-    if (left < 1) return lv.openDoor();
+    if (left < 1) {
+      for (const g of lv.arrowGuns) g.stop();
+      return lv.openDoor();
+    }
     const p = inZone(ZONE);
     key = lv.addKey(p.x, p.y);
     later(scene, 0.25, check);
@@ -31,6 +37,7 @@ function start(lv: LevelApi) {
 
   // Level44.ShootArrows: seven guns at random.
   const shoot = () => {
+    if (left < 1) return;
     const guns = [...lv.arrowGuns].sort(() => Math.random() - 0.5).slice(0, 7);
     for (const g of guns) g.shoot();
     later(scene, 2.3, shoot);

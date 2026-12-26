@@ -174,8 +174,9 @@ export const twoRoomsLevers: LevelLayout = {
     { x: -0.77, y: -1.5894729, hiding: {} },
     { x: 3.13, y: -1.5894729, hiding: { start: 4 } },
   ],
-  // PeakVHidding with rotate: hanging from the ceiling, going up.
-  spikes: [3.44, R2 - 4.14, R2 - 2.16, R2 + 2.23, R2 + 4.21].map((x) => ({ x, y: 3.13, angle: -90, scale: 0.8, hiding: { sink: 'up' as const } })),
+  // PeakVHidding with rotate: hanging from the ceiling, going up. The one by the button in the main
+  // room (x 3.44) is left out: too hard (the owner's choice).
+  spikes: [R2 - 4.14, R2 - 2.16, R2 + 2.23, R2 + 4.21].map((x) => ({ x, y: 3.13, angle: -90, scale: 0.8, hiding: { sink: 'up' as const } })),
   door: DOOR,
   // Button.prefab with Top / Bottom moved to its root: 2.29 higher in prefab terms.
   buttons: [{ x: 4.41, y: 2.14 + 2.29, action: 'openDoor' }],

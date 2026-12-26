@@ -64,6 +64,7 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 
 **Not done yet:**
 - remove the temporary level switching (keys 1 = previous, 2 = next; two-finger swipe right = previous, left = next; `addLevelKeys` in `LevelScene.ts`, dev only) before release;
+- set `ALL_OPEN` in `LevelsScene.ts` to `false` before release (temporary: all levels open in the level menu, in the APK too);
 - release signing;
 - real billing.
 
@@ -77,19 +78,21 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 | `src/scenes/WarmupScene.ts` | Boot loads only the splash's font; then this loads the rest in the background while the splash and menu are on: language font, menu, level, screens, music. New pictures go into a group there; scenes call `needs(this, group)` in `preload()` |
 | `src/scenes/LevelScene.ts` | Builds a level from its `LevelLayout`, frame, finish, death and restart. `api` (`LevelApi`) is what level scripts use |
 | `src/scenes/ControlsScene.ts` | On-screen buttons (left/right/jump/special), `setButtonColor`, handlers |
+| `src/scenes/EndingScene.ts` | The end after the last level (the owner's choice of four): he walks in from the left, sits down at the end of the land and looks at the brain, the moon. To see it: `?level=100`, then key 2 |
 | `src/levels/layout.ts` | `LevelLayout` / `LevelApi` types: every feature a level can declare |
 | `src/levels/<name>.ts` | One file per level, named after what it is about (`push-box.ts` exports `pushBox`), never after its number. Its header comment names the Unity scene (`LevelN.unity`) |
 | `src/levels/order.ts` | **The playing order**: an array of level names. A level's number is its place there; move a line to move the level |
 | `src/levels/index.ts` | All levels by name; `layoutFor(n)`, `findLevel(query)`, `TOTAL_LEVELS` |
 | `src/levels/common.ts` | `ROOM_DECOR`, `decorMoved`, `roomDecor(dx, moved)`, `prefab(name, x, y, {scale, angle, flipX, flipY})`, `DOOR`, `BOY_START` |
-| `src/levels/keyCounter.ts` | `keyCounter`, `later(scene, s, fn)` |
+| `src/levels/keyCounter.ts` | `keyCounter`, `showLeft`, `later(scene, s, fn)`. After the last key the count goes and the traps stop (the owner's rule for the levels with a count) |
 | `src/objects/*` | Game objects ported from Unity prefabs and scripts: Boy, Spike, FloatingDeck, Magnet, Booster, ArrowGun, BlackHole, Scales, Teleport, Jumper, Crate and so on |
 | `src/objects/Rock.ts` | Draws the frame of every room: chipped walls and ceiling, stones, hollows (`rock` in the layout). Looks only: the physics stays flat, and the boy's picture sinks into a hollow. Edges stay straight near levers, guns and spikes. Every level has a hollow at least (the owner's rule), clear of grass, stones and springs |
 | `src/objects/Branch.ts` | The branches, roots and vines (`branches` in the layout), art in `public/assets/objects/branches/`. No kind twice in one level (the owner's rule), above all not side by side; `tools/branches/` holds the small pieces left over |
-| `src/objects/Rope.ts` | Rope under the ceiling (`ropes` in the layout), new in the port: caught in the air, rocked with the arrows, jump lets go and he flies on (`Boy.catchRope` / `leaveRope`, clip `hang`). First used in `src/levels/rope.ts` |
+| `src/objects/Rope.ts` | Rope under the ceiling (`ropes` in the layout), new in the port: caught in the air, rocked with the arrows, jump lets go and he flies on (`Boy.catchRope` / `leaveRope`, clip `hang`). With `slide` he slides down to its end. First used in `src/levels/rope.ts` |
 | `src/objects/Optics.ts` | `Beam` (a laser that turns at mirrors), `Mirror` (on a rod, or in a box: crate `mirror`), `Receiver` (the eye it has to reach): `beams`, `mirrors`, `receivers` in the layout, new in the port. First used in `src/levels/mirrors.ts` |
-| `src/objects/Fan.ts` | Wind (`fans` in the layout), new in the port: a fan in the floor lifts the boy, one on its side pushes him back; a box gives shelter, and jams a side fan when pushed against it. First used in `src/levels/wind.ts` |
-| `src/objects/Bomb.ts` | Bomb (`bombs`): taken with the special button, which lights the fuse (5 s), carried and put down; a new one drops from the tube after each blast. `CrackedWall` (`cracked`) is what it breaks. First used in `src/levels/bomb.ts` |
+| `src/objects/Fan.ts` | Wind (`fans` in the layout; `off` until a level action starts it, `LevelApi.fans`), new in the port: a fan in the floor lifts the boy, one on its side pushes him back; a box gives shelter, and jams a side fan when pushed against it. It also lifts and rolls bombs, lifts a `light` box and leans a rope. First used in `src/levels/wind.ts` |
+| `src/objects/Bomb.ts` | Bomb (`bombs`): taken with the special button, which lights the fuse (5 s), carried and put down; a new one drops from the tube after each blast. It is solid for the boy and too heavy to push. A `cold` bomb is lit only by a laser or another blast. `CrackedWall` (`cracked`, with an `action` for its fall) is what it breaks. A box can be `hung` on a rope that a laser or a blast cuts (`crates`). First used in `src/levels/bomb.ts` |
+| `src/objects/bounce.ts` | The bouncing ball off a triangle (Level61.unity), worked out like Unity's Box2D: Matter alone sent it the wrong way off a slope |
 | `src/objects/Seesaw.ts` | A board on a stand (`seesaws` in the layout), new in the port: a Matter body that only turns. Boxes weigh on it by contact; the boys pass through it for the engine and are carried by it instead (`Boy.onBoard`). Its level `src/levels/seesaw.ts` is put aside by the owner: finished but not in `order.ts` |
 | `src/fonts.ts`, `src/scuffs.ts` | Font per language; scratches drawn on the letters that come from the smooth fallback fonts |
 | `src/objects/HangingBoard.ts` | Inner menu screens (levels, settings, languages, purchases): `boardScreen`, `plate`, `toggle`, `word`. Glow marks only what is on, selected or current (and the best offer) |
@@ -108,6 +111,7 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 | `node tools/register-level.mjs <name> [place]` | Adds a level to `index.ts` and to `order.ts` at that place (or at the end) |
 | `node tools/shots.mjs <outDir> N...` | Screenshots with the physics outlines on |
 
+- `node tools/play/play.mjs solve <level>...` plays a level to the end without drawing it, from its script in `tools/play/levels/`; `monkey <level> <minutes>` plays at random to find ways round the puzzle. Run both after changing a new level.
 - `tools/unity/` holds the scene parser used by `level-dump.sh`.
 - Level logic lives in `TicTacToe/Assets/Scripts/Levels/LevelN.cs` (some levels reuse another level's script: check the `m_Script` guid). The prefab scripts are in `TicTacToe/Assets/Scripts/`.
 
@@ -130,12 +134,13 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 - **Bodies.** `staticRect` already adds the body to the world. Re-adding it creates an invisible duplicate.
 
 - **Control buttons.** A level that needs the special button, or hides others, says so itself: `controls: { special: true }`.
+- The game installed on the owner's phone has 75 levels: Level76-78.unity were made later and never rebuilt, so for them the scenes are the only source.
 - Level79.unity is an unfinished draft outside the Unity build.
 
 ## Status
 
 - **Levels.** All 78 levels are ported. The last commit with the port is `c251863`. The owner is play-testing on the phone and reporting bugs, which are fixed one at a time.
-- **New levels** (not from Unity) go at the end of the order first; they move to their place when the owner says so. So far: `rope` (40), `mirrors` (52), `wind` (81) and `bomb` (82), so the Unity levels from 40 on are one number later in the game, and from 51 on two.
+- **New levels** (not from Unity) go at the end of the order first; they move to their place when the owner says so. So far: `rope` (40), `mirrors` (52), `wind` (81), `bomb` (82) and 83-100, which combine these with the old parts, so the Unity levels from 40 on are one number later in the game, and from 51 on two.
 - Level numbers in this file are the Unity ones; find the level by `LevelN.unity` in `src/levels/`.
 - **Not yet verified in play:**
   - lever line switching (72);

@@ -27,11 +27,15 @@ const FLING = { keep: 0.8, maxX: 3.9, maxUp: 3.6, up: 2.7 };
 const REACH = { x: 0.3, up: 0.45 };
 /** His hands stay this far from the very ends. */
 const GRIP = { top: 0.7, end: 0.36 };
-/** After letting go he cannot catch the same rope for this long, unless he lands (ms). */
-const RECATCH_MS = 700;
+/** After letting go he cannot catch the same rope for this long (ms): it swings after him. */
+const RECATCH_MS = 1000;
 /** Bumping into something solid sends it back this fast. */
 const BOUNCE = 0.25;
 const SUBSTEPS = 4;
+/** Units/s. */
+const SLIDE_SPEED = 1.8;
+/** What a fan's wind adds, to the rope and to the boy on it (units/s²). */
+const WIND = 5;
 /** The rope closes on his hands over this long, then stays in them (s). */
 const TAUT_S = 0.14;
 const LOOSE = { gravity: 14, damping: 1.1, breeze: 0.22 };
@@ -42,6 +46,8 @@ export interface RopePlacement {
   /** Where it is tied: the ceiling's underside by default. */
   y?: number;
   length: number;
+  /** Caught high up, he slides down to its end. */
+  slide?: boolean;
 }
 
 interface Node {
@@ -59,19 +65,24 @@ export class Rope {
   private length: number;
   private nodes: Node[];
   private time = Math.random() * 10;
-  /** The boy on it, how far down he holds it (px), the angle (0 down, + right) and its speed. */
-  private rider?: Boy;
+  /** Who hangs on it. */
+  rider?: Boy;
+  private slide: boolean;
+  /** How far down he holds it (px), the angle (0 down, + right) and its speed. */
   private grip = 0;
   private angle = 0;
   private spin = 0;
   private heldFor = 0;
   private last?: { boy: Boy; at: number };
+  /** The wind at a point of the screen: -1 to 1 (LevelScene, from the fans). */
+  windAt?: (x: number, y: number) => number;
 
   constructor(scene: Phaser.Scene, ox: number, oy: number, p: RopePlacement) {
     this.scene = scene;
     this.ax = ox + wx(p.x);
     this.ay = oy + wy(p.y ?? 3.5);
     this.length = wu(p.length);
+    this.slide = !!p.slide;
     this.nodes = Array.from({ length: NODES }, (_, i) => ({ x: this.ax, y: this.ay + (this.length * i) / (NODES - 1), vx: 0, vy: 0 }));
     this.g = scene.add.graphics();
     this.draw();
@@ -81,8 +92,8 @@ export class Rope {
   update(deltaMs: number, boys: Boy[]) {
     const dt = Math.min(deltaMs, 50) / 1000;
     if (this.rider && !this.rider.canHang) this.rider = undefined;
-    if (this.last?.boy.isGrounded) this.last = undefined;
     if (!this.rider) this.tryCatch(boys);
+    if (this.rider && this.slide) this.slideDown(dt);
     for (let i = 0; i < SUBSTEPS; i++) this.step(dt / SUBSTEPS);
     const boy = this.rider;
     if (boy) {
@@ -115,6 +126,14 @@ export class Rope {
     }
   }
 
+  /** Further out he swings slower, as anything on a longer string. */
+  private slideDown(dt: number) {
+    const to = Math.min(this.grip + wu(SLIDE_SPEED) * dt, this.length - wu(GRIP.end));
+    if (to <= this.grip) return;
+    this.spin *= (this.grip / to) ** 2;
+    this.grip = to;
+  }
+
   private letGo(boy: Boy) {
     const speed = (this.spin * this.grip) / wu(1); // units/s along the swing
     const vx = Phaser.Math.Clamp(speed * Math.cos(this.angle) * FLING.keep, -FLING.maxX, FLING.maxX);
@@ -140,6 +159,8 @@ export class Rope {
       let a = -(SWING_GRAVITY / L) * Math.sin(this.angle) - DAMPING * this.spin;
       const dir = boy.moving;
       if (dir && this.spin * dir > -0.05 && this.angle * dir < PUMP_ANGLE) a += (dir * PUMP * Math.cos(this.angle)) / L;
+      const hold = this.holdPoint();
+      a += ((this.windAt?.(hold.x, hold.y) ?? 0) * WIND * Math.cos(this.angle)) / L;
       this.spin += a * dt;
       let next = this.angle + this.spin * dt;
       if (Math.abs(next) > MAX_ANGLE) {
@@ -175,7 +196,7 @@ export class Rope {
     const breeze = wu(LOOSE.breeze) * Math.sin(this.time * 1.3) * (boy ? 0 : 1);
     for (let i = from; i < NODES; i++) {
       const n = this.nodes[i];
-      n.vx = (n.vx + breeze * dt) * keep;
+      n.vx = (n.vx + (breeze + (this.windAt?.(n.x, n.y) ?? 0) * wu(WIND)) * dt) * keep;
       n.vy = (n.vy + wu(LOOSE.gravity) * dt) * keep;
       n.x += n.vx * dt;
       n.y += n.vy * dt;

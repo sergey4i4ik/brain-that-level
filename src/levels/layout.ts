@@ -3,7 +3,7 @@ import type { Key } from '../objects/Key';
 import type { BranchName, BranchPlacement } from '../objects/Branch';
 import type { Beam, BeamPlacement, Mirror, MirrorPlacement, ReceiverPlacement } from '../objects/Optics';
 import type { RockPlacement } from '../objects/Rock';
-import type { RopePlacement } from '../objects/Rope';
+import type { Rope, RopePlacement } from '../objects/Rope';
 import type { SeesawPlacement } from '../objects/Seesaw';
 import type { Scales, ScalesPlacement } from '../objects/Scales';
 import type { ControlsScene } from '../scenes/ControlsScene';
@@ -12,7 +12,7 @@ import type { CarryKey, CarryKeyPlacement } from '../objects/CarryKey';
 import type { Crate, CratePlacement } from '../objects/Crate';
 import type { BombPlacement, CrackedPlacement } from '../objects/Bomb';
 import type { Boy } from '../objects/Boy';
-import type { FanPlacement } from '../objects/Fan';
+import type { Fan, FanPlacement } from '../objects/Fan';
 import type { FloatingDeck, FloatingDeckPlacement } from '../objects/FloatingDeck';
 import type { JumperPlacement } from '../objects/Jumper';
 import type { Magnet, MagnetPlacement } from '../objects/Magnet';
@@ -33,6 +33,8 @@ export interface ScrollBg {
   scaleX: number;
   y?: number;
   scaleY?: number;
+  /** Upside down: light at the bottom. */
+  flipY?: boolean;
 }
 
 /** Which on-screen controls a level starts with. */
@@ -64,7 +66,7 @@ export interface LevelLayout {
   fans?: FanPlacement[];
   /** Bombs for the special key to carry (controls: special), and what they can break. */
   bombs?: BombPlacement[];
-  cracked?: CrackedPlacement[];
+  cracked?: CrackedPlacement<LevelAction>[];
   /** Boxes that fall and can be pushed (wood_17, MovingObject). */
   crates?: CratePlacement[];
   /** Triangles that throw a bouncing ball up, sliding along their lines (Booster prefab). */
@@ -217,6 +219,8 @@ export interface LevelApi {
   lasers: Laser[];
   beams: Beam[];
   mirrors: Mirror[];
+  fans: Fan[];
+  ropes: Rope[];
   /** For level scripts that need more (timers, text). */
   scene: Phaser.Scene;
   /** A key to collect, added during play (Level41); removeKey takes one away unpicked. */
@@ -246,6 +250,7 @@ export interface LevelApi {
   /** LevelScript.ToggleBoyGravity: the special sound and the boy turned over. */
   toggleGravity(): void;
   openDoor(): void;
+  openSideDoor(): void;
   switchers: Switcher[];
   buttons: FloorButton[];
   keys: Key[];

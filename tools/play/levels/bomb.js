@@ -1,0 +1,2 @@
+T.wait(.6);T.take();T.go(-1.9);T.jump(1,-.9);T.log('p1');T.go(-1.05);T.jump(-1);T.log('p2');T.go(-3.5);T.sp();T.move(1);T.until(()=>T.S().cracked[1].broken);
+T.move(0);T.wait(1.2);T.over(-1.6);T.jump(1,-.9);T.log('p1 again '+T.bomb().x.toFixed(2));T.go(-1.05);T.jump(-1);T.over(-4.2);T.log('key?');T.wait(.6);T.take();T.go(.95);T.sp();T.go(-1.4);T.until(()=>T.S().cracked[0].broken);T.wait(.4);T.go(3.35);T.wait(1);T.runjump(1,4.05);T.finish();

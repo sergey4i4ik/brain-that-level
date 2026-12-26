@@ -9,15 +9,17 @@ const TOP = 15;
 const up = (woods: Wood[]): Wood[] => woods.map(([n, p]) => [n, { ...p, y: p.y + TOP }]);
 
 // None shoots by itself: Level63.OnMoving fires one when the boy passes level with it.
-const GUNS: ArrowGunPlacement[] = [
+// Their arrows are slower than usual, to be jumped over (the owner's choice).
+const GUNS = ([
   { x: -6.359, y: 2.744, autoStart: false, start: 1.5, reload: 2 },
   { x: 6.3, y: 0.75, left: true, autoStart: false, start: 1, reload: 1.5 },
-  { x: -1.333, y: 4.02, autoStart: false, start: 1.5, reload: 2 },
-  { x: -1.333, y: 9.27, autoStart: false, start: 1.5, reload: 2 },
-  { x: 0.875, y: 6.71, left: true, autoStart: false, start: 1, reload: 1.5 },
-  { x: 0.875, y: 12.18, left: true, autoStart: false, start: 1, reload: 1.5 },
+  // The shaft: left, right, left, evenly, the end ones as far from its ends (the owner's choice;
+  // in Unity four, left and right by turns).
+  { x: -1.333, y: 5.04, autoStart: false, start: 1.5, reload: 2 },
+  { x: 0.875, y: 8, left: true, autoStart: false, start: 1, reload: 1.5 },
+  { x: -1.333, y: 10.96, autoStart: false, start: 1.5, reload: 2 },
   { x: -6.359, y: TOP + 0.88, autoStart: false, start: 1.5, reload: 2 },
-];
+] as ArrowGunPlacement[]).map((g) => ({ ...g, force: 0.82 }));
 
 /**
  * Level63.OnMoving: each frame, the first idle gun the boy is level with (within 0.1 up or down)
@@ -54,7 +56,10 @@ export const shaft: LevelLayout = {
     maxY: TOP,
     bg: [
       { x: 0, scaleX: 0.86 },
-      { x: -0.22, y: 7.3966, scaleX: 0.1496, scaleY: 0.7352 },
+      // Upside down, so that its light end meets the light top of the first room, and its dark end
+      // the dark bottom of the other. As wide as the rooms (0.1496 in Unity), the walls hiding the
+      // rest, so that it matches from side to side too.
+      { x: 0, y: 7.3966, scaleX: 0.86, scaleY: 0.7352, flipY: true },
       { x: 0, y: TOP, scaleX: 0.86 },
     ],
   },
@@ -93,7 +98,7 @@ export const shaft: LevelLayout = {
     ['branch-low', { x: -6.83, y: 0.06, scale: 0.74, flip: true }],
     ['roots-6', { x: -6.56, y: 1.51, scale: 0.94, angle: 29 }],
     ['branch-3', { x: -6.56, y: 17.35, scale: 0.87, angle: 24 }],
-    ['vines-5', { x: -1.53, y: 6.41, scale: 0.96, angle: 11 }],
+    ['vines-5', { x: -1.53, y: 7.2, scale: 0.96, angle: 11 }],
     ['twig-1', { x: 6.54, y: 16.05, scale: 1.04, flip: true, angle: -20 }],
     ['branch-4', { x: 6.54, y: 2.95, flip: true, angle: -13 }],
     ['twig-3', { x: 6.54, y: -0.7, scale: 0.92, flip: true, angle: -32 }],
@@ -133,7 +138,7 @@ export const shaft: LevelLayout = {
     { x: -0.28, y: -1.6365913 },
     { x: 2.13, y: -1.6365913, hiding: {} },
     { x: 1.71, y: TOP - 1.24 },
-    { x: 0.59, y: TOP + 1.52, hiding: {} },
+    { x: 0.59, y: TOP + 1.52, hiding: { slow: 1.1 } },
     { x: 4.25, y: TOP - 1.24 },
   ],
   arrowGuns: GUNS,

@@ -5,14 +5,15 @@ import type { LevelLayout } from './layout';
 const R2 = 22;
 const R3 = 44;
 const SPIKE = { angle: 90, scale: 0.8 };
-// shurikens[0]: the one the lever in the second room sends away (Level53.lance).
-const LANCE = 0;
+// The shuriken by the button in the third room, which the lever in the second sends away (Level53.lance).
+const LANCE = 2;
 
 /**
  * Level53.unity (MultiLevel, multiBoys Switching): three boys in the first room, the special key
  * switching between them. The teleport high on the left goes to the second room and back; the
  * one high on the right to the third room, with the button and the door. The lever in the second
- * room sends its shuriken away for a moment (and again when it springs back after 3 s).
+ * room sends away the shuriken by the button in the third, for 3 s: one boy pulls it, then another
+ * jumps to the button.
  */
 export const threeBoys: LevelLayout = {
   controls: { special: true },
@@ -120,7 +121,7 @@ export const threeBoys: LevelLayout = {
   shurikens: [
     { x: R2 - 2.65, y: 0.21, hiding: { start: 1 } },
     { x: R3 - 2.84, y: 2.18 },
-    { x: R3 + 2.08, y: 2.48 },
+    { x: R3 + 2.08, y: 2.48, hiding: { away: 3, onCall: true } },
     { x: R3 + 2.76, y: -1.56, hiding: { start: 1 } },
   ],
   spikes: [

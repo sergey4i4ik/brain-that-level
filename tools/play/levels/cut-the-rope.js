@@ -1,0 +1,1 @@
+T.go(-5.3);T.jump(1);T.log('rope');T.swing(1,.4,.2);T.land(1,-1.6);T.log('land');T.move(1);T.until(()=>!T.S().crates[1].rope,1500);T.move(0);T.log('cut A'+T.box(0).x.toFixed(2));T.wait(1.2);T.shot('cut-the-rope-1');T.log('box '+T.box(1).x.toFixed(2)+' '+T.box(1).b.toFixed(2));T.move(-1);T.step(20);T.jump(1);T.jump(1);T.go(1.75);T.jump(1);T.jump(1);T.runjump(1,4.1);T.finish();

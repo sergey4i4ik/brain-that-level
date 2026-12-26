@@ -35,6 +35,7 @@ import { Beam, Mirror, Receiver } from '../objects/Optics';
 import { Rope } from '../objects/Rope';
 import { Seesaw } from '../objects/Seesaw';
 import { Scales } from '../objects/Scales';
+import { bounceOff, type Motion } from '../objects/bounce';
 import { Booster } from '../objects/Booster';
 import { prefs } from '../storage';
 import { label } from '../ui';
@@ -54,6 +55,8 @@ const OY = GAME_HEIGHT / 2;
 // Level*.unity > Bg: an 1800 x 1060 px texture (100 px/unit) scaled 0.86 x 0.7, tinted 195.
 // The texture is generated in code (levelBackground.ts).
 const BG = { w: 18 * 0.86, h: 10.6 * 0.7, tint: 0xc3c3c3 };
+// Dev, dragging the boy: how near an edge (share of the screen) the finger moves the camera, units/s.
+const PAN = { edge: 0.12, speed: 6 };
 
 // Frame.prefab: black unit squares around the play field (centre x, y, width, height). Ceil,
 // the walls and the floor are solid; LeftOver / RightOver are only black paint, so the boy can
@@ -89,6 +92,8 @@ export class LevelScene extends Phaser.Scene {
   private roomX = 0;
   /** A wide level's camera range along x (world units, from 0), or undefined. */
   private scrollMax?: number;
+  /** Dev: the camera is on its way back to the boy after a drag. */
+  private catchingUp = false;
   /** MovingLevel going up too (Level59): the camera follows y between 0 and this. */
   private scrollMaxY = 0;
   private roomY = 0;
@@ -166,6 +171,7 @@ export class LevelScene extends Phaser.Scene {
     this.boy = undefined;
     this.rock = undefined;
     this.zoomed = false;
+    this.catchingUp = false;
     this.roomXs = [0];
     this.roomX = 0;
     this.scrollMax = undefined;
@@ -304,7 +310,9 @@ export class LevelScene extends Phaser.Scene {
   private addLevelKeys() {
     const go = (step: number) => {
       const level = this.level + step;
-      if (this.scene.isActive() && level >= 1 && level <= TOTAL_LEVELS) this.scene.start('Level', { level });
+      if (!this.scene.isActive() || level < 1) return;
+      if (level > TOTAL_LEVELS) this.scene.start('Ending');
+      else this.scene.start('Level', { level });
     };
     const onKey = (step: number) => (e: KeyboardEvent) => !e.repeat && go(step);
     for (const key of ['ONE', 'NUMPAD_ONE']) this.input.keyboard?.on(`keydown-${key}`, onKey(-1));
@@ -348,6 +356,7 @@ export class LevelScene extends Phaser.Scene {
     for (const c of this.crates) c.update();
     for (const m of this.mirrors) m.update();
     for (const b of this.beams) b.update(this.mirrors, this.receivers, this.crates);
+    this.burn();
     for (const r of this.receivers) r.update(delta, this.beams.some((b) => b.target === r));
     const pressers = [...this.crates.filter((c) => !c.holder).map((c) => c.body), ...this.jumpers.map((j) => j.body)];
     for (const boy of this.boys) if (boy.alive) pressers.push(boy.body);
@@ -394,9 +403,17 @@ export class LevelScene extends Phaser.Scene {
     }
   }
 
+  /** The light sets off a bomb it falls on, and burns through the rope of a hung box. */
+  private burn() {
+    for (const beam of this.beams) {
+      if (beam.struck) this.bombs.find((b) => b.body === beam.struck)?.ignite();
+      for (const c of this.crates) if (c.rope && beam.crosses(...c.rope)) c.cut();
+    }
+  }
+
   private updateFans(delta: number) {
     for (const b of this.boys) b.wind = 0;
-    for (const f of this.fans) f.update(delta, this.boys, this.crates);
+    for (const f of this.fans) f.update(delta, this.boys, this.crates, this.bombs.filter((b) => !b.holder).map((b) => b.body));
     const running = this.fans.filter((f) => f.running);
     setWindSound(running.length === 0 || this.finished ? 0 : running.some((f) => f.felt) ? 1 : 0.35);
   }
@@ -411,8 +428,9 @@ export class LevelScene extends Phaser.Scene {
     // A bomb can be let go of in the air too.
     const bomb = this.bombs.find((b) => b.holder === boy);
     if (bomb) return bomb.putDown();
-    if (!boy.isGrounded) return;
-    const near = this.bombs.find((b) => b.isNear(boy));
+    if (!boy.isSettled) return;
+    const far = (b: Bomb) => Math.abs(b.body.position.x - boy.body.position.x);
+    const near = this.bombs.filter((b) => b.isNear(boy)).sort((a, b) => far(a) - far(b))[0];
     if (near) return near.pickUp(boy);
     const held = this.crates.find((c) => c.holder === boy) ?? this.carryKeys.find((k) => k.holder === boy);
     if (held) return held.putDown();
@@ -463,9 +481,17 @@ export class LevelScene extends Phaser.Scene {
 
   /**
    * Bouncing.OnCollisionEnter2D: the ball hitting a booster loses its fall and is thrown up
-   * (an impulse of `force` on its mass), with the jump sound; the booster punches.
+   * (an impulse of `force` on its mass), with the jump sound; the booster punches. Done after the
+   * step, as in Unity, when the ball has bounced off the slope: that gives its speed sideways.
    */
   private watchBouncing({ crate, force }: { crate: number; force: number }) {
+    let hit: Booster | undefined;
+    let before = { x: 0, y: 0 };
+    let after: Motion | undefined;
+    const remember = () => {
+      const ball = this.crates[crate]?.body;
+      if (ball) before = { x: ball.position.x, y: ball.position.y };
+    };
     const onHit = (e: { pairs: { bodyA: MBody; bodyB: MBody }[] }) => {
       const ball = this.crates[crate];
       if (!ball) return;
@@ -475,13 +501,34 @@ export class LevelScene extends Phaser.Scene {
         const other = a === ball.body ? b : b === ball.body ? a : undefined;
         const booster = other && this.boosters.find((x) => x.body === other);
         if (!booster) continue;
+        const { position: at, angularVelocity: spin, circleRadius, restitution, friction } = ball.body;
+        // The step it has just made, before the engine pushes it out of the triangle.
+        const step = { ...before, vx: at.x - before.x, vy: at.y - before.y, spin };
+        after = bounceOff(step, circleRadius!, booster.body, restitution, friction);
+        hit = booster;
         playSound('jump');
-        Body.setVelocity(ball.body, { x: ball.body.velocity.x, y: -mv(force / (ball.placement.ball?.mass ?? 10)) });
         booster.punch();
       }
     };
+    const throwUp = () => {
+      const ball = this.crates[crate];
+      if (!hit || !ball) return;
+      hit = undefined;
+      if (after) {
+        Body.setPosition(ball.body, { x: after.x, y: after.y });
+        Body.setAngularVelocity(ball.body, after.spin);
+      }
+      Body.setVelocity(ball.body, { x: after?.vx ?? ball.body.velocity.x, y: -mv(force / (ball.placement.ball?.mass ?? 10)) });
+    };
+    this.matter.world.on('beforeupdate', remember);
     this.matter.world.on('collisionstart', onHit);
-    this.events.once('shutdown', () => this.matter.world?.off('collisionstart', onHit));
+    this.matter.world.on('afterupdate', throwUp);
+    // The world may already be gone when the scene shuts down (it drops its listeners itself).
+    this.events.once('shutdown', () => {
+      this.matter.world?.off('beforeupdate', remember);
+      this.matter.world?.off('collisionstart', onHit);
+      this.matter.world?.off('afterupdate', throwUp);
+    });
   }
 
   /** Teleport.Clone (MovingObject): a copy of the box fades in on the target (CloneMovingObject). */
@@ -511,7 +558,8 @@ export class LevelScene extends Phaser.Scene {
 
   /** One boy dies: the level restarts (once, however many boys there are). */
   private die(boy: Boy) {
-    if (this.dying) return;
+    // Dev: nothing kills him while a finger holds him.
+    if (this.dying || boy.draggedBy) return;
     this.dying = true;
     boy.die(() => this.scene.restart({ level: this.level }));
   }
@@ -545,14 +593,43 @@ export class LevelScene extends Phaser.Scene {
     });
   }
 
+  /**
+   * Dev: dragged with a finger, he must not pull the camera along (it would move the place under
+   * the finger, and he would run away from it). It moves only while the finger is near an edge.
+   */
+  private panWhileDragging(boy: Boy, finger: Phaser.Input.Pointer) {
+    const { width, height } = this.cameras.main;
+    const step = (PAN.speed * this.game.loop.delta) / 1000;
+    const side = (at: number, size: number) => (at < size * PAN.edge ? -1 : at > size * (1 - PAN.edge) ? 1 : 0);
+    this.roomX = Phaser.Math.Clamp(this.roomX + side(finger.x, width) * step, 0, this.scrollMax!);
+    this.roomY = Phaser.Math.Clamp(this.roomY - side(finger.y, height) * step, 0, this.scrollMaxY);
+    this.catchingUp = true;
+    this.centerCamera();
+    boy.followFinger();
+  }
+
   /** MultiLevel.AdjustCameraPos: the camera on the room nearest the boy. */
   private followRoom() {
+    if (this.zoomed && this.boy && !!this.boy.draggedBy !== this.catchingUp) {
+      // Dev: a zoomed level's camera lets go of him too while a finger holds him.
+      this.catchingUp = !this.catchingUp;
+      if (this.catchingUp) this.cameras.main.stopFollow();
+      else this.cameras.main.startFollow(this.boy.sprite, true);
+    }
     if (this.scrollMax !== undefined && this.boy) {
+      if (this.boy.draggedBy) return this.panWhileDragging(this.boy, this.boy.draggedBy);
       // MovingLevel.Update: the camera on the boy's x, kept within 0..maxX.
       const bx = (this.boy.body.position.x - OX) / wu(1);
+      const from = { x: this.roomX, y: this.roomY };
       this.roomX = Phaser.Math.Clamp(bx, 0, this.scrollMax);
       const by = -(this.boy.body.position.y - OY) / wu(1);
       this.roomY = Phaser.Math.Clamp(by, 0, this.scrollMaxY);
+      if (this.catchingUp) {
+        // Let go after a drag: glides to him instead of jumping.
+        this.catchingUp = Math.hypot(this.roomX - from.x, this.roomY - from.y) > 0.05;
+        this.roomX = Phaser.Math.Linear(from.x, this.roomX, 0.15);
+        this.roomY = Phaser.Math.Linear(from.y, this.roomY, 0.15);
+      }
       this.centerCamera();
       return;
     }
@@ -588,8 +665,8 @@ export class LevelScene extends Phaser.Scene {
     if (layout?.scroll) {
       // Bg stretched across the whole level (its localScale.x instead of 0.86).
       // Some levels piece it together from several (Level63: two rooms and a shaft between).
-      for (const { x, scaleX, y = 0, scaleY = 0.7 } of [layout.scroll.bg].flat()) {
-        this.add.image(OX + wx(x), OY + wy(y), 'level-bg').setDisplaySize(wu((BG.w / 0.86) * scaleX), wu((BG.h / 0.7) * scaleY)).setTint(BG.tint);
+      for (const { x, scaleX, y = 0, scaleY = 0.7, flipY = false } of [layout.scroll.bg].flat()) {
+        this.add.image(OX + wx(x), OY + wy(y), 'level-bg').setDisplaySize(wu((BG.w / 0.86) * scaleX), wu((BG.h / 0.7) * scaleY)).setFlipY(flipY).setTint(BG.tint);
       }
       this.scrollMax = layout.scroll.maxX;
       this.scrollMaxY = layout.scroll.maxY ?? 0;
@@ -776,12 +853,13 @@ export class LevelScene extends Phaser.Scene {
       this.decks[i].riders.push(key);
     });
 
-    this.cracked = (layout.cracked ?? []).map((p) => new CrackedWall(this, OX, OY, p));
+    this.cracked = (layout.cracked ?? []).map((p) => new CrackedWall(this, OX, OY, p, () => p.action && this.runAction(p.action)));
     this.fans = (layout.fans ?? []).map((p) => new Fan(this, OX, OY, p));
     this.bombs = (layout.bombs ?? []).map(
-      (p) => new Bomb(this, OX, OY, p, { boys: () => this.boys, walls: () => this.cracked, boxes: () => this.crates, kill: (b) => this.die(b) }),
+      (p) => new Bomb(this, OX, OY, p, { boys: () => this.boys, walls: () => this.cracked, boxes: () => this.crates, bombs: () => this.bombs, kill: (b) => this.die(b) }),
     );
     this.ropes = (layout.ropes ?? []).map((p) => new Rope(this, OX, OY, p));
+    if (this.fans.length) for (const r of this.ropes) r.windAt = (x, y) => this.fans.reduce((s, f) => s + f.pushAt(x, y), 0);
 
     this.boy = new Boy(this, OX, OY, layout.boy.x, layout.boy.y, layout.boy.walkIn ?? true);
     if (layout.boyTune) this.boy.tune(layout.boyTune);
@@ -896,6 +974,8 @@ export class LevelScene extends Phaser.Scene {
       lasers: this.lasers,
       beams: this.beams,
       mirrors: this.mirrors,
+      fans: this.fans,
+      ropes: this.ropes,
       addKey: (x, y) => {
         const k = new Key(this, OX, OY, x, y);
         this.keys.push(k);
@@ -939,6 +1019,7 @@ export class LevelScene extends Phaser.Scene {
       boy: this.boy,
       toggleGravity: () => this.toggleGravity(),
       openDoor: () => this.door?.open(),
+      openSideDoor: () => this.sideDoor?.open(),
       decks: this.decks, slides: this.slides, toggles: this.toggles, teleports: this.teleports, switchers: this.switchers, buttons: this.buttons, keys: this.keys };
   }
 
@@ -965,7 +1046,7 @@ export class LevelScene extends Phaser.Scene {
     const next = this.level + 1;
     if (next > prefs.reachedLevel) prefs.reachedLevel = next;
     this.time.delayedCall(400, () => {
-      if (next > TOTAL_LEVELS) this.scene.start('Menu');
+      if (next > TOTAL_LEVELS) this.scene.start('Ending');
       else this.scene.restart({ level: next });
     });
   }

@@ -2,7 +2,7 @@ import type { Key } from '../objects/Key';
 import type { Shuriken } from '../objects/Shuriken';
 import { wu } from '../world';
 import { BOY_START, DOOR, prefab, ROOM_DECOR, type Wood } from './common';
-import { keyCounter, later } from './keyCounter';
+import { keyCounter, later, showLeft } from './keyCounter';
 import type { LevelApi, LevelLayout } from './layout';
 
 const SOLID: Wood[] = [
@@ -17,7 +17,10 @@ const KEYS = 8;
 // Bounds.Expand(1): half a unit on every side.
 const MARGIN = 0.5;
 
-/** Level58: keys one at a time; three shurikens turn up at random, each gone after 3 s, the next 1 s later. */
+/**
+ * Level58: keys one at a time; three shurikens turn up at random, each gone after 3 s, the next 1 s later,
+ * until the last key (the owner's choice; in Unity they go on).
+ */
 function start(lv: LevelApi) {
   const { scene } = lv;
   let left = KEYS;
@@ -51,11 +54,15 @@ function start(lv: LevelApi) {
     if (key) {
       if (!key.picked) return later(scene, 0.25, check);
       left--;
-      text.setText(String(left));
+      showLeft(text, left);
       lv.removeKey(key);
       key = undefined;
     }
-    if (left < 1) return lv.openDoor();
+    if (left < 1) {
+      for (const s of lances) s.vanish(() => lv.removeShuriken(s));
+      lances.length = 0;
+      return lv.openDoor();
+    }
     const p = place(KEYS_ZONE);
     key = lv.addKey(p.x, p.y);
     later(scene, 0.25, check);
@@ -64,12 +71,14 @@ function start(lv: LevelApi) {
 
   // Level58.CreateLance: fades in where there is room, gone after 3 s, another 1 s later.
   const lance = () => {
+    if (left < 1) return;
     const p = place(LANCES_ZONE);
     const s = lv.addShuriken(p);
     s.image.setAlpha(0);
     scene.tweens.add({ targets: s.image, alpha: 1, duration: 500 });
     lances.push(s);
     later(scene, 3, () => {
+      if (left < 1) return;
       lances.splice(lances.indexOf(s), 1);
       lv.removeShuriken(s);
       later(scene, 1, lance);
@@ -82,7 +91,7 @@ function start(lv: LevelApi) {
 
 /**
  * Level58.unity: eight keys turn up one at a time at random; three shurikens appear at random
- * places, each for 3 s. A spring helps up. After the last key the door opens.
+ * places, each for 3 s. Two springs help up. After the last key the door opens.
  */
 export const randomShurikens: LevelLayout = {
   rock: {
@@ -110,7 +119,8 @@ export const randomShurikens: LevelLayout = {
     ['wood_6', { ...ROOM_DECOR[6][1], x: -0.14 }],
     ...SOLID,
   ],
-  jumpers: [{ x: -3.679297, y: -2.214 }],
+  // The second one is new in the port: a single spring had to be pushed to and fro (the owner's choice).
+  jumpers: [{ x: -3.679297, y: -2.214 }, { x: 3.88, y: -2.214 }],
   door: DOOR,
   onStart: start,
   boy: BOY_START,

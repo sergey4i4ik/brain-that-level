@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 82 84">
-  <!-- wood_38 (wood.png 82x84): a black right triangle, its upright side on the left; the corners
-       of Booster.prefab's polygon collider (-0.4, 0.42), (-0.4, -0.38), (0.42, -0.38). -->
-  <path d="M 1 0 L 2.5 1.2 L 81.6 79.4 L 82 82.5 L 79.5 84 L 2 84 L 0 82 L 0 1.5 Z" fill="#000"/>
+  <!-- wood_38 (wood.png 82x84): a black right triangle, its upright side on the left, cracked at the
+       edges; the corners of Booster.prefab's polygon collider (-0.4, 0.42), (-0.4, -0.38), (0.42, -0.38). -->
+  <path d="M1 3.2Q1.6 .8 4.4 2.6L38.4 36.4L31 38.6L22 40.9L33 40.2L41.6 39.6L80.4 77.6Q81.6 81.4 78.6 82.2L23.2 82.2L24 79.6L29 75.8L22.6 79L18 82.2L5 82.2L9.4 77.8L15 73.6L8 76.4L1 78.8L1 36L3.6 34.6L7.2 33.3L1 33Z" fill="#000"/>
 </svg>

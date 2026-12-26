@@ -1,0 +1,1 @@
+T.go(-4.7);T.jump(1,-3.7);T.log('plank');T.go(-3.2);T.jump(1);T.log('rope');T.swing(-1,.7,.62);T.log('fly');T.land(-1);T.log('left');T.shot('rope-in-wind-1');T.go(-3.2);T.jump(1);T.log('rope');T.swing(1,.9,.75,1.2);T.log('fly');T.land(1);T.log('right');T.go(5.15);T.wait(.5);T.finish();

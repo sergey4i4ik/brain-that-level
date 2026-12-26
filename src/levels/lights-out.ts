@@ -19,9 +19,19 @@ function start(lv: LevelApi) {
   });
 }
 
+/** shurikens[0]: the one along the floor. */
+const FLOOR = 0;
+
+/** The lever: the door opens and, new in the port, the shuriken on the floor goes for good. */
+function switched(lv: LevelApi) {
+  lv.openDoor();
+  lv.shurikens[FLOOR].vanish();
+}
+
 /**
  * Level62.unity: small shurikens glide back and forth (one along the floor, three up and down),
- * and every few seconds the room goes dark. The lever up on the left opens the door.
+ * and every few seconds the room goes dark. The lever up on the left opens the door
+ * and clears the floor of its shuriken.
  */
 export const lightsOut: LevelLayout = {
   rock: {
@@ -65,7 +75,7 @@ export const lightsOut: LevelLayout = {
     { x: 2.45, y: 0.99, scale: 0.4, turn: 1, move: { from: 2.82, to: 0.41, duration: 3, vertical: true } },
     { x: -1.42, y: 1.86, scale: 0.4, turn: 1, move: { from: 2.82, to: 0.47, duration: 3, vertical: true } },
   ],
-  switchers: [{ x: -4.233, y: 2.693, mirror: true, action: 'openDoor' }],
+  switchers: [{ x: -4.233, y: 2.693, mirror: true, action: switched }],
   door: DOOR,
   onStart: start,
   boy: BOY_START,

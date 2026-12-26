@@ -20,6 +20,9 @@ const BAR = { x: BOARD.right - 34, y: BOARD.top + 40, w: 8, h: 610 };
 
 const DRAG_THRESHOLD = 12;
 
+/** TEMPORARY, false before release: every level can be opened from here, in the APK too. */
+const ALL_OPEN = true;
+
 export class LevelsScene extends UIScene {
   private gridCam?: Phaser.Cameras.Scene2D.Camera;
   private scrollY = 0;
@@ -68,11 +71,11 @@ export class LevelsScene extends UIScene {
       const x = ox + FIRST.x + col * CELL.stepX;
       const y = FIRST.y + row * CELL.stepY;
 
-      const state = i === reached ? 'glow' : i < reached ? 'plain' : 'dim';
+      const state = i === reached ? 'glow' : i < reached || ALL_OPEN ? 'plain' : 'dim';
       const frame = plate(this, x, y, CELL.w, CELL.h, state, i);
       const num = label(this, x, y, String(i), NUMBER_SIZE, { bold: false, color: NUMBER_COLOR[state] });
       gridObjects.push(frame, num);
-      if (i > reached) continue;
+      if (i > reached && !ALL_OPEN) continue;
 
       const zone = button(this, x, y, CELL.w + 20, CELL.h + 20, () => this.playLevel(i), [frame, num], {
         canClick: () => !this.dragged,

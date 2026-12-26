@@ -3,7 +3,7 @@ import type { Key } from '../objects/Key';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { wu } from '../world';
 import { BOY_START, DOOR, prefab, ROOM_DECOR, type Wood } from './common';
-import { keyCounter, later } from './keyCounter';
+import { keyCounter, later, showLeft } from './keyCounter';
 import type { LevelApi, LevelLayout } from './layout';
 
 const SOLID: Wood[] = [
@@ -34,6 +34,7 @@ const random = (z: Zone) => ({ x: z.x + (Math.random() - 0.5) * z.w, y: z.y + (M
 /**
  * Level64: keys one at a time, somewhere clear of the woods (six to get), while three black holes
  * come and go at random, never close to one another. One that catches the boy restarts the level.
+ * After the last key they close for good (the owner's choice; in Unity they go on).
  */
 function start(lv: LevelApi) {
   const { scene } = lv;
@@ -70,11 +71,14 @@ function start(lv: LevelApi) {
     if (key) {
       if (!key.picked) return later(scene, 0.25, check);
       left--;
-      text.setText(String(left));
+      showLeft(text, left);
       lv.removeKey(key);
       key = undefined;
     }
-    if (left < 1) return lv.openDoor();
+    if (left < 1) {
+      for (const h of [...holes]) h.close();
+      return lv.openDoor();
+    }
     const p = place(KEYS_ZONE, nearWood);
     key = lv.addKey(p.x, p.y);
     later(scene, 0.25, check);
@@ -84,7 +88,7 @@ function start(lv: LevelApi) {
   // Level64.CreateWhole / OnWholeRemove: each one gone is replaced; BlackWhole.Kill restarts the
   // level after it took the boy.
   const hole = () => {
-    if (lv.over && !holes.length) return;
+    if (left < 1 || (lv.over && !holes.length)) return;
     const p = place(HOLES_ZONE, nearHole);
     const h = new BlackHole(scene, OX, OY, p.x, p.y, (h, sucked) => {
       holes.splice(holes.indexOf(h), 1);

@@ -103,7 +103,7 @@ export const STANDING: Pose = { ...FRONT, hx: 34 };
 export const FEET = 91.6;
 
 /** Facing right (the picture is mirrored for left): head and eyes turned, a narrower body. */
-const SIDE: Pose = {
+export const SIDE: Pose = {
   ...FRONT,
   hx: 35,
   shade: 0.72,
@@ -187,7 +187,7 @@ const DOWN: Key[] = [
 
 // Walking (walk.anim, 0.5 s loop): a full stride, legs swinging with the knee bending on the
 // way forward, arms swinging against the legs, a slight bob.
-function walkPose(t: number): Pose {
+export function walkPose(t: number): Pose {
   const a = (t / 0.5) * Math.PI * 2;
   const leg = (ph: number): Limb => {
     const thigh = 26 * Math.sin(ph);

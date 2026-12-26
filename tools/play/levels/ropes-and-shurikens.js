@@ -1,0 +1,2 @@
+const calm=()=>{T.until(()=>{const r=T.rope();T.H().move(r.spin>0?-1:1);return Math.abs(r.spin)<.03&&Math.abs(r.angle)<.16},900);T.move(0)};
+T.go(-5.1);T.jump(1);T.log('r1');T.wait(49/60);T.shot('ropes-and-shurikens-1');T.swing(1,.6,.42);T.shot('ropes-and-shurikens-2');T.land(1);if(!T.rope())throw 'missed 2';T.log('r2');calm();T.wait(.3);T.swing(1,.6,.42);T.land(1);if(!T.rope())throw 'missed 3';T.log('r3');calm();T.swing(1,.7,.5);T.land(1,5.25);T.log('btn');T.wait(.5);T.finish();

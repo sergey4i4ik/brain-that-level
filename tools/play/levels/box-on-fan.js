@@ -1,0 +1,3 @@
+T.go(-4.05);T.move(1);T.until(q=>q.x>-3.95);T.move(0);T.until(q=>q.f>0);T.land(1,-2);T.log('plank');T.move(1);T.until(()=>T.box().x>.6);T.until(()=>T.box().b<-2.3||1);T.move(0);T.wait(1);T.log('box '+T.box().x.toFixed(2));
+T.move(-1);T.until(q=>q.x<-2.7);T.until(q=>q.g);T.move(0);T.go(-3.75);T.move(-1);T.until(q=>q.x<-3.9);T.move(0);T.until(q=>q.f>-.6);T.land(-1,-5.6);T.log('ledge');T.move(-1);T.until(()=>T.S().switchers[0].isOn);T.move(1);T.until(q=>q.x>-5);T.until(q=>q.g);T.runjump(1,-4.6);T.log('back');
+T.move(1);T.until(()=>T.box().x>3.2,1500);T.shot('box-on-fan-1');T.move(-1);T.step(20);T.jump(1);T.log('onbox');T.finish();

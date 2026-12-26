@@ -33,6 +33,8 @@ export interface TeleportPlacement {
   baseY?: number;
   /** Not there until the level shows it (an inactive GameObject: Level40.ShowTeleport). */
   hidden?: boolean;
+  /** Only a picture (its collider is off): a boy who comes out of it falls straight through. */
+  hollow?: boolean;
   /** Index of the paired teleport in the level's list (none: it only receives). */
   target?: number;
   /**
@@ -53,6 +55,7 @@ export class Teleport {
   private static busy = new Set<Boy>();
   private parts: Phaser.GameObjects.Components.Visible[] = [];
   private body: MBody;
+  private hollow: boolean;
   private frame: Phaser.GameObjects.Rectangle;
   private bg: Phaser.GameObjects.Rectangle;
   readonly cloner: boolean;
@@ -81,6 +84,8 @@ export class Teleport {
     ));
     this.base = { x: cx, y: by, top: body.bounds.min.y, halfW: (body.bounds.max.x - body.bounds.min.x) / 2 };
     Teleport.busy.clear();
+    this.hollow = !!p.hollow;
+    if (this.hollow) this.body.collisionFilter.mask = 0;
     if (p.hidden) this.setActive(false);
   }
 
@@ -99,14 +104,15 @@ export class Teleport {
     return boys.some((b) => b.alive && this.isStandingOn(b)) || boxes.some((b) => this.bodyOn(b));
   }
 
-  /** A box cloner, every frame: a box set down in its middle is copied onto the target. */
+  /**
+   * A box cloner, every frame: a box set down in its middle is copied onto the target; taken off
+   * and set down again, copied again. boxes: those not in someone's hands.
+   */
   updateBoxes(boxes: MBody[], boys: Boy[]) {
     if (!this.active || !this.clonesBoxes || !this.target?.active) return;
+    for (const b of this.arrivedBoxes) if (!boxes.includes(b) || !this.bodyOn(b)) this.arrivedBoxes.delete(b);
     for (const b of boxes) {
-      if (!this.bodyOn(b)) {
-        this.arrivedBoxes.delete(b);
-        continue;
-      }
+      if (!this.bodyOn(b)) continue;
       if (this.arrivedBoxes.has(b)) continue;
       if (Math.hypot(b.position.x - this.base.x, b.position.y - this.base.y) / wu(1) >= CENTRE_RANGE + 0.2) continue;
       this.arrivedBoxes.add(b);
@@ -176,6 +182,8 @@ export class Teleport {
     this.arrived.add(boy);
     const b = boundsOf(boy.body);
     boy.carry(this.base.x - boy.body.position.x, this.base.top - b.bottom);
+    // Nothing under his feet: no jumping off the air in the first moment.
+    if (this.hollow) boy.doomed = true;
     this.scene.tweens.add({ targets: boy.sprite, alpha: 1, duration: FADE_MS });
   }
 }

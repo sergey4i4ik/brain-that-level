@@ -78,6 +78,7 @@ export const trapTower: LevelLayout = {
     ['vines-3', { x: 5.1, y: 11.11, scale: 1.08, flip: true }],
     ['vines-5', { x: -6.56, y: 8.1, scale: 0.92, angle: 15 }],
     ['branch-4', { x: -6.56, y: 3.45, angle: 1 }],
+    ['twig-7', { x: -7.0, y: 0.05, scale: 1.15, flip: true }],
     ['twig-1', { x: 6.54, y: 7.35, scale: 0.94, flip: true, angle: -29 }],
     ['branch-5', { x: 6.54, y: 1.76, scale: 0.96, angle: -14 }],
     ['branch-3', { x: 6.54, y: -0.9, scale: 0.93, flip: true, angle: -30 }],

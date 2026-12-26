@@ -1,23 +1,37 @@
 import Phaser from 'phaser';
+import { wu } from '../world';
 import { BOY_START, decorMoved, prefab } from './common';
 import type { LevelApi, LevelLayout } from './layout';
 
 /**
- * Level49.SpecialKey: in the air with a key that touches the other boy, the key goes into his
- * hands; otherwise the usual pick up / put down.
+ * The boys may be this far apart (units) for the key to be handed over. In Unity the key itself had
+ * to touch the other one, which often failed with the boys side by side or head to head.
+ */
+const REACH = 0.3;
+
+/**
+ * Level49.SpecialKey: with a key and close to the other boy, it goes into his hands; otherwise the
+ * usual pick up / put down. While the other one holds a key, it goes back to its place (the
+ * owner's choice: in Unity he kept a wrong one for good).
  */
 function special(lv: LevelApi) {
+  if (lv.over) return;
   const [boy, clone] = lv.boys;
+  const passed = lv.carryKeys.find((k) => k.holder === clone);
+  if (passed) return passed.putDown();
   const key = lv.carryKeys.find((k) => k.holder === boy);
-  if (!key || boy.isGrounded) return lv.pickPut();
-  if (clone.alive && Phaser.Geom.Rectangle.Overlaps(key.image.getBounds(), clone.rect)) key.handTo(clone);
+  if (key && clone.alive) {
+    const reach = Phaser.Geom.Rectangle.Inflate(Phaser.Geom.Rectangle.Clone(clone.rect), wu(REACH), wu(REACH));
+    if (Phaser.Geom.Rectangle.Overlaps(boy.rect, reach) || Phaser.Geom.Rectangle.Overlaps(key.image.getBounds(), reach)) return key.handTo(clone);
+  }
+  lv.pickPut();
 }
 
 /**
  * Level49.unity (multiBoys Async, canPickKey): a second boy walks upside down along the ceiling,
  * always the other way. The door is up on the right, out of the first boy's reach: he picks up a
  * key (only one of the four is right), jumps and hands it over to the other, who brings it to the
- * door. Spikes rise and sink in the floor and in the ceiling.
+ * door. The special button again sends the key he holds back to its place. Spikes rise and sink in the floor and in the ceiling.
  */
 export const ceilingBoy: LevelLayout = {
   controls: { special: true },

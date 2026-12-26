@@ -6,7 +6,7 @@ import type { LevelLayout } from './layout';
 const BALL = 0;
 
 /**
- * Level61.unity: a bouncing ball hangs still under the ceiling; the special key lets it fall
+ * Level61.unity: a bouncing ball hangs still in the tube under the ceiling; the special key lets it fall
  * (from the start again each time). Triangles bounce it up: two on the floor the boy can push
  * along their red lines, and one in the middle driven from the joystick on the start shelf (left,
  * right; the middle button turns it). The ball has to land on the button on the exit's shelf.
@@ -41,9 +41,11 @@ export const bouncingBall: LevelLayout = {
     prefab('wood_22', -7.25, -2.28),
     prefab('wood_42', -4.61, -0.54),
   ],
-  tube: { x: -6.86, y: 0.04 },
-  crates: [{ x: -2.93, y: 3.06, ball: { scale: 1.8, mass: 0.36745328, bounce: 0.8, damping: 0 } }],
-  bouncing: { crate: BALL, force: 3 },
+  // The prefab's parts are at (3.94, 3.05) from its root, which is at (-6.86, 0.04): the ball hangs in it.
+  tube: { x: -2.92, y: 3.09 },
+  crates: [{ x: -2.93, y: 3.06, ball: { scale: 1.8, mass: 0.36745328, bounce: 0.8, damping: 0.1 } }],
+  // 3 in Unity: a touch less here, so that the last jump clears the ceiling on its way to the button.
+  bouncing: { crate: BALL, force: 2.9 },
   boosters: [
     { x: -5, y: -1.79, angle: 21, line: [-4.18, -1.79, 2.54], moveable: true },
     { x: -1.52, y: -1.79, angle: 72, line: [1.73, -1.79, 6.96], moveable: true },

@@ -24,8 +24,11 @@ export interface ShurikenPlacement {
   scale?: number;
   /** Seconds per turn (rotateSpeed). */
   turn?: number;
-  /** Vanishes and comes back (isHidding): seconds shown first, seconds away. */
-  hiding?: { start?: number; away?: number };
+  /**
+   * Vanishes and comes back (isHidding): seconds shown first, seconds away. onCall: not by itself,
+   * only once each time the level says so (hideSelf). slow: all of it this many times slower.
+   */
+  hiding?: { start?: number; away?: number; onCall?: boolean; slow?: number };
   /**
    * Carried back and forth (a LanceMover: FloatingDeckScript): x (or y when vertical) runs to
    * `to` first, then between `from` and `to`, seconds per run.
@@ -41,6 +44,8 @@ export function preloadShuriken(load: Phaser.Loader.LoaderPlugin) {
 export class Shuriken {
   private timer?: Phaser.Time.TimerEvent;
   private awayMs = 2000;
+  private slow = 1;
+  private onCall = false;
   private scene!: Phaser.Scene;
   readonly image: Phaser.GameObjects.Image;
   /** Can kill: shown, or fading out. */
@@ -73,9 +78,11 @@ export class Shuriken {
         onComplete: () => scene.tweens.add({ targets: this.image, [key]: from, duration: ms, ease: 'Linear', yoyo: true, repeat: -1 }),
       });
     }
-    this.awayMs = (p.hiding?.away ?? 2) * 1000;
+    this.slow = p.hiding?.slow ?? 1;
+    this.awayMs = (p.hiding?.away ?? 2) * 1000 * this.slow;
     this.scene = scene;
-    if (p.hiding) this.hideAfter(scene, (p.hiding.start ?? 2) * 1000, this.awayMs);
+    this.onCall = !!p.hiding?.onCall;
+    if (p.hiding && !this.onCall) this.hideAfter(scene, (p.hiding.start ?? 2) * 1000 * this.slow, this.awayMs);
   }
 
   /** LanceScript.HideSelf: fades away now (Level53's lever), back after its usual time away. */
@@ -86,26 +93,35 @@ export class Shuriken {
     this.hideAfter(this.scene, 0, this.awayMs);
   }
 
-  /** Shown for showMs, then fades out, stays away for awayMs, fades back in, and repeats. */
+  /** Harmless at once, and fades away for good. */
+  vanish(onGone?: () => void) {
+    this.active = false;
+    this.timer?.remove();
+    this.scene.tweens.killTweensOf(this.image);
+    this.scene.tweens.add({ targets: this.image, alpha: 0, duration: FADE_MS, onComplete: () => onGone?.() });
+  }
+
+  /** Shown for showMs, then fades out, stays away for awayMs, fades back in, and repeats (unless onCall). */
   private hideAfter(scene: Phaser.Scene, showMs: number, awayMs: number) {
+    const fadeMs = FADE_MS * this.slow;
     this.timer = scene.time.delayedCall(showMs, () => {
       scene.tweens.add({
         targets: this.image,
         alpha: 0,
-        duration: FADE_MS,
+        duration: fadeMs,
         onUpdate: () => (this.active = this.image.alpha >= KILL_ALPHA.out),
         onComplete: () => {
           this.active = false;
           // showBackTime counts from the start of the fade-out (LanceScript.HideSelf).
-          this.timer = scene.time.delayedCall(Math.max(0, awayMs - FADE_MS), () => {
+          this.timer = scene.time.delayedCall(Math.max(0, awayMs - fadeMs), () => {
             scene.tweens.add({
               targets: this.image,
               alpha: 1,
-              duration: FADE_MS,
+              duration: fadeMs,
               onUpdate: () => (this.active = this.image.alpha > KILL_ALPHA.in),
               onComplete: () => {
                 this.active = true;
-                this.hideAfter(scene, SHOW_AGAIN_MS, awayMs);
+                if (!this.onCall) this.hideAfter(scene, SHOW_AGAIN_MS * this.slow, awayMs);
               },
             });
           });

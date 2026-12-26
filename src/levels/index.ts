@@ -83,6 +83,24 @@ import { seesaw } from './seesaw';
 import { mirrors } from './mirrors';
 import { wind } from './wind';
 import { bomb } from './bomb';
+import { ropeOverWall } from './rope-over-wall';
+import { boxOnFan } from './box-on-fan';
+import { bombShelf } from './bomb-shelf';
+import { twoMirrorBoxes } from './two-mirror-boxes';
+import { laserFuse } from './laser-fuse';
+import { ropeInWind } from './rope-in-wind';
+import { bombLift } from './bomb-lift';
+import { bombOnRope } from './bomb-on-rope';
+import { floatingMirror } from './floating-mirror';
+import { cutTheRope } from './cut-the-rope';
+import { bombChain } from './bomb-chain';
+import { bombSlot } from './bomb-slot';
+import { ropesAndShurikens } from './ropes-and-shurikens';
+import { jetStream } from './jet-stream';
+import { highRope } from './high-rope';
+import { bombThroughBeam } from './bomb-through-beam';
+import { bombFromRope } from './bomb-from-rope';
+import { allTogether } from './all-together';
 
 /** Every level by name. The playing order is in order.ts; add one with tools/register-level.mjs. */
 const LAYOUTS = {
@@ -169,6 +187,24 @@ const LAYOUTS = {
   mirrors,
   wind,
   bomb,
+  'rope-over-wall': ropeOverWall,
+  'box-on-fan': boxOnFan,
+  'bomb-shelf': bombShelf,
+  'two-mirror-boxes': twoMirrorBoxes,
+  'laser-fuse': laserFuse,
+  'rope-in-wind': ropeInWind,
+  'bomb-lift': bombLift,
+  'bomb-on-rope': bombOnRope,
+  'floating-mirror': floatingMirror,
+  'cut-the-rope': cutTheRope,
+  'bomb-chain': bombChain,
+  'bomb-slot': bombSlot,
+  'ropes-and-shurikens': ropesAndShurikens,
+  'jet-stream': jetStream,
+  'high-rope': highRope,
+  'bomb-through-beam': bombThroughBeam,
+  'bomb-from-rope': bombFromRope,
+  'all-together': allTogether,
 } satisfies Record<string, LevelLayout>;
 
 export type LevelName = keyof typeof LAYOUTS;

@@ -39,6 +39,9 @@ const JUMP_MAX_VY = 0.5;
 const GROUND_GRACE_MS = 80;
 /** A jump pressed this long after stepping off an edge still goes off. */
 const COYOTE_MS = 100;
+/** Out of contact this short a time (ms) and this slow (px per step) he still counts as standing: isSettled. */
+const SETTLE_MS = 200;
+const SETTLE_VY = 1.5;
 // Boy.prefab Rigidbody2D mass; his material has no friction (Boy.physicsMaterial2D).
 const MASS = 2;
 // Death: he bursts into pieces that fly out, fall and fade; then the level restarts (Unity: a
@@ -117,6 +120,8 @@ export class Boy {
   /** Takes the controls (false: an idle boy waiting for his turn). */
   private controlled = true;
   private frozen = false;
+  /** Cannot jump any more (stepped on a plank that drops: nothing saves him). */
+  doomed = false;
   private move: -1 | 0 | 1 = 0;
   private wantJump = false;
   /** Jumps in the air too (BoyScript.canMultiJump: LevelScript.canBoyMultiJump). */
@@ -133,6 +138,8 @@ export class Boy {
   /** Picture centre above the body centre (px). */
   private lift: number;
   private dragging = false;
+  /** Dev: the finger holding him, and where on him it is (px). */
+  private grip?: { pointer: Phaser.Input.Pointer; dx: number; dy: number };
   private lastGrounded = 0;
   /** Holding a rope: which side of him it is on, and how far (px) he still is from his place on it. */
   private hanging?: { side: -1 | 1; dx: number; dy: number; fresh: boolean };
@@ -177,6 +184,14 @@ export class Boy {
   /** Standing on something (BoyScript.isGrounded). */
   get isGrounded() {
     return this.ground.length > 0 || this.onButton || this.onDeck || this.onBoard;
+  }
+
+  /**
+   * Standing, for the special button. Having landed he still trembles for a moment, out of contact
+   * for some frames at a time, and a press just then must not be lost.
+   */
+  get isSettled() {
+    return this.isGrounded || (this.scene.time.now - this.lastGrounded < SETTLE_MS && Math.abs(this.body.velocity.y) < SETTLE_VY);
   }
 
   /** Axis-aligned box of his collider. */
@@ -248,24 +263,38 @@ export class Boy {
     const sprite = this.sprite;
     sprite.setInteractive({ draggable: true, useHandCursor: true });
     const body = this.body as MBody & { ignoreGravity: boolean };
-    sprite.on('dragstart', () => {
+    sprite.on('dragstart', (pointer: Phaser.Input.Pointer) => {
       if (!this.alive) return;
+      const at = pointer.positionToCamera(this.scene.cameras.main) as Phaser.Math.Vector2;
+      this.grip = { pointer, dx: sprite.x - at.x, dy: sprite.y - at.y };
       this.dropRope();
       this.airVx = 0;
       this.started = true;
+      this.doomed = false;
       this.dragging = true;
       body.ignoreGravity = true;
     });
-    sprite.on('drag', (_p: Phaser.Input.Pointer, x: number, y: number) => {
-      if (!this.alive) return;
-      Body.setPosition(body, { x, y: y + this.lift });
-      this.setVelocity(0, 0);
-    });
+    sprite.on('drag', () => this.followFinger());
     sprite.on('dragend', () => {
       this.dragging = false;
+      this.grip = undefined;
       body.ignoreGravity = false;
       this.setVelocity(0, 0);
     });
+  }
+
+  /** Dev: the finger dragging him, if any. */
+  get draggedBy() {
+    return this.grip?.pointer;
+  }
+
+  /** Dev: under the finger holding him, wherever the camera is now. */
+  followFinger() {
+    if (!this.grip || !this.alive) return;
+    const { pointer, dx, dy } = this.grip;
+    const at = pointer.positionToCamera(this.scene.cameras.main) as Phaser.Math.Vector2;
+    Body.setPosition(this.body, { x: at.x + dx, y: at.y + dy + this.lift });
+    this.setVelocity(0, 0);
   }
 
   /** Can hold a rope: in play, at the controls and the right way up. */
@@ -516,7 +545,7 @@ export class Boy {
     // nothing: he must land first.
     const now = this.scene.time.now;
     if (grounded && (this.onButton || this.onDeck || this.onBoard || Math.abs(vy) < mv(JUMP_MAX_VY))) this.lastCouldJump = now;
-    if (this.wantJump && (this.multiJump || now - this.lastCouldJump <= COYOTE_MS)) {
+    if (this.wantJump && !this.doomed && (this.multiJump || now - this.lastCouldJump <= COYOTE_MS)) {
       this.lastCouldJump = -Infinity;
       vy = -mv(this.jumpSpeed) * up;
       playSound('jump');
@@ -543,7 +572,12 @@ export class Boy {
     // gradually and friction holds it below his walking pace. Matter would just shove it at his
     // speed, so the exchange is done here and he moves on with the box.
     const pushed = contacts.find((c) => !c.other.isStatic && c.nx * this.move > 0.5);
-    if (pushed) {
+    if (pushed?.other.label === 'bomb') {
+      // Too heavy to roll along with his feet: he stops at it, to jump over it or pick it up.
+      const o = pushed.other;
+      vx = 0;
+      if (o.velocity.x * this.move > 0) Body.setVelocity(o, { x: 0, y: o.velocity.y });
+    } else if (pushed) {
       const o = pushed.other;
       vx = (MASS * vx + o.mass * o.velocity.x) / (MASS + o.mass);
       Body.setVelocity(o, { x: vx, y: o.velocity.y });

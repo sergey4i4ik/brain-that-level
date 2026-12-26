@@ -2,10 +2,36 @@ import Phaser from 'phaser';
 import type { Boy } from './Boy';
 import { wu, wx, wy } from '../world';
 
-// BlackWhole.prefab: Unity's round sprite (1 unit across) at 1.3, almost black (26, 26, 26),
-// with a trigger circle of radius 0.5 (0.65 units).
-const SIZE = 1.3;
-const COLOR = 0x1a1a1a;
+// BlackWhole.prefab: Unity's round sprite (1 unit across) at 1.3, with a trigger circle of radius
+// 0.5 (0.65 units). Almost black all over there; here pitch black in the middle and going over to
+// the room's grey at the edge, and 13% larger (the owner's choice). The picture is as large as the trigger.
+const SIZE = 1.47;
+const TEXTURE = 'black-hole';
+/** [distance from the middle 0..1, grey, opacity]. */
+const SHADES: [number, number, number][] = [
+  [0, 0, 1],
+  [0.38, 0, 1],
+  [0.55, 14, 0.97],
+  [0.72, 40, 0.86],
+  [0.86, 72, 0.6],
+  [0.95, 96, 0.26],
+  [1, 110, 0],
+];
+
+function texture(scene: Phaser.Scene) {
+  if (!scene.textures.exists(TEXTURE)) {
+    const size = Math.round(wu(SIZE));
+    const canvas = scene.textures.createCanvas(TEXTURE, size, size)!;
+    const ctx = canvas.getContext();
+    const r = size / 2;
+    const shade = ctx.createRadialGradient(r, r, 0, r, r, r);
+    for (const [at, grey, alpha] of SHADES) shade.addColorStop(at, `rgba(${grey},${grey},${grey},${alpha})`);
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, size, size);
+    canvas.refresh();
+  }
+  return TEXTURE;
+}
 
 /**
  * BlackWhole.cs: grows in over 1 s (OutSine), then for 2 s draws in a boy who touches it: he
@@ -13,7 +39,7 @@ const COLOR = 0x1a1a1a;
  * after the 2 s (1 s, InExpo). Either way onGone runs when it is gone.
  */
 export class BlackHole {
-  readonly image: Phaser.GameObjects.Arc;
+  readonly image: Phaser.GameObjects.Image;
   private active = false;
   private timer?: Phaser.Time.TimerEvent;
   private sucked = false;
@@ -30,7 +56,7 @@ export class BlackHole {
   ) {
     this.scene = scene;
     this.onGone = onGone;
-    this.image = scene.add.circle(ox + wx(x), oy + wy(y), wu(SIZE) / 2, COLOR).setScale(0);
+    this.image = scene.add.image(ox + wx(x), oy + wy(y), texture(scene)).setScale(0);
     scene.tweens.add({
       targets: this.image,
       scale: 1,
@@ -52,7 +78,7 @@ export class BlackHole {
   update(boys: Boy[]) {
     if (!this.active) return;
     const circle = new Phaser.Geom.Circle(this.image.x, this.image.y, wu(SIZE) / 2);
-    const boy = boys.find((b) => b.alive && Phaser.Geom.Intersects.CircleToRectangle(circle, b.rect));
+    const boy = boys.find((b) => b.alive && !b.draggedBy && Phaser.Geom.Intersects.CircleToRectangle(circle, b.rect));
     if (!boy) return;
     this.active = false;
     this.sucked = true;
@@ -60,12 +86,20 @@ export class BlackHole {
     boy.suck(this.image.x, this.image.y, () => this.shrink());
   }
 
-  private shrink() {
+  /** Closes early, harmless at once (not once it has caught him). */
+  close() {
+    if (this.sucked) return;
+    this.timer?.remove();
+    this.scene.tweens.killTweensOf(this.image);
+    this.shrink(400);
+  }
+
+  private shrink(duration = 1000) {
     this.active = false;
     this.scene.tweens.add({
       targets: this.image,
       scale: 0,
-      duration: 1000,
+      duration,
       ease: 'Expo.easeIn',
       onComplete: () => {
         this.image.destroy();

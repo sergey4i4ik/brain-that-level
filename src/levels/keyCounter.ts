@@ -9,6 +9,12 @@ export function keyCounter(scene: Phaser.Scene, n: number) {
     .setDepth(10);
 }
 
+/** Shows how many are left; after the last key the count goes, rather than showing 0 (the owner's choice). */
+export function showLeft(text: Phaser.GameObjects.Text, n: number) {
+  if (n > 0) text.setText(String(n));
+  else text.destroy();
+}
+
 /** A random point in a KeysZone sprite: [centre x, centre y, width, height]. */
 export function inZone([x, y, w, h]: [number, number, number, number]) {
   return { x: x + (Math.random() - 0.5) * w, y: y + (Math.random() - 0.5) * h };

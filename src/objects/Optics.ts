@@ -209,6 +209,8 @@ export class Beam {
   private deadly = true;
   /** The receiver it falls on now. */
   target?: Receiver;
+  /** The body it ends at now (a bomb, for one). */
+  struck?: MBody;
 
   constructor(scene: Phaser.Scene, ox: number, oy: number, p: BeamPlacement) {
     this.scene = scene;
@@ -227,6 +229,11 @@ export class Beam {
     this.set(1, 'Quad.easeIn');
   }
 
+  /** Shining (not switched off). */
+  get on() {
+    return this.deadly;
+  }
+
   off() {
     this.deadly = false;
     this.set(0, 'Quad.easeOut', LINGER_MS);
@@ -239,7 +246,7 @@ export class Beam {
 
   /** Every frame after the physics step and the boxes. */
   update(mirrors: Mirror[], receivers: Receiver[], boxes: Crate[]) {
-    this.target = undefined;
+    this.target = this.struck = undefined;
     this.path = [this.from];
     if (this.out.k > 0) this.trace(mirrors, receivers, boxes);
     this.cutTo(this.out.k);
@@ -258,17 +265,18 @@ export class Beam {
       let t = 3000;
       let mirror: Mirror | undefined;
       let receiver: Receiver | undefined;
+      let struck: MBody | undefined;
       const stop = (d: number) => {
         if (d >= t) return false;
         t = d;
-        mirror = receiver = undefined;
+        mirror = receiver = struck = undefined;
         return true;
       };
       for (const body of solid)
         for (const part of body.parts.length > 1 ? body.parts.slice(1) : body.parts) {
           const v = part.vertices;
           if (!v) continue;
-          for (let j = 0; j < v.length; j++) stop(hit(at, dir, v[j], v[(j + 1) % v.length]));
+          for (let j = 0; j < v.length; j++) if (stop(hit(at, dir, v[j], v[(j + 1) % v.length]))) struck = body;
         }
       for (const box of mirrorBoxes) for (const [a, b] of this.wallsOf(box)) stop(hit(at, dir, a, b));
       for (const r of receivers) if (stop(hit(at, dir, ...r.ends))) receiver = r;
@@ -277,6 +285,7 @@ export class Beam {
       this.path.push(at);
       if (!mirror) {
         this.target = receiver;
+        this.struck = struck;
         return;
       }
       last = mirror;
@@ -308,7 +317,7 @@ export class Beam {
   /** Leaves this part of the way, from the start. */
   private cutTo(k: number) {
     if (k >= 1) return;
-    this.target = undefined;
+    this.target = this.struck = undefined;
     const steps = this.path.slice(1).map((p, i) => Math.hypot(p.x - this.path[i].x, p.y - this.path[i].y));
     let left = steps.reduce((a, b) => a + b, 0) * k;
     for (let i = 0; i < steps.length; i++) {
@@ -338,6 +347,13 @@ export class Beam {
     stroke(this.line, t * 0.35, BEAM.core, 0.9);
     // Where it turns or ends, a small flare (not on the eye, which lights up itself).
     for (const p of this.path.slice(1, this.target ? -1 : undefined)) this.glow.fillStyle(BEAM.glow, 0.35).fillCircle(p.x, p.y, t * 2.2);
+  }
+
+  /** Does it cross this line (a rope)? */
+  crosses(a: Point, b: Point) {
+    if (!this.deadly || this.out.k <= 0) return false;
+    const line = new Phaser.Geom.Line(a.x, a.y, b.x, b.y);
+    return this.path.some((p, i) => i > 0 && Phaser.Geom.Intersects.LineToLine(line, new Phaser.Geom.Line(this.path[i - 1].x, this.path[i - 1].y, p.x, p.y)));
   }
 
   touches(rect: Phaser.Geom.Rectangle) {

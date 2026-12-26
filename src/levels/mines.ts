@@ -3,28 +3,29 @@ import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { Body, staticRect } from '../physics';
 import { wu, wx, wy } from '../world';
 import { BOY_START, prefab, ROOM_DECOR } from './common';
+import { later } from './keyCounter';
 import type { LevelApi, LevelLayout } from './layout';
 
-// Mines: invisible triggers (0.5 x 0.05) where the floor would be, and under the ceiling.
+// Mines: invisible triggers (0.5 x 0.05) on the floor and under the ceiling.
 const MINES: [number, number][] = [
   ...[-4.75, -2.76, -0.19, 2.08, 4.53].map((x): [number, number] => [x, -2.44]),
   ...[4.63, 2.32, -0.94, -3.2, -5.51, -7.23].map((x): [number, number] => [x, 3.48]),
 ];
 const MINE = { w: 0.5, h: 0.05 };
-// FloorDeck: a black block (0.5 x 2) standing where the floor would be, in the middle.
+// FloorDeck: a black block (0.5 x 2) hidden in the floor until it is needed.
 const DECK = { x: 0, y: -3.47, w: 0.5, h: 2 };
 const UP = 1.58;
 
 /**
  * Level74.MoveFloorDeck: touching a mine, the boy is caught: the block jumps under him (over him
  * when he is upside down), he is frozen on it and it carries him 1.58 up (down) in 0.3 s. He
- * stays stuck there. There is no floor: falling off the screen starts the level over.
+ * stays stuck there: if no spike has got him, the level starts over.
  */
 function start(lv: LevelApi) {
   const { scene } = lv;
   const OX = GAME_WIDTH / 2;
   const OY = GAME_HEIGHT / 2;
-  const image = scene.add.rectangle(OX + wx(DECK.x), OY + wy(DECK.y), wu(DECK.w), wu(DECK.h), 0x000000).setDepth(2);
+  const image = scene.add.rectangle(OX + wx(DECK.x), OY + wy(DECK.y), wu(DECK.w), wu(DECK.h), 0x000000).setDepth(2).setVisible(false);
   const body = staticRect(scene, image.x, image.y, wu(DECK.w), wu(DECK.h));
   const mines = MINES.map(([x, y]) => new Phaser.Geom.Rectangle(OX + wx(x) - wu(MINE.w) / 2, OY + wy(y) - wu(MINE.h) / 2, wu(MINE.w), wu(MINE.h)));
   let caught = false;
@@ -33,7 +34,7 @@ function start(lv: LevelApi) {
     const boy = lv.boy;
     if (!boy?.alive || lv.over) return;
     const y = -(boy.body.position.y - OY) / wu(1);
-    if (y < -6 || y > 6) return lv.restart();
+    if (y < -6 || y > 6) return lv.restart(); // off the screen, to be safe
     if (caught || !mines.some((m) => Phaser.Geom.Intersects.RectangleToRectangle(m, boy.rect))) return;
     caught = true;
     boy.held = true;
@@ -42,7 +43,8 @@ function start(lv: LevelApi) {
     const h = (b.max.y - b.min.y) / 2 + wu(DECK.h) / 2 + wu(0.015);
     const at = { x: boy.body.position.x, y: boy.body.position.y + (down ? h : -h) };
     Body.setPosition(body, at);
-    image.setPosition(at.x, at.y);
+    image.setPosition(at.x, at.y).setVisible(true);
+    later(scene, 0.8, () => lv.boy?.alive && !lv.over && lv.restart());
     let last = at.y;
     scene.tweens.add({
       targets: image,
@@ -68,8 +70,7 @@ const peaks = (gx: number, up: number[], down: number[]) => [
 ];
 
 /**
- * Level74.unity (canToggleBoyGravity, jumpForce 4.8): no floor, only hidden mines where it would
- * be and under the ceiling. Two long planks across the middle bristle with spikes on both sides,
+ * Level74.unity (canToggleBoyGravity, jumpForce 4.8): mines hidden on the floor and under the ceiling. Two long planks across the middle bristle with spikes on both sides,
  * and two spikes on the right wall come and go. The way out is high on the left, above the start.
  */
 export const mines: LevelLayout = {
@@ -77,7 +78,7 @@ export const mines: LevelLayout = {
   gravityToggle: true,
   boyTune: { jump: 4.8 },
   frame: {
-    floor: null,
+    floor: [0.1231, -3.3403, 19.21259, 1.75393],
     rightOver: null,
     startWall: [-9.15, -2.0305, 0.79, 4.295803],
     ceil: [-0.6898, 3.86, 17.446064, 0.71],
@@ -88,6 +89,8 @@ export const mines: LevelLayout = {
   rock: {
     seed: 74,
     evenCeiling: true,
+    stones: [[-3.7, 0.3, 0.14], [-0.95, 0.15, 0.07], [0.7, 0.36, 0.16], [0.94, 0.14, 0.06], [5.6, 0.2, 0.09]],
+    hollows: [[3.05, 0.66, 0.11]],
   },
   branches: [
     ['branch', { x: -7.11, y: 3.6, flip: true }],

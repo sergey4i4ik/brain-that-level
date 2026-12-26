@@ -1,0 +1,1 @@
+T.go(-4.7);T.jump(1,-3.9);T.land(1);T.log('land');T.shot('jet-stream-1');const s=T.S().shurikens[0].image;const Y=()=>-(s.y-540)/146.34;T.go(2.2);T.until(()=>Y()>1.8,600);T.until(()=>Y()<-.4,600);T.log('go');T.H().move(1);T.jump(1);T.log('land');T.go(5.2);T.wait(.4);T.finish();

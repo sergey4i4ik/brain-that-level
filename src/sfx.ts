@@ -16,6 +16,7 @@ export function initSfx(game: Phaser.Game) {
 
 function ready() {
   if (!ctx || !out) return false;
+  if (document.hidden) return false;
   if (ctx.state === 'suspended') void ctx.resume();
   return true;
 }

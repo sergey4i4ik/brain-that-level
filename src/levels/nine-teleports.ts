@@ -3,7 +3,8 @@ import type { LevelLayout } from './layout';
 
 const R2 = 22;
 
-// The second room's arrival points: [x, y] (their Teleport scripts are off: they send nowhere).
+// The second room's arrival points: [x, y] (they send nowhere). All but the last are hollow: their
+// colliders are off, so the boy falls through onto the spikes.
 const ARRIVALS: [number, number][] = [
   [-5.52, 2.46], // 9: Teleport (2)
   [-2.8, 2.46], // 10: Teleport (3)
@@ -26,7 +27,7 @@ const PEAKS: [number, number[]][] = [
 
 /**
  * Level78.unity (MultiLevel): nine teleports in the first room, each to a different spot in the
- * second, most of them over spikes or into shurikens. Only "Teleport Start" (on the right of the
+ * second. Eight of them do not hold him: he drops onto the spikes and shurikens. Only "Teleport Start" (on the right of the
  * upper row) lands by the way out of the second room, on its right.
  */
 export const nineTeleports: LevelLayout = {
@@ -103,7 +104,7 @@ export const nineTeleports: LevelLayout = {
     { x: -0.68, y: -2.025, target: 11 },
     { x: 2.11, y: -2.025, target: 9 },
     { x: 5.23, y: -2.025, target: 15 },
-    ...ARRIVALS.map(([x, y]) => ({ x: R2 + x, y })),
+    ...ARRIVALS.map(([x, y], i) => ({ x: R2 + x, y, hollow: i < ARRIVALS.length - 1 })),
   ],
   spikes: PEAKS.flatMap(([gx, xs]) => xs.map((x) => ({ x: R2 + gx + x, y: -2.23 + 0.133, angle: 90, scale: 0.8 }))),
   shurikens: [-2.8, 2.8, 0].map((x) => ({ x: R2 + x, y: -1.21 })),

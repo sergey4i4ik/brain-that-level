@@ -93,6 +93,14 @@ export const START_AND_EXIT: Wood[] = [
   prefab('wood_25', 6.89, -0.37),
 ];
 
+/** Spikes side by side from x to x: standing on the floor, or hanging from the ceiling. */
+export const spikesUp = (from: number, to: number, n: number, y = -2.08) =>
+  Array.from({ length: n }, (_, i) => ({ x: n > 1 ? from + ((to - from) * i) / (n - 1) : from, y, angle: 90, scale: 0.8 }));
+export const spikesDown = (from: number, to: number, n: number, y = 3.12) => spikesUp(from, to, n, y).map((s) => ({ ...s, angle: -90 }));
+
+/** Grass and sticks by their index in ROOM_DECOR, each at its own x. */
+export const grass = (...at: [number, number][]): Wood[] => at.map(([i, x]) => [ROOM_DECOR[i][0], { ...ROOM_DECOR[i][1], x }]);
+
 /** Door.prefab where most levels have it. */
 export const DOOR = { x: 6.133, y: -1.462 };
 /** BoyStartPosition: behind the left black edge; he walks in 1 unit onto the upper step. */

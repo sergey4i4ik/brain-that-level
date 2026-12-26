@@ -24,6 +24,8 @@ export interface ScalesPlacement {
   max?: number;
   gap?: number;
   targetGap?: number;
+  /** How far above the plank's centre the cord is fixed (default 2). */
+  cord?: number;
 }
 
 export class Scales {
@@ -64,7 +66,7 @@ export class Scales {
       targetOffset = this.targetBody.position.x - this.target.x;
     }
     this.offsets = { plank: this.body.position.y - this.plank.y, target: targetOffset };
-    this.start = { y: this.plank.y, targetX: this.target?.x ?? 0, top: this.plank.y - wu(CORD.h) };
+    this.start = { y: this.plank.y, targetX: this.target?.x ?? 0, top: this.plank.y - wu(p.cord ?? CORD.h) };
     this.draw();
   }
 
@@ -107,7 +109,9 @@ export class Scales {
       x: this.start.targetX + wu(n * this.targetGap),
       duration: MOVE_MS,
       ease: 'Linear',
-      onUpdate: () => Body.setPosition(targetBody, { x: target.x + this.offsets.target, y: targetBody.position.y }, true),
+      // Without a speed of its own, as in Unity (DOMove on the transform): it slides from under what
+      // lies on it, rather than carrying it along. So Level56's ball drops off its left end, onto the button.
+      onUpdate: () => Body.setPosition(targetBody, { x: target.x + this.offsets.target, y: targetBody.position.y }, false),
       onComplete: () => this.onChange?.(this),
     });
   }

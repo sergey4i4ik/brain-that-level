@@ -1,0 +1,1 @@
+T.go(-4.1);T.move(1);T.until(q=>q.x>-3.95);T.move(0);T.until(q=>q.f>0);T.land(1);T.log('plank');T.go(-1.5);T.wait(.6);T.move(-1);T.until(q=>q.f<1.0);T.move(0);T.until(q=>q.f<-2.3);T.log('down');T.go(-2.8);T.move(1);T.until(()=>T.S().fans[1].jammed,1500);T.move(-1);T.step(25);T.jump(1);T.log('box');T.jump(1);T.finish();

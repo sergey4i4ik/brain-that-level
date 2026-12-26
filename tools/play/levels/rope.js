@@ -1,0 +1,1 @@
+T.go(-4.6);T.jump(1);T.log('r1');T.swing(-1,.75,.6);T.land(-1);T.log('key?');T.go(-4.6);T.jump(1);T.swing(1,.5,.1);T.land(1,0);T.log('isl');T.go(0);T.wait(.4);T.go(.75);T.jump(1);T.log('r2');T.swing(1,.7,.45);T.land(1,5.2);T.go(5.2);T.wait(.5);T.finish();

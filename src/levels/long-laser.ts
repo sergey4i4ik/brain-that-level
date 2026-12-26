@@ -2,10 +2,17 @@ import { BOY_START, prefab } from './common';
 import type { LevelLayout } from './layout';
 import { WIDE_DECOR, WIDE_FRAME, WIDE_SCROLL } from './long-room';
 
+/** The blocks: the boy on the plank just passes under them, and can hop up onto them. */
+const BLOCK_Y = -0.89;
+
 /**
  * Level65.unity (MovingLevel): the long room again, a laser along the floor and spikes hanging
  * from the ceiling all the way. A small plank glides the length of the room just over the laser (13 s a way);
  * at the far end a lever switches the laser off. No door: the way out is at the far right.
+ *
+ * Not as in Unity, where he only had to stand on the plank, and the shelf with the lever was higher
+ * than he can jump from it: shurikens now stand in the plank's way, with blocks to hop over them
+ * while it passes below, and the last block leads up to the shelf.
  */
 export const longLaser: LevelLayout = {
   scroll: WIDE_SCROLL,
@@ -40,8 +47,19 @@ export const longLaser: LevelLayout = {
     prefab('wood_25', 17.81, -0.37),
     prefab('wood_13', -7.66, -1.87),
     prefab('wood_22', -7.25, -2.28),
+    prefab('wood_40', -0.2, BLOCK_Y),
+    prefab('wood_42', 6.4, BLOCK_Y),
+    prefab('wood_40', 8.45, BLOCK_Y),
+    prefab('wood_42', 15.2, BLOCK_Y),
   ],
-  floating: [{ x: 1.112, y: -2.01, from: 15.86, to: -4.82, duration: 13, scale: [0.7254115, 0.97665] }],
+  floating: [{ x: 1.112, y: -2.01, from: 15.86, to: -4.82, duration: 13, scale: [1.2, 0.97665] }],
+  shurikens: [
+    { x: 1.15, y: -1, scale: 0.36 },
+    { x: 7.45, y: -1, scale: 0.36 },
+    { x: 9.75, y: -1, scale: 0.36 },
+    // Here he must stay down.
+    { x: 12.6, y: -0.05, scale: 0.36 },
+  ],
   lasers: [{ x: -5.95, y: -2.3, angle: -90, width: 170 }],
   spikes: [-4.83, -2.1, 0.56, 3.49, 6.47, 10.01, 13.37].map((x) => ({ x, y: 3.12, angle: -90, scale: 0.8 })),
   switchers: [{ x: 16.972, y: 0.28, mirror: true, action: 'disableLasers' }],

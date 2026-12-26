@@ -21,7 +21,7 @@ function setButtons(lv: LevelApi, on: boolean) {
 }
 
 /**
- * Level48.unity: three boxes on a shelf on the left and a magnet, slow on its long track, driven
+ * Level48.unity: three boxes on a shelf on the left and a magnet on a long track, driven
  * from the joystick on the right. The lever brings out a plank with three buttons for 2 s; then
  * it goes and the boxes go back. The door opens with a box on each button at once.
  */
@@ -62,9 +62,10 @@ export const magnetBoxes: LevelLayout = {
     { x: -5.87, y: 2.37 },
   ].map((c) => ({ ...c, scale: 0.8, noRotate: true })),
   jumpers: [-4.01, 3.29, 5.29].map((x) => ({ x, y: -2.16, wide: { foot: 0.8, cap: 0.6 }, force: 8.5 })),
-  // Track: its Track parent scaled 3.5 (Line 3 x 3.5, groove 2.92 x 3.5); 14 s end to end. The panel
+  // Track: its Track parent scaled 3.5 (Line 3 x 3.5, groove 2.92 x 3.5); 10.8 s end to end (Unity: 14,
+  // too slow for so long a track: the owner's choice). The panel
   // where the magnet level has it.
-  magnet: { x: -0.91, y: 3.184, track: { w: 10.5, groove: 10.22 }, fullTime: 14, joystick: { x: 6.121, y: 0.128 }, panel: { x: -5.1, y: -0.55 } },
+  magnet: { x: -0.91, y: 3.184, track: { w: 10.5, groove: 10.22 }, fullTime: 10.8, joystick: { x: 6.121, y: 0.128 }, panel: { x: -5.1, y: -0.55 } },
   switchers: [{ x: -6.19, y: 0.78, twoSides: true, action: (lv) => setButtons(lv, !lv.toggles[0].visible) }],
   // Button.prefab with Top / Bottom moved to its root: 2.29 higher in prefab terms.
   buttons: [-2.06, 0.7, 3.23].map((x) => ({ x, y: -0.1 + GY + 2.29, action: 'openDoor' as const, noBoy: true })),

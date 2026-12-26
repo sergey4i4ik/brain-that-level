@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { playSound } from '../audio';
 import { tapFeedback } from '../haptics';
-import { Body, DEFAULT_MATERIAL, type MBody, mv, staticRect } from '../physics';
+import { Body, DEFAULT_MATERIAL, type MBody, mv, Query, staticRect } from '../physics';
 import { wu, wx, wy } from '../world';
 import type { Boy } from './Boy';
 import type { Crate } from './Crate';
@@ -10,29 +10,44 @@ import { SPIKE_CATEGORY } from './Spike';
 // Bombs and cracked walls (new in the port, not from Unity). The special key picks a bomb up and
 // that lights its fuse; pressed again, it puts the bomb down. When the fuse is out it blows up:
 // cracked walls near it fall to pieces, and so does the boy. Another one comes down after it.
+// A laser falling on a bomb lights it too, and a blast sets off the bombs near it; a cold bomb
+// (with a red glass in it) is lit only so.
 
 const R = 0.2;
 const MASS = 4;
 /** Picked up from this near, carried this far below his middle (units). */
 const PICK = { range: 0.7, dy: 0.08, front: 0.2 };
+/** Put down this far in front of him, if nothing solid is there. */
+const PUT = 0.22;
 /** The fuse, s, and how far the blast gets: to the boy's nearest side, and to a wall's (units). */
 const FUSE = 5;
-const BLAST = { boy: 1.25, wall: 0.95, box: 1.6, push: 5 };
+const BLAST = { boy: 1.25, wall: 0.95, box: 1.6, bomb: 1.75, push: 5 };
+/** Set off by another blast, after this long (s). */
+const CHAIN = 0.16;
 const NEXT_MS = 900;
+/** Solid for everything; put down at the boy's feet, he passes through it until he has stepped off it. */
+const SOLID = 1;
+const PASSED = SPIKE_CATEGORY;
 const TICK = { slow: 0.5, fast: 0.12 };
 
 export interface BombPlacement {
   x: number;
   y: number;
+  /** Not lit by picking it up: only a laser or another blast does it. */
+  cold?: boolean;
+  /** Seconds from lighting to the blast (default 5); 0: at once. */
+  fuse?: number;
 }
 
-export interface CrackedPlacement {
+export interface CrackedPlacement<A = unknown> {
   x: number;
   y: number;
   w: number;
   h: number;
   /** Only a shell of stones, open in the middle: something is shut in it. */
   hollow?: boolean;
+  /** What its fall does (LevelScene runs it). */
+  action?: A;
 }
 
 type Points = { x: number; y: number }[];
@@ -43,8 +58,10 @@ export class CrackedWall {
   private stones: Phaser.GameObjects.Graphics[] = [];
   private body: MBody;
   broken = false;
+  private onBreak?: () => void;
 
-  constructor(scene: Phaser.Scene, ox: number, oy: number, p: CrackedPlacement) {
+  constructor(scene: Phaser.Scene, ox: number, oy: number, p: CrackedPlacement, onBreak?: () => void) {
+    this.onBreak = onBreak;
     this.scene = scene;
     const [w, h] = [wu(p.w), wu(p.h)];
     const [x, y] = [ox + wx(p.x), oy + wy(p.y)];
@@ -86,6 +103,7 @@ export class CrackedWall {
     if (this.broken) return;
     this.broken = true;
     this.scene.matter.world.remove(this.body);
+    this.onBreak?.();
     for (const s of this.stones) {
       const d = Math.max(40, Math.hypot(s.x - x, s.y - y));
       fling(this.scene, s, ((s.x - x) / d) * wu(4.5), ((s.y - y) / d) * wu(4.5) - wu(1.8));
@@ -116,26 +134,42 @@ export class Bomb {
   private scene: Phaser.Scene;
   private g: Phaser.GameObjects.Graphics;
   private start: { x: number; y: number };
+  private cold: boolean;
+  private fuseTime: number;
   /** Seconds left, once lit. */
   private fuse?: number;
   private tick = 0;
+  /** How far it moved in his hands in the last frame (px): let go of in the air, it flies on. */
+  private swung = 0;
+  private heldX = 0;
   private gone = false;
-  private hooks: { boys: () => Boy[]; walls: () => CrackedWall[]; boxes: () => Crate[]; kill: (boy: Boy) => void };
+  private hooks: { boys: () => Boy[]; walls: () => CrackedWall[]; boxes: () => Crate[]; bombs: () => Bomb[]; kill: (boy: Boy) => void };
 
   constructor(scene: Phaser.Scene, ox: number, oy: number, p: BombPlacement, hooks: Bomb['hooks']) {
     this.scene = scene;
     this.hooks = hooks;
+    this.cold = !!p.cold;
+    this.fuseTime = p.fuse ?? FUSE;
     this.start = { x: ox + wx(p.x), y: oy + wy(p.y) };
     this.g = scene.add.graphics();
-    // The boys walk past it (they leave the spikes' category out).
     this.body = scene.matter.add.circle(this.start.x, this.start.y, wu(R), {
       label: 'bomb',
       ...DEFAULT_MATERIAL,
       friction: 0.8,
       frictionAir: 0.02,
-      collisionFilter: { category: SPIKE_CATEGORY, mask: 0xffffffff, group: 0 },
+      collisionFilter: { category: SOLID, mask: 0xffffffff, group: 0 },
     });
     Body.setMass(this.body, MASS);
+  }
+
+  get lit() {
+    return this.fuse !== undefined;
+  }
+
+  /** Lit from outside, with this long to go (s) unless it has less. */
+  ignite(seconds = this.fuseTime) {
+    if (this.gone) return;
+    this.fuse = Math.min(this.fuse ?? seconds, seconds);
   }
 
   isNear(boy: Boy) {
@@ -146,7 +180,8 @@ export class Bomb {
   pickUp(boy: Boy) {
     playSound('special-up');
     this.holder = boy;
-    this.fuse ??= FUSE;
+    this.heldX = boy.body.position.x;
+    if (!this.cold) this.ignite();
     this.scene.matter.world.remove(this.body);
   }
 
@@ -155,12 +190,26 @@ export class Bomb {
     if (!boy) return;
     playSound('special-down');
     this.holder = undefined;
-    // At his feet: never into a wall he stands against.
-    Body.setPosition(this.body, { x: boy.body.position.x, y: boy.body.bounds.max.y - wu(R) - 1 });
+    // At his feet, a little in front of him: never into a wall he stands against.
+    const y = boy.body.bounds.max.y - wu(R) - 1;
+    const x = boy.body.position.x + (boy.sprite.flipX ? -1 : 1) * wu(PUT);
+    Body.setPosition(this.body, { x, y });
+    const solids = (this.scene.matter.world.getAllBodies() as MBody[]).filter((b) => b.isStatic && !b.isSensor && b.collisionFilter.mask !== 0);
+    if (Query.collides(this.body, solids).some((c) => c.depth > 2)) Body.setPosition(this.body, { x: boy.body.position.x, y });
     Body.setAngle(this.body, 0);
     Body.setAngularVelocity(this.body, 0);
-    Body.setVelocity(this.body, { x: 0, y: Math.min(0, boy.body.velocity.y) });
+    Body.setVelocity(this.body, { x: boy.isGrounded ? 0 : this.swung, y: Math.min(0, boy.body.velocity.y) });
+    this.body.collisionFilter.category = PASSED;
     this.scene.matter.world.add(this.body);
+  }
+
+  /** Is one of the boys in it still? */
+  private get overBoy() {
+    const { x, y } = this.body.position;
+    return this.hooks.boys().some((b) => {
+      const { min, max } = b.body.bounds;
+      return b.alive && Math.hypot(Math.max(min.x - x, 0, x - max.x), Math.max(min.y - y, 0, y - max.y)) < wu(R) + 2;
+    });
   }
 
   /** Every frame after the physics step. */
@@ -170,16 +219,19 @@ export class Bomb {
     if (this.holder && !this.holder.alive) this.holder = undefined;
     if (this.fuse !== undefined) {
       this.fuse -= dt;
+      if (this.fuse <= 0) return this.explode();
       this.tick -= dt;
       if (this.tick <= 0) {
         playSound('tick');
-        this.tick = Phaser.Math.Linear(TICK.fast, TICK.slow, Phaser.Math.Clamp(this.fuse / FUSE, 0, 1));
+        this.tick = Phaser.Math.Linear(TICK.fast, TICK.slow, Phaser.Math.Clamp(this.fuse / this.fuseTime, 0, 1));
       }
-      if (this.fuse <= 0) return this.explode();
     }
+    if (!this.holder && this.body.collisionFilter.category === PASSED && !this.overBoy) this.body.collisionFilter.category = SOLID;
     const boy = this.holder;
     if (boy) {
       const side = boy.sprite.flipX ? -1 : 1;
+      this.swung = Phaser.Math.Clamp(boy.body.position.x - this.heldX, -mv(4), mv(4));
+      this.heldX = boy.body.position.x;
       Body.setPosition(this.body, { x: boy.body.position.x + side * wu(PICK.front), y: boy.body.position.y + wu(PICK.dy) });
     }
     this.draw();
@@ -197,9 +249,13 @@ export class Bomb {
     scene.cameras.main.shake(260, 0.007);
     this.drawBlast(x, y);
     for (const w of this.hooks.walls()) if (!w.broken && w.distance(x, y) < wu(BLAST.wall)) w.break(x, y);
+    for (const b of this.hooks.bombs()) {
+      if (b !== this && Math.hypot(b.body.position.x - x, b.body.position.y - y) < wu(BLAST.bomb)) b.ignite(CHAIN);
+    }
     for (const c of this.hooks.boxes()) {
       const d = Math.hypot(c.body.position.x - x, c.body.position.y - y);
       if (c.holder || d > wu(BLAST.box)) continue;
+      c.cut();
       Body.setVelocity(c.body, { x: (mv(BLAST.push) * (c.body.position.x - x)) / (d || 1), y: -mv(BLAST.push * 0.6) });
     }
     for (const b of this.hooks.boys()) {
@@ -215,6 +271,7 @@ export class Bomb {
     this.gone = false;
     this.fuse = undefined;
     this.tick = 0;
+    this.body.collisionFilter.category = SOLID;
     Body.setPosition(this.body, this.start);
     Body.setVelocity(this.body, { x: 0, y: 0 });
     Body.setAngularVelocity(this.body, 0);
@@ -246,7 +303,7 @@ export class Bomb {
     const g = this.g.clear().setPosition(x, y).setDepth(this.holder ? this.holder.sprite.depth + 1 : 0);
     const r = wu(R);
     const a = this.holder ? 0 : this.body.angle;
-    const left = this.fuse === undefined ? 1 : Math.max(0, this.fuse / FUSE);
+    const left = this.fuse === undefined ? 1 : Math.max(0, this.fuse / this.fuseTime);
     // The fuse from the neck, burning down; it leans with the ball.
     const up = -Math.PI / 2 + a;
     const at = (d: number, off: number) => ({ x: Math.cos(up) * d - Math.sin(up) * off, y: Math.sin(up) * d + Math.cos(up) * off });
@@ -263,6 +320,10 @@ export class Bomb {
     const neck = [at(r * 0.85, -r * 0.3), at(r * 1.2, -r * 0.26), at(r * 1.2, r * 0.26), at(r * 0.85, r * 0.3)];
     g.fillStyle(0x0c0c0e).fillPoints(neck as Phaser.Math.Vector2[], true);
     g.fillStyle(0xffffff, 0.5).fillEllipse(-r * 0.38, -r * 0.42, r * 0.42, r * 0.26);
+    if (this.cold) {
+      g.fillStyle(0x5a5a62).fillCircle(0, r * 0.08, r * 0.46).fillStyle(lit ? 0xff3c1e : 0x5a0800).fillCircle(0, r * 0.08, r * 0.34);
+      g.fillStyle(0xffffff, 0.55).fillEllipse(-r * 0.1, -r * 0.04, r * 0.16, r * 0.11);
+    }
     if (!lit) return;
     const tip = fuse[fuse.length - 1];
     g.fillStyle(0xff7a2a, 0.35).fillCircle(tip.x, tip.y, 13 + Math.random() * 5);

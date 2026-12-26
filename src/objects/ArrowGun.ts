@@ -33,6 +33,8 @@ export interface ArrowGunPlacement {
   reload?: number;
   /** Shoots by itself (default); off, only when the level says (Level44). */
   autoStart?: boolean;
+  /** Its arrows' speed against the usual (default 1). */
+  force?: number;
 }
 
 export function preloadArrowGun(load: Phaser.Loader.LoaderPlugin) {
@@ -56,6 +58,7 @@ export class ArrowGun {
   private arrow?: Flying;
   private reloadMs: number;
   private auto: boolean;
+  private force: number;
 
   constructor(scene: Phaser.Scene, ox: number, oy: number, p: ArrowGunPlacement) {
     this.scene = scene;
@@ -66,6 +69,7 @@ export class ArrowGun {
     scene.add.rectangle(this.pos.x, this.pos.y, wu(w * GUN.slot.w), wu(h * GUN.slot.h), 0xa40f00).setDepth(1);
     this.reloadMs = (p.reload ?? 1) * 1000;
     this.auto = p.autoStart ?? true;
+    this.force = p.force ?? 1;
     if (this.auto) scene.time.delayedCall((p.start ?? 2) * 1000, () => this.shoot());
   }
 
@@ -77,10 +81,19 @@ export class ArrowGun {
 
   shoot() {
     if (this.arrow) return;
-    const speed = wu(this.dir.y ? SPEED.vertical : SPEED.horizontal);
+    const speed = wu(this.dir.y ? SPEED.vertical : SPEED.horizontal) * this.force;
     const image = this.scene.add.image(0, 0, 'arrow').setDisplaySize(wu(ARROW.w), wu(ARROW.h));
     this.arrow = { image, x: this.pos.x, y: this.pos.y, vx: this.dir.x * speed, vy: this.dir.y * speed };
     this.place(this.arrow);
+  }
+
+  /** No more shots; an arrow in the air fades away harmlessly. */
+  stop() {
+    this.auto = false;
+    const a = this.arrow;
+    if (!a || a.shaft) return;
+    this.arrow = undefined;
+    this.scene.tweens.add({ targets: a.image, alpha: 0, duration: 250, onComplete: () => a.image.destroy() });
   }
 
   /** The picture behind its tip, along its flight. */

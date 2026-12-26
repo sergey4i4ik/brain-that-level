@@ -13,6 +13,9 @@ import { wu, wx } from '../world';
 const DARK = { color: 0x1c1c1e, css: '#1c1c1e' };
 const PANEL = { arrow: { w: 0.775 * 0.82, h: 0.71 * 0.82 }, circle: { r: 0.3 } };
 
+// Kept pressed this long, the middle button starts repeating (a tap stays a single step).
+const HOLD_MS = 250;
+
 // Joystick.prefab: joystick.png at 0.7 (0.68 x 1.02), solid; touching it shows the controls
 // (ButtonsPanel: toggles them on touching and on leaving). joystick.svg: the PNG traced.
 const STICK = { w: 0.68 * 0.7, h: 1.02 * 0.7 };
@@ -26,6 +29,8 @@ export interface PanelActions {
   side(dir: -1 | 1): void;
   stop(): void;
   middle(): void;
+  /** Given, the middle button acts on touching it, and this follows while it is kept pressed. */
+  hold?(on: boolean): void;
 }
 
 /** A joystick standing in the level and the panel it brings up while the boy touches it. */
@@ -34,6 +39,9 @@ export class JoystickPanel {
   private panel: Phaser.GameObjects.Container;
   private joystick: Phaser.GameObjects.Rectangle;
   private act: PanelActions;
+  /** The finger keeping the middle button pressed, and since when (ms of the scene). */
+  private holding?: { pointer: Phaser.Input.Pointer; since: number; on: boolean };
+  private endHold = () => {};
 
   /** (x, y): the joystick, (px, py): the panel's centre, screen px. */
   constructor(scene: Phaser.Scene, x: number, y: number, px: number, py: number, act: PanelActions) {
@@ -47,8 +55,19 @@ export class JoystickPanel {
   update(boyRect: Phaser.Geom.Rectangle | undefined) {
     const touching = !!boyRect && Phaser.Geom.Rectangle.Overlaps(this.joystick.getBounds(), boyRect);
     if (touching !== this.panel.visible) {
-      if (!touching) this.act.stop();
+      if (!touching) {
+        this.act.stop();
+        this.endHold();
+      }
       this.panel.setVisible(touching);
+    }
+    const h = this.holding;
+    if (!h) return;
+    // Let go where the button could not hear it (in the pause menu, say).
+    if (!h.pointer.isDown) this.endHold();
+    else if (!h.on && this.scene.time.now - h.since >= HOLD_MS) {
+      h.on = true;
+      this.act.hold?.(true);
     }
   }
 
@@ -114,6 +133,25 @@ export class JoystickPanel {
       }
     };
     const drop = button(0, 'magnet-halo-circle', r * 2, r * 2, round);
+    if (this.act.hold) {
+      this.endHold = () => {
+        if (!this.holding) return;
+        this.holding = undefined;
+        drop.draw(false);
+        this.act.hold?.(false);
+      };
+      drop.zone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+        if (this.holding) return;
+        this.holding = { pointer, since: s.time.now, on: false };
+        drop.draw(true);
+        playClick();
+        this.act.middle();
+      });
+      const letGo = (p: Phaser.Input.Pointer) => p === this.holding?.pointer && this.endHold();
+      drop.zone.on('pointerup', letGo);
+      drop.zone.on('pointerout', letGo);
+      return c;
+    }
     drop.zone.on('pointerdown', () => drop.draw(true));
     drop.zone.on('pointerout', (p: Phaser.Input.Pointer) => p.isDown && drop.draw(false));
     drop.zone.on('pointerup', () => {

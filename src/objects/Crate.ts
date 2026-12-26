@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { playSound } from '../audio';
-import { Body, boundsOf, type MBody } from '../physics';
+import { Body, boundsOf, type MBody, mv } from '../physics';
 import { wu, wx, wy } from '../world';
 import type { Boy } from './Boy';
 import { addWood } from './wood';
@@ -24,6 +24,8 @@ const MASS = 10;
 // (0.12 below his centre), with no collider. Put down, it is back to full size under his feet,
 // lifting him onto it.
 const PICK = { range: 0.7, scale: 0.4, dy: -0.12 };
+/** A heavy stone rolls no quicker than he walks (px a step). */
+const PUSHED_VX = mv(1.65);
 const MATERIAL = { friction: 0.4, frictionStatic: 0.5, restitution: 0, frictionAir: 0 };
 
 export interface CratePlacement {
@@ -36,6 +38,7 @@ export interface CratePlacement {
     /** Rigidbody2D gravityScale (default 1). */ gravity?: number;
     /** Rigidbody2D mass (default 10). */ mass?: number;
     /** Bounciness (BoucingObject material: 0.8; default 0). */ bounce?: number;
+    /** A heavy stone: goes sideways only as far as it is pushed, losing that speed this fast (1/s, default not at all), and flies straight up and down. */ drag?: number;
   };
   /** Rigidbody2D mass of a box (default 10). */
   mass?: number;
@@ -51,6 +54,10 @@ export interface CratePlacement {
   mirror?: boolean;
   /** Never turns (Rigidbody2D constraints: freeze rotation). */
   noRotate?: boolean;
+  /** Hung from the ceiling on a rope that a laser burns through, or a blast tears. */
+  hung?: boolean;
+  /** So light that a fan in the floor lifts it. */
+  light?: boolean;
   /** A loose plank (wood_27_moving) instead, at this localScale.x (default 1.05). */
   plank?: { scaleX?: number };
 }
@@ -71,6 +78,9 @@ export class Crate {
   readonly placement: CratePlacement;
   /** Where its body started (MovingObjectScript.Reset). */
   private start: { x: number; y: number };
+  /** The rope it hangs on, its ends on the screen. */
+  rope?: [{ x: number; y: number }, { x: number; y: number }];
+  private ropeArt?: Phaser.GameObjects.Graphics;
 
   constructor(scene: Phaser.Scene, ox: number, oy: number, p: CratePlacement) {
     this.scene = scene;
@@ -113,6 +123,29 @@ export class Crate {
     if (g !== undefined) this.body.gravityScale = { x: g, y: g };
     this.scale = { x: this.image.scaleX, y: this.image.scaleY };
     this.start = { x: this.body.position.x, y: this.body.position.y };
+    if (p.hung) this.hang(oy + wy(3.52));
+  }
+
+  private hang(top: number) {
+    const { x } = this.body.position;
+    const y = this.body.bounds.min.y;
+    this.rope = [{ x, y: top }, { x, y }];
+    this.setFrozen(true);
+    const g = (this.ropeArt = this.scene.add.graphics({ x, y: top }));
+    const h = y - top;
+    g.fillStyle(0x0a0a0b).fillRoundedRect(-11, -4, 22, 12, 4).fillRect(-3.5, 0, 7, h).fillRoundedRect(-10, h - 9, 20, 12, 4);
+    g.lineStyle(1.6, 0x5a5a62);
+    for (let s = 14; s < h - 10; s += 11) g.lineBetween(-2.5, s - 3, 2.5, s + 3);
+  }
+
+  /** Its rope gives way: it falls. */
+  cut() {
+    if (!this.rope) return;
+    this.rope = undefined;
+    this.setFrozen(false);
+    if (this.placement.noRotate) Body.setInertia(this.body, Infinity);
+    playSound('rope');
+    this.scene.tweens.add({ targets: this.ropeArt, alpha: 0, scaleY: 0.3, duration: 260, ease: 'Quad.easeIn', onComplete: () => this.ropeArt?.destroy() });
   }
 
   /** Bouncing.FreezeState: held still in the air (static), or let go. */
@@ -172,6 +205,19 @@ export class Crate {
     this.update();
   }
 
+  /** A heavy stone: goes as far as it is pushed and stops; in the air, straight up and down. */
+  private keepInPlace() {
+    const drag = this.placement.ball?.drag;
+    const { body } = this;
+    if (!drag || body.isStatic) return;
+    const down = Math.sign(body.gravityScale?.y ?? 1);
+    const k = Math.exp((-drag * this.scene.game.loop.delta) / 1000);
+    const vx = Phaser.Math.Clamp(body.velocity.x * k, -PUSHED_VX, PUSHED_VX);
+    Body.setVelocity(body, { x: vx, y: body.velocity.y });
+    // Rolling, not sliding.
+    Body.setAngularVelocity(body, (vx * down) / body.circleRadius!);
+  }
+
   private followHolder() {
     const boy = this.holder!;
     this.image.setPosition(boy.body.position.x, boy.body.position.y - wu(PICK.dy)).setAlpha(boy.sprite.alpha);
@@ -180,6 +226,7 @@ export class Crate {
   /** Every frame after the physics step: the picture follows the body, turned with it. */
   update() {
     if (this.holder) return this.followHolder();
+    this.keepInPlace();
     const a = this.body.angle;
     const cos = Math.cos(a);
     const sin = Math.sin(a);

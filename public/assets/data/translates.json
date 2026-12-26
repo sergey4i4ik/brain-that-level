@@ -268,5 +268,23 @@
       "ko": "광고 없음 + 모든 레벨",
       "tr": "Reklamsız + Tüm seviyeler",
       "pl": "Bez reklam + Wszystkie poziomy"
+    },
+    "theEnd": {
+      "en": "The End",
+      "ru": "Конец",
+      "ro": "Sfârșit",
+      "zh": "剧终",
+      "fr": "Fin",
+      "vi": "Kết thúc",
+      "es": "Fin",
+      "ar": "النهاية",
+      "de": "Ende",
+      "ja": "おわり",
+      "pt": "Fim",
+      "hi": "समाप्त",
+      "it": "Fine",
+      "ko": "끝",
+      "tr": "Son",
+      "pl": "Koniec"
     }
 }

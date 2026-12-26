@@ -3,6 +3,7 @@ import { BOY_START, DOOR, prefab, roomDecor } from './common';
 import type { LevelApi, LevelLayout } from './layout';
 
 const R2 = 22;
+const SCALES = { y: 1.3, gap: 0.4, cord: 2.46 };
 
 // The boxes in the second room (wood_17 at 0.7, linear damping 1) and their masses.
 const BOXES: [x: number, y: number, mass: number][] = [
@@ -116,8 +117,10 @@ export const weights: LevelLayout = {
   ],
   // Both move a plank that is switched off (wood_42, inactive): nothing to see.
   scales: [
-    { x: -3.26, y: 1.76 },
-    { x: 2.22, y: 1.76 },
+    // Lower than in Unity (1.76, sinking by 0.5): there a box put down at the end was too high to jump
+    // over, and shut the way onto the scales.
+    { x: -3.26, y: SCALES.y, gap: SCALES.gap, cord: SCALES.cord },
+    { x: 2.22, y: SCALES.y, gap: SCALES.gap, cord: SCALES.cord },
   ],
   crates: BOXES.map(([x, y, mass]) => ({ x: R2 + x, y, mass, scale: 0.7, damping: 1, pickable: true })),
   jumpers: [{ x: R2 - 4.251339, y: -2.0838153 }],

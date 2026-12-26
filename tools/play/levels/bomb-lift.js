@@ -1,0 +1,5 @@
+T.wait(.6);T.take();T.go(-1.8);T.sp();T.move(-1);T.step(5);T.go(-3.4);T.log('b '+JSON.stringify(T.bomb()));T.wait(1);T.shot('bomb-lift-1');T.log('b '+JSON.stringify(T.bomb()));T.until(()=>T.S().cracked[0].broken);T.wait(1.5);T.log('box '+T.box().x.toFixed(2)+' '+T.box().b.toFixed(2));T.shot('bomb-lift-2');
+const fired=i=>{const g=T.S().arrowGuns[i];T.until(()=>!g.arrow,400,'gone'+i);T.until(()=>!!g.arrow,400,'fires'+i);T.until(()=>!g.arrow,200,'gone'+i)};
+T.move(1);T.until(()=>T.box().x>1.75,900);T.move(0);T.wait(.2);T.log('box '+T.box().x.toFixed(2)+' a'+T.S().crates[0].body.angle.toFixed(2));T.go(.7);T.jump(1,T.box().x);T.log('on it');T.shot('bomb-lift-3');T.jump(1,2.75);T.log('plank 1');
+fired(0);T.go(3.4);T.go(2.45);T.log('key');T.shot('bomb-lift-4');fired(1);T.jump(-1,1.6);T.log('plank 2');T.go(.85);T.log('key');T.go(1.7);T.log('back');T.move(1);T.until(q=>q.x>2.1);T.move(0);T.until(q=>q.g);T.log('lower');
+fired(0);T.go(4.05);T.until(q=>q.g);T.until(()=>T.S().door.opened,300,'door');T.shot('bomb-lift-5');T.finish();

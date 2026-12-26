@@ -61,12 +61,17 @@ function start(lv: LevelApi) {
 
   const watch = () => {
     const boy = lv.boy;
-    const touching = boy?.alive ? new Set(contactsOf(scene, boy.body).map((c) => c.other)) : new Set();
+    const contacts = boy?.alive ? contactsOf(scene, boy.body) : [];
+    const touching = new Set(contacts.map((c) => c.other));
+    // Planks right under his feet.
+    const under = new Set(contacts.filter((c) => c.ny > 0.5).map((c) => c.other));
     for (const pieces of lines)
       for (const p of pieces) {
         if (p.gone) continue;
         if (p.trap && !p.falling && touching.has(p.body)) {
           p.falling = true;
+          // Stepped on, it takes him down: a quick jump used to save him (the owner's choice).
+          if (boy && under.has(p.body) && !boy.draggedBy) boy.doomed = true;
           Body.setStatic(p.body, false);
           Body.setMass(p.body, 1);
           Body.setInertia(p.body, Infinity);

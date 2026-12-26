@@ -14,6 +14,28 @@ let musicLoading = false;
 export function initAudio(g: Phaser.Game) {
   game = g;
   initSfx(g);
+  silenceInBackground();
+}
+
+/**
+ * Nothing plays while the game is out of sight (another app, the screen locked). Phaser goes
+ * silent only when the window loses focus, and a phone does not report that: it only says the
+ * page is hidden.
+ */
+function silenceInBackground() {
+  // Phaser's own answer to losing the focus and getting it back; while it is lost, it does not
+  // wake the audio on its next frame either.
+  const sound = game.sound as Phaser.Sound.WebAudioSoundManager & { onGameBlur(): void; onGameFocus(): void };
+  const sync = () => {
+    if (document.hidden) sound.onGameBlur();
+    else sound.onGameFocus();
+  };
+  document.addEventListener('visibilitychange', sync);
+  // Woken by something else while still hidden (Phaser does it shortly after coming back, which
+  // may be too late if the game was hidden again at once): silent again.
+  sound.context?.addEventListener('statechange', () => {
+    if (document.hidden && sound.context.state === 'running') sync();
+  });
 }
 
 /**

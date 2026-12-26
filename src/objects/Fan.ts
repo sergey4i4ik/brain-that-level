@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
-import { type MBody, mv, staticRect } from '../physics';
+import { Body, type MBody, mv, staticRect } from '../physics';
 import { wu, wx, wy } from '../world';
 import type { Boy } from './Boy';
 import type { Crate } from './Crate';
 
 // A fan (new in the port, not from Unity). One in the floor blows up: the boy floats up its column
 // and steers with the arrows. One on the floor blows along it, harder than he can walk; a box
-// between them keeps the wind off him, and pushed right up to the fan it jams the blades.
+// between them keeps the wind off him, and pushed right up to the fan it jams the blades. Bombs
+// are blown along and lifted too, a light box is lifted, and a rope in the wind leans with it.
 
 /** How fast the column carries him up, and how hard it takes hold of him (units/s, units/s²). */
 const UP = { speed: 4.4, pull: 24, fade: 0.35 };
@@ -14,6 +15,12 @@ const UP = { speed: 4.4, pull: 24, fade: 0.35 };
 const SIDE_SPEED = 2.6;
 /** A box this near the grille jams it (units). */
 const JAM = 0.05;
+/** A bomb in the wind along the floor: how fast it gets, and how soon (units/s, units/s²). */
+const ROLL = { speed: 2, pull: 7 };
+/** Lifted things are drawn to the middle of the column this fast (1/s). */
+const CENTRE = 3;
+/** With a box lying this near the grate nothing is lifted: what is left of the wind only shook him (units). */
+const SHUT = 0.1;
 const DEPTH = 0.5;
 const STREAKS = 0.075; // streaks per px of length and mouth, scaled below
 const SPIN = 0.024; // rad per ms at full speed
@@ -26,6 +33,8 @@ export interface FanPlacement {
   /** The mouth's size, and how far it blows (units). */
   mouth: number;
   reach: number;
+  /** Still at the start: a level action starts it (LevelApi.fans). */
+  off?: boolean;
 }
 
 interface Streak {
@@ -50,6 +59,7 @@ export class Fan {
   /** 1 running, falling to 0 once jammed. */
   private power = 1;
   private jammed = false;
+  private on: boolean;
   /** How far the wind gets now (px): a box stops it. */
   private free: number;
   /** Something is in its wind (for the sound). */
@@ -57,6 +67,8 @@ export class Fan {
 
   constructor(scene: Phaser.Scene, ox: number, oy: number, p: FanPlacement) {
     this.p = p;
+    this.on = !p.off;
+    if (p.off) this.power = 0;
     this.x = ox + wx(p.x);
     this.y = oy + wy(p.y);
     this.mouth = wu(p.mouth);
@@ -74,6 +86,29 @@ export class Fan {
     return this.power > 0.05;
   }
 
+  get isOn() {
+    return this.on;
+  }
+
+  /** A floor fan with a box on its grate. */
+  private get shut() {
+    return this.p.blows === 'up' && this.free < wu(SHUT);
+  }
+
+  /** Started or stopped (a jammed one stays still). */
+  set(on: boolean) {
+    this.on = on;
+  }
+
+  /** Which way (-1, 0, 1) and how much a side fan blows at this point. */
+  pushAt(x: number, y: number) {
+    if (this.p.blows === 'up') return 0;
+    const s = this.start;
+    const far = this.dir.x < 0 ? s.x - x : x - s.x;
+    if (far < 0 || far > this.free || Math.abs(y - s.y) > this.mouth / 2) return 0;
+    return this.dir.x * this.power;
+  }
+
   private streak(at: number): Streak {
     return { along: at * this.reach, across: (Math.random() - 0.5) * 0.92, length: 30 + Math.random() * 60, speed: 0.55 + Math.random() * 0.35 };
   }
@@ -85,13 +120,18 @@ export class Fan {
   }
 
   /** Every frame after the physics step, before the boys' own update. */
-  update(deltaMs: number, boys: Boy[], boxes: Crate[]) {
+  update(deltaMs: number, boys: Boy[], boxes: Crate[], bombs: MBody[] = []) {
     const dt = Math.min(deltaMs, 50);
-    if (this.jammed) this.power = Math.max(0, this.power - dt / 500);
-    this.block(boxes.filter((b) => !b.holder).map((b) => b.body));
+    this.power = Phaser.Math.Clamp(this.power + (this.on && !this.jammed ? dt : -dt) / 500, 0, 1);
+    const loose = boxes.filter((b) => !b.holder);
+    const lifted = this.p.blows === 'up' ? loose.filter((b) => b.placement.light) : [];
+    this.block(loose.filter((b) => !lifted.includes(b)).map((b) => b.body));
     this.shade(boxes);
     this.felt = false;
-    if (this.power > 0.3) for (const boy of boys) this.blow(boy, dt / 1000);
+    if (this.power > 0.3) {
+      for (const boy of boys) this.blow(boy, dt / 1000);
+      for (const body of [...bombs, ...lifted.map((b) => b.body)]) this.carry(body, dt / 1000);
+    }
     this.phase += dt * SPIN * this.power;
     this.draw(dt);
   }
@@ -114,17 +154,37 @@ export class Fan {
     }
   }
 
+  /** A bomb or a light box in the wind. */
+  private carry(body: MBody, dt: number) {
+    if (this.shut) return;
+    const { x, y } = body.position;
+    const v = body.velocity;
+    const s = this.start;
+    if (this.p.blows !== 'up') {
+      if (this.pushAt(x, y) && v.x * this.dir.x < mv(ROLL.speed)) Body.setVelocity(body, { x: v.x + this.dir.x * mv(ROLL.pull) * dt, y: v.y });
+      return;
+    }
+    const height = s.y - body.bounds.max.y;
+    if (Math.abs(x - s.x) > this.mouth / 2 || height > this.free || height < -8) return;
+    const want = this.rise(height);
+    const vy = v.y > want ? Math.max(want, v.y - mv(UP.pull) * dt) : v.y;
+    Body.setVelocity(body, { x: Phaser.Math.Linear(v.x, ((s.x - x) * CENTRE) / 60, Math.min(1, dt * 6)), y: vy });
+  }
+
+  /** How fast it carries things up at this height (px per step, negative): weaker near the top, where they hang in the air. */
+  private rise(height: number) {
+    return -mv(UP.speed) * Phaser.Math.Clamp((this.reach - height) / wu(UP.fade), 0, 1);
+  }
+
   private blow(boy: Boy, dt: number) {
-    if (!boy.alive || !boy.started || boy.isHanging) return;
+    if (!boy.alive || !boy.started || boy.isHanging || this.shut) return;
     const { x, y } = boy.body.position;
     const { bounds } = boy.body;
     const s = this.start;
     if (this.p.blows === 'up') {
       const height = s.y - bounds.max.y;
       if (Math.abs(x - s.x) > this.mouth / 2 || height > this.free || height < -8) return;
-      // Weaker near the top, where he hangs in the air.
-      const k = Phaser.Math.Clamp((this.reach - height) / wu(UP.fade), 0, 1);
-      const want = -mv(UP.speed) * k;
+      const want = this.rise(height);
       const vy = boy.body.velocity.y;
       if (vy > want) boy.blowUp(Math.max(want, vy - mv(UP.pull) * dt));
       this.felt = true;
@@ -182,11 +242,11 @@ export class Fan {
     }
     b.fillStyle(0x0a0a0b).fillCircle(at.x, at.y, this.p.blows === 'up' ? 6 : 11);
     if (this.p.blows === 'up') {
-      b.fillStyle(0xff3a1c).fillCircle(this.x + this.mouth / 2 + 8, this.y - 14, 4);
+      b.fillStyle(this.on ? 0xff3a1c : 0x3a0300).fillCircle(this.x + this.mouth / 2 + 8, this.y - 14, 4);
       return;
     }
     // The lamp: on while it runs.
-    b.fillStyle(this.jammed ? 0x3a0300 : 0xff3a1c).fillCircle(this.x - this.dir.x * wu(0.12), this.y - this.mouth / 2 + 14, 6);
+    b.fillStyle(this.jammed || !this.on ? 0x3a0300 : 0xff3a1c).fillCircle(this.x - this.dir.x * wu(0.12), this.y - this.mouth / 2 + 14, 6);
   }
 
   private drawHousing(scene: Phaser.Scene) {

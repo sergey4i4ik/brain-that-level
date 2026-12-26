@@ -30,6 +30,8 @@ export interface LooseKeyPlacement {
   /** Unity rotation, degrees counter-clockwise. */
   angle?: number;
   scale?: number;
+  /** Pushed left of this x (a corner nobody can get it out of), it goes and falls from its start again. */
+  lostLeftOf?: number;
 }
 
 export class LooseKey {
@@ -38,6 +40,10 @@ export class LooseKey {
   /** The body's centre relative to the picture's, unrotated (px). */
   private centre: { x: number; y: number };
   private used = false;
+  private going = false;
+  /** Left of this (px) it is lost. */
+  private lost: number;
+  private start: { x: number; y: number; angle: number };
   private scene: Phaser.Scene;
 
   constructor(scene: Phaser.Scene, ox: number, oy: number, p: LooseKeyPlacement) {
@@ -55,9 +61,34 @@ export class LooseKey {
     scene.matter.world.add(this.body);
     // Turned about the picture's centre, like the Unity transform.
     const c = this.centre;
-    Body.setAngle(this.body, a);
-    Body.setPosition(this.body, { x: x + c.x * Math.cos(a) - c.y * Math.sin(a), y: y + c.x * Math.sin(a) + c.y * Math.cos(a) });
+    this.start = { x: x + c.x * Math.cos(a) - c.y * Math.sin(a), y: y + c.x * Math.sin(a) + c.y * Math.cos(a), angle: a };
+    this.lost = p.lostLeftOf === undefined ? -Infinity : ox + wx(p.lostLeftOf);
+    this.toStart();
+  }
+
+  private toStart() {
+    Body.setAngle(this.body, this.start.angle);
+    Body.setPosition(this.body, { x: this.start.x, y: this.start.y });
+    Body.setVelocity(this.body, { x: 0, y: 0 });
+    Body.setAngularVelocity(this.body, 0);
     this.draw();
+  }
+
+  /** Stuck in the corner: fades out and falls from its start again. */
+  private comeBack() {
+    this.going = true;
+    this.scene.tweens.add({
+      targets: this.image,
+      alpha: 0,
+      delay: 400,
+      duration: 300,
+      onComplete: () => {
+        if (this.used) return;
+        this.toStart();
+        this.image.setAlpha(1);
+        this.going = false;
+      },
+    });
   }
 
   /** Called every frame: the picture follows the body, and the door opens at its touch. */
@@ -65,6 +96,7 @@ export class LooseKey {
     if (this.used) return;
     this.rub();
     this.draw();
+    if (!this.going && this.body.position.x < this.lost) this.comeBack();
     if (!door || door.opened) return;
     const k = this.body.bounds;
     const d = door.solid.bounds;

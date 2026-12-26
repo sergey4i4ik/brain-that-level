@@ -2,6 +2,7 @@ import { label } from '../ui';
 import type { Key } from '../objects/Key';
 import type { Laser } from '../objects/Laser';
 import { BOY_START, prefab, ROOM_DECOR, type Wood } from './common';
+import { showLeft } from './keyCounter';
 import type { LevelApi, LevelLayout } from './layout';
 
 const SOLID: Wood[] = [
@@ -25,10 +26,9 @@ const ZONE = { x: 0, y: 0.53, w: 12.2, h: 5.4 };
 const MARGIN = 0.5;
 const KEYS = 6;
 // lasers: Lazer, (6), (7) across (lazersH), (1)-(4) down from the ceiling (lazersV), (5) the
-// one in front of the exit (mainLazer).
+// one in front of the exit (mainLazer), always on.
 const H = [0, 1, 2];
 const V = [3, 4, 5, 6];
-const MAIN = 7;
 
 function tooClose(x: number, y: number) {
   return SOLID.some(([, p]) => {
@@ -48,7 +48,10 @@ function keyPlace() {
   return { x: 0, y: 0 };
 }
 
-/** Level41: keys one at a time, the lasers taking turns; the last key turns the exit's off. */
+/**
+ * Level41: keys one at a time, the lasers taking turns. The last key turns all of them off, not
+ * only the exit's as in Unity, and the count goes instead of showing 0 (the owner's choice).
+ */
 function start(lv: LevelApi) {
   const { scene } = lv;
   let left = KEYS;
@@ -65,11 +68,14 @@ function start(lv: LevelApi) {
     if (key) {
       if (!key.picked) return later(0.25, check);
       left--;
-      text.setText(String(left));
+      showLeft(text, left);
       lv.removeKey(key);
       key = undefined;
     }
-    if (left < 1) return lv.lasers[MAIN].off();
+    if (left < 1) {
+      for (const l of lv.lasers) l.off();
+      return;
+    }
     const p = keyPlace();
     key = lv.addKey(p.x, p.y);
     later(0.25, check);
@@ -84,9 +90,10 @@ function start(lv: LevelApi) {
     const off = lasers.filter((l) => !l.isActive);
     const next = off[Math.floor(Math.random() * off.length)];
     on?.off();
-    later(1, () => next.on());
+    later(1, () => left > 0 && next.on());
   };
   const switchAll = () => {
+    if (left < 1) return;
     switchGroup(V);
     switchGroup(H);
     later(3, switchAll);
@@ -97,8 +104,8 @@ function start(lv: LevelApi) {
 /**
  * Level41.unity: no door or button. Six keys turn up one at a time at random in the middle of
  * the room; the counter shows how many are left. Lasers take turns, one across the room and one
- * down from the ceiling at a time, switching every 3 s. The last key switches off the laser
- * barring the exit on the right.
+ * down from the ceiling at a time, switching every 3 s. The last key switches them all off,
+ * the one barring the exit on the right too.
  */
 export const timedKeys: LevelLayout = {
   rock: {
