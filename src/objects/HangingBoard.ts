@@ -3,7 +3,7 @@ import { t } from '../i18n';
 import { button, label } from '../ui';
 
 /*
- * The inner screens of the menu (Levels, Settings, Languages, Purchases): one big black board
+ * The inner screens of the menu (Levels, Settings, Languages, Support): one big black board
  * on two ropes against a faint light, the title above it and "Back" below. White neon marks
  * only what is on, selected or current. Canvas units from the screen centre.
  */
@@ -102,6 +102,18 @@ export function chevron(scene: Phaser.Scene, x: number, y: number, left = false)
   })
     .setFlipX(left)
     .setAlpha(TEXT_ALPHA);
+}
+
+/** A cup of coffee with steam over it. */
+export function cup(scene: Phaser.Scene, x: number, y: number) {
+  return drawn(scene, x, y, 'screen-cup', 110, 110, (c) => {
+    c.fillStyle = c.strokeStyle = '#fff';
+    c.fill(new Path2D('M-36 -8L26 -8L21 30Q19 38 10 38L-20 38Q-29 38 -31 30Z'));
+    c.lineWidth = 7;
+    c.stroke(new Path2D('M26 0Q46 0 43 13Q40 25 22 24'));
+    c.lineWidth = 5;
+    for (const s of [-22, -5, 12]) c.stroke(new Path2D(`M${s} -20Q${s - 8} -28 ${s} -35Q${s + 8} -42 ${s} -50`));
+  }).setAlpha(TEXT_ALPHA);
 }
 
 export type PlateState = 'plain' | 'glow' | 'dim';

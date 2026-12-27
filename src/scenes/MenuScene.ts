@@ -15,7 +15,7 @@ const ITEMS = [
   { key: 'play', action: 'continuePlay' },
   { key: 'levels', action: 'levels' },
   { key: 'settings', action: 'settings' },
-  { key: 'purchases', action: 'purchases' },
+  { key: 'support', action: 'support' },
 ] as const;
 
 type Action = (typeof ITEMS)[number]['action'];
@@ -62,8 +62,8 @@ export class MenuScene extends UIScene {
       case 'settings':
         this.scene.start('Settings');
         break;
-      case 'purchases':
-        this.scene.start('Purchases');
+      case 'support':
+        this.scene.start('Support');
         break;
     }
   }

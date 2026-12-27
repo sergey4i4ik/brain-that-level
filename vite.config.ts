@@ -44,6 +44,8 @@ const replays: Plugin = {
 };
 
 export default defineConfig({
+  // Relative paths: on itch.io the game lies in a subfolder.
+  base: './',
   plugins: [replays],
   server: {
     host: true, // доступ с телефона по локальной сети

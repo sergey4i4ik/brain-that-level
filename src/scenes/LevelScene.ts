@@ -1102,7 +1102,7 @@ export class LevelScene extends Phaser.Scene {
     if (pressed.length === order.length) this.door?.open();
   }
 
-  /** The boy reached the finish wall: GameManager.NextLevel (ads not ported yet). */
+  /** The boy reached the finish wall: GameManager.NextLevel. */
   private finish() {
     if (this.finished) return;
     this.finished = true;

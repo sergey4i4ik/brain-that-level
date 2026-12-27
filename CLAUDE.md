@@ -17,7 +17,7 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 - **Product rules.**
   - Landscape only.
   - No text hints. A "skip" icon is in the corner opposite the pause (`addSkip` in `ControlsScene.ts`): the level starts over, the boy plays it by himself from its recording (`src/replay.ts`), it counts as passed and the next one opens. Without a recording it does nothing. It turns up only after a way of 6 crossings of level 1 walked and jumped, adding up over the tries until he leaves the level (deaths don't matter); on a level already passed it is there at once (`src/tries.ts`); in the dev build it is always there unless the address has `?tries`, which also shows the count at the top.
-  - Purchases are UI only for now. Their effects run only under `import.meta.env.DEV`.
+  - The game is free: no ads, no purchases. The menu's "Support me" (`SupportScene.ts`) thanks the player and opens the owner's PayPal page. It goes to itch.io first (web build and an APK), not to Google Play.
 
 ## Dev workflow
 
@@ -67,8 +67,7 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 - remove the temporary level switching (keys 1 = previous, 2 = next; two-finger swipe right = previous, left = next; `addLevelKeys` in `LevelScene.ts`, dev only) before release;
 - set `ALL_OPEN` in `LevelsScene.ts` to `false` before release (temporary: all levels open in the level menu, in the APK too);
 - **PWA (required by the owner):** the manifest, icons (`public/icons/`, made by `tools/app-icon.mjs`) and meta tags are ready. Left for the release: the service worker (cache and offline play; web build only, not in the APK), `screenshots` in the manifest, and link previews (`og:` tags need the site's address). Don't connect a service worker before that: it would serve old files while everything still changes;
-- release signing;
-- real billing.
+- release signing.
 
 ## Code map
 
@@ -98,7 +97,7 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 | `src/objects/bounce.ts` | The bouncing ball off a triangle (Level61.unity), worked out like Unity's Box2D: Matter alone sent it the wrong way off a slope |
 | `src/objects/Seesaw.ts` | A board on a stand (`seesaws` in the layout), new in the port: a Matter body that only turns. Boxes weigh on it by contact; the boys pass through it for the engine and are carried by it instead (`Boy.onBoard`). Its level `src/levels/seesaw.ts` is put aside by the owner: finished but not in `order.ts` |
 | `src/fonts.ts`, `src/scuffs.ts` | Font per language; scratches drawn on the letters that come from the smooth fallback fonts |
-| `src/objects/HangingBoard.ts` | Inner menu screens (levels, settings, languages, purchases): `boardScreen`, `plate`, `toggle`, `word`. Glow marks only what is on, selected or current (and the best offer) |
+| `src/objects/HangingBoard.ts` | Inner menu screens (levels, settings, languages, support): `boardScreen`, `plate`, `toggle`, `word`. Glow marks only what is on, selected or current (and the coffee button) |
 | `src/storage.ts` | Prefs. Progress is kept as a level number |
 | `public/assets/` | SVG art (`objects/`, `objects/wood/`). `objects/menu/brain.svg` is the glowing brain of the menu; the app icon (`public/icon.svg` and the Android layers) is built from it by `node tools/app-icon.mjs`. No PNG is left. `fonts/` holds Rubik Distressed plus small fallback fonts with only the characters of the translations: **run `node tools/fonts.mjs` after changing `translates.json` or `languages.json`**, or new letters fall back to a system font |
 
