@@ -15,6 +15,8 @@ const FRAME = { y: 0.15, w: 0.9, h: 1.15, color: 0x003464 };
 const CLONER = { frame: 0x014d00, bg: 0x242424 };
 const BG = { y: 0.15, w: 0.8, h: 1.05, color: 0x000000, alpha: 0.96 };
 const BASE = { y: -0.4, scale: 0.85, w: 1.34, h: 0.13 };
+/** Its picture goes this much on into what it stands on, as a button's does (FloorButton). */
+const SUNK = 0.03;
 // Button_0's PolygonCollider2D, around its centre (y up), before its scale.
 const BASE_POLY = [
   [-0.63, 0.063],
@@ -76,7 +78,8 @@ export class Teleport {
     this.bg = scene.add.rectangle(cx, oy + wy(p.y + BG.y), wu(BG.w), wu(BG.h), this.cloner ? CLONER.bg : BG.color, this.cloner ? 1 : BG.alpha);
     this.parts.push(this.frame, this.bg);
     const by = oy + wy(p.y + (p.baseY ?? BASE.y));
-    this.parts.push(scene.add.image(cx, by, 'button-base').setDisplaySize(wu(BASE.w * BASE.scale), wu(BASE.h * BASE.scale)));
+    const sunk = wu(SUNK * BASE.scale);
+    this.parts.push(scene.add.image(cx, by + sunk / 2, 'button-base').setDisplaySize(wu(BASE.w * BASE.scale), wu(BASE.h * BASE.scale) + sunk));
     const body = (this.body = staticPolygon(
       scene,
       BASE_POLY.map(([px, py]) => ({ x: cx + wx(px * BASE.scale), y: by + wy(py * BASE.scale) })),

@@ -8,6 +8,8 @@ import { wu, wx, wy } from '../world';
 // behind the base (ButtonScript: height - 0.03 in 0.2 s, back up in 0.1 s).
 const TOP = { y: -2.29, w: 1.24, h: 0.1 };
 const BASE = { y: -2.4, w: 1.34, h: 0.13 };
+/** The base's picture goes this much on into what it stands on, so that no light shows between them. */
+const SUNK = 0.03;
 const TRAVEL = TOP.h - 0.03;
 // Solid parts: the cap's and base's PolygonCollider2D trapezoids (points around each part's
 // centre, y up). Their sloped sides let the boy walk up onto the button.
@@ -86,11 +88,12 @@ export class FloorButton {
     this.upY = oy + wy(y + TOP.y * d);
     // Cap first: the base is drawn over it, hiding the cap as it sinks.
     this.top = scene.add.image(sx, this.upY, 'button-top').setDisplaySize(wu(TOP.w), wu(TOP.h)).setFlipY(flip);
-    this.base = scene.add.image(sx, oy + wy(y + BASE.y * d), 'button-base').setDisplaySize(wu(BASE.w), wu(BASE.h)).setFlipY(flip);
+    const baseY = oy + wy(y + BASE.y * d);
+    this.base = scene.add.image(sx, baseY + (wu(SUNK) / 2) * d, 'button-base').setDisplaySize(wu(BASE.w), wu(BASE.h + SUNK)).setFlipY(flip);
 
     const poly = (pts: number[][], cy: number) => pts.map(([px, py]) => ({ x: sx + wx(px), y: cy + wy(py * d) }));
     this.cap = staticPolygon(scene, poly(TOP_POLY, this.upY), 'button');
-    this.baseBody = staticPolygon(scene, poly(BASE_POLY, this.base.y), 'button');
+    this.baseBody = staticPolygon(scene, poly(BASE_POLY, baseY), 'button');
     this.capDy = this.cap.position.y - this.upY;
   }
 
