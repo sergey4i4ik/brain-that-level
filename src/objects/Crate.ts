@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { playSound } from '../audio';
 import { STEP_MS } from '../fixedStep';
-import { Body, boundsOf, type MBody, mv } from '../physics';
+import { Body, boundsOf, contactsOf, type MBody, mv } from '../physics';
 import { wu, wx, wy } from '../world';
 import type { Boy } from './Boy';
 import { addWood } from './wood';
@@ -27,6 +27,8 @@ const MASS = 10;
 const PICK = { range: 0.7, scale: 0.4, dy: -0.12 };
 /** A heavy stone rolls no quicker than he walks (px a step). */
 const PUSHED_VX = mv(1.65);
+/** `settles`: how far from flat (radians) it may come down and still land flat. */
+const FLAT = Phaser.Math.DegToRad(4);
 const MATERIAL = { friction: 0.4, frictionStatic: 0.5, restitution: 0, frictionAir: 0 };
 
 export interface CratePlacement {
@@ -53,6 +55,8 @@ export interface CratePlacement {
   gravity?: number;
   /** A box with a mirror in it (Optics), open at the top and on the right. */
   mirror?: boolean;
+  /** Come down flat on two spikes, it stays lying on them, as in Unity (see settle()). */
+  settles?: boolean;
   /** Never turns (Rigidbody2D constraints: freeze rotation). */
   noRotate?: boolean;
   /** Hung from the ceiling on a rope that a laser burns through, or a blast tears. */
@@ -219,6 +223,24 @@ export class Crate {
     Body.setAngularVelocity(body, (vx * down) / body.circleRadius!);
   }
 
+  /**
+   * Matter works out a hard landing on two points one after the other: the first one throws the
+   * box over. Box2D takes them together, and a box that comes down flat stays flat.
+   */
+  private settle() {
+    const { body } = this;
+    if (!this.placement.settles || body.isStatic) return;
+    const quarter = Math.PI / 2;
+    const flat = Math.round(body.angle / quarter) * quarter;
+    if (Math.abs(body.angle - flat) > FLAT) return;
+    const down = Math.sign(body.gravityScale?.y ?? 1);
+    const tips = contactsOf(this.scene, body).filter((c) => c.other.label === 'spike' && c.ny * down > 0.85);
+    if (!tips.some((c) => c.other.position.x < body.position.x) || !tips.some((c) => c.other.position.x > body.position.x)) return;
+    Body.setAngle(body, flat);
+    Body.setAngularVelocity(body, 0);
+    Body.setVelocity(body, { x: 0, y: 0 });
+  }
+
   private followHolder() {
     const boy = this.holder!;
     this.image.setPosition(boy.body.position.x, boy.body.position.y - wu(PICK.dy)).setAlpha(boy.sprite.alpha);
@@ -228,6 +250,7 @@ export class Crate {
   update() {
     if (this.holder) return this.followHolder();
     this.keepInPlace();
+    this.settle();
     const a = this.body.angle;
     const cos = Math.cos(a);
     const sin = Math.sin(a);

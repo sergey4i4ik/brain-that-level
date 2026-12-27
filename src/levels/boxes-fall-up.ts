@@ -87,7 +87,8 @@ export const boxesFallUp: LevelLayout = {
     prefab('wood_32', -2.14, 0),
     prefab('wood_30', -4.4443264, -1.0039196),
     prefab('wood_25', R2 + 7.32, 0.91),
-    prefab('wood_25', R2 + 7.51, 2.91, { flipX: true }),
+    // 5 px longer to the left than in Unity: the other boy does not bump into its end so easily.
+    prefab('wood_25', R2 + 7.49, 2.91, { scale: [1.52, 1.5], flipX: true }),
     prefab('wood_36', R2 - 5.51, 2.66, { scale: [1.88, 4.698872], flipX: true, flipY: true }),
     prefab('wood_36', R2 - 1.39, 3.13, { scale: [1.88, 1.88], flipX: true, flipY: true }),
     prefab('wood_42', R2 + 5.76, -1.2395712),
@@ -98,20 +99,22 @@ export const boxesFallUp: LevelLayout = {
     [4.98, 2.16],
     [1.92, 1.63],
     [-2.02, 2.73],
-  ].map(([x, y]) => ({ x, y, pickable: true, gravity: -1 })),
+  ].map(([x, y]) => ({ x, y, pickable: true, gravity: -1, settles: true })),
   teleports: [
     { x: 2.22, y: -2.07, target: 1 },
     { x: R2 - 5.56, y: -2.07, target: 0 },
   ],
   jumpers: [
     { x: R2 - 2.959999, y: 3.26, force: 6.25, flip: true },
-    { x: R2 + 0.88, y: 3.26, force: 5.5, flip: true },
+    { x: R2 + 0.994, y: 3.26, force: 5.5, flip: true },
     { x: R2 + 4.45, y: 3.26, force: 4.5, flip: true },
   ],
-  spikes: [-4.37, -3.7699995, -0.328, 0.226, 1.59, 2.1439998, 2.703, 5.32].map((x) => ({ x: R2 + x, y: 3.12, angle: -90, scale: 0.8 })),
+  // The pairs stand closer than in Unity (0.48, not 0.55-0.6): a box lies on two tips more easily.
+  // The middle one is also a little to the left: off a box lying flat there he still gets onto the spring.
+  spikes: [-4.31, -3.83, -0.346, 0.134, 1.704, 2.184, 2.664, 5.32].map((x) => ({ x: R2 + x, y: 3.12, angle: -90, scale: 0.8 })),
   switchers: [
     { x: R2 + 6.121, y: -0.67, mirror: true, action: startBoy },
-    { x: R2 + 6.121, y: -1.9, mirror: true, twoSides: true, action: toggleGravity },
+    { x: R2 + 6.121, y: -1.99, mirror: true, twoSides: true, action: toggleGravity },
   ],
   onStart: start,
   boy: BOY_START,

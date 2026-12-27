@@ -15,13 +15,13 @@ off(3,1,2.6);off(1,1,2.6);all('1, 3 down');T.shot('b3');
 T.go(2.5);T.jump(1,4.2);all('top shelf');T.shot('b4');
 T.jump(1,5.2);T.go(5.7);T.until(q=>q.g&&q.f<1.8,200);all('over it');off(2,-1,3.95);all('all down');T.shot('b6');
 T.move(-1);T.until(q=>q.f<0,300);T.move(0);T.until(q=>q.g,200);all('floor');
-// One by one into the second room, the farthest place first. The places matter to 0.05: the other boy has to get along the boxes.
+// One by one into the second room, the farthest place first. The other boy has to get along the boxes.
 const carry=(place)=>{T.log('in hands '+S().crates.findIndex(c=>c.holder));T.move(Math.sign(2.22-T.pos().x)||1);T.until(q=>q.x>10,900,'room 2');T.go(place);T.sp();T.step(6);all('placed '+place)};
 const back=()=>{T.move(-1);T.until(q=>q.x<10,1200,'room 1');T.move(0);T.step(8)};
 const take=i=>{const d=Math.sign(X(i)-T.pos().x);T.move(d);T.until(()=>S().crates[i].isNear(S().boys[0])&&Math.abs(X(i)-T.pos().x)<.62,900,'box '+i);T.move(0);T.step(4);T.sp();if(!S().crates[i].holder)all('took another');
 // He has to step off the teleport before it takes him again.
 if(T.pos().f>-2.45&&T.pos().x<3)T.go(T.pos().x+.45)};
-carry(25.479);back();take(1);carry(24.205);back();take(2);carry(21.99);back();take(3);carry(20.882);back();take(4);carry(18.075);T.shot('b7');
+carry(25.485);back();take(1);carry(24.405);back();take(2);carry(21.87);back();take(3);carry(20.925);back();take(4);carry(17.91);T.shot('b7');
 // Over the boxes to the levers.
 T.move(1);for(let k=0;k<2400&&T.pos().x<27.3;k++){const q=T.pos();if(q.g&&[0,1,2,3,4].some(i=>{const b=T.box(i),e=b.x-q.x;return e>0&&e<.75&&b.t>q.f+.3}))S().run.press('J');T.step();if(S().dying)throw 'DEAD'}T.move(0);all('at the levers');T.shot('b8');
 T.move(1);T.until(()=>T.box(4).b>-2.3,300,'boxes up');T.move(0);T.go(26.6);T.wait(.4);all('up');T.shot('b9');

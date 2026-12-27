@@ -66,6 +66,7 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 **Not done yet:**
 - remove the temporary level switching (not in builds, but still in the code; keys 1 = previous, 2 = next; two-finger swipe right = previous, left = next; `addLevelKeys` in `LevelScene.ts`, dev only) before release;
 - **PWA (required by the owner):** the manifest, icons (`public/icons/`, made by `tools/app-icon.mjs`) and meta tags are ready. Left for the release: the service worker (cache and offline play; web build only, not in the APK), `screenshots` in the manifest, and link previews (`og:` tags need the site's address). Don't connect a service worker before that: it would serve old files while everything still changes;
+- **the testers' site (pages.dev):** built with `npm run build:testers` into `dist-testers/`, the only build that carries `noindex`. The release is built with `npm run build`: check before publishing that its `index.html` has no `noindex`. Delete the pages.dev project once the tests are over (the owner does it or says so);
 - release signing.
 
 ## Code map

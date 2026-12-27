@@ -43,10 +43,18 @@ const replays: Plugin = {
   },
 };
 
+/** Only in the testers' build (npm run build:testers): search engines are asked to leave the site out. */
+const hiddenFromSearch: Plugin = {
+  name: 'hidden-from-search',
+  apply: (_, { command, mode }) => command === 'build' && mode === 'testers',
+  config: () => ({ build: { outDir: 'dist-testers' } }),
+  transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' }, injectTo: 'head' }],
+};
+
 export default defineConfig({
   // Relative paths: on itch.io the game lies in a subfolder.
   base: './',
-  plugins: [replays],
+  plugins: [replays, hiddenFromSearch],
   server: {
     host: true, // доступ с телефона по локальной сети
     // NO_RELOAD=1: страница не перезагружается сама при изменениях, только по F5.
