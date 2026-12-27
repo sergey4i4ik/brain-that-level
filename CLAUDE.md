@@ -16,7 +16,7 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 - **Sound choices** go through the dev picker in `src/dev/variants.ts`, so the owner can compare options.
 - **Product rules.**
   - Landscape only.
-  - No text hints. A "skip" icon is in the corner opposite the pause (`addSkip` in `ControlsScene.ts`): the level starts over, the boy plays it by himself from its recording (`src/replay.ts`), it counts as passed and the next one opens. Without a recording it does nothing. Still to do: showing it only after some tries.
+  - No text hints. A "skip" icon is in the corner opposite the pause (`addSkip` in `ControlsScene.ts`): the level starts over, the boy plays it by himself from its recording (`src/replay.ts`), it counts as passed and the next one opens. Without a recording it does nothing. It turns up only after 3 deaths or restarts **and** a way of 6 crossings of level 1 walked and jumped, adding up over the tries until he leaves the level; on a level already passed it is there at once (`src/tries.ts`); in the dev build it is always there unless the address has `?tries`, which also shows the count at the top.
   - Purchases are UI only for now. Their effects run only under `import.meta.env.DEV`.
 
 ## Dev workflow

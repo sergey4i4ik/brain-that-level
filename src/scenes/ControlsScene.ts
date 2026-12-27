@@ -29,6 +29,8 @@ export interface ControlsData {
   handlers: ControlsHandlers;
   /** The boy plays by himself (replay.ts): the buttons only show what is pressed; the pause works. */
   demo?: boolean;
+  /** The skip icon is there from the start (tries.ts). */
+  canSkip?: boolean;
 }
 
 /*
@@ -84,6 +86,7 @@ interface Pressable {
 export class ControlsScene extends Phaser.Scene {
   private handlers!: ControlsHandlers;
   private demo = false;
+  private canSkip = false;
   private visible: Record<ControlButton, boolean> = { left: true, right: true, jump: true, special: false, pause: true, skip: true };
   private views = new Map<ControlButton, Pressable>();
   /** Buttons recoloured by the level (kept across a rebuild). */
@@ -106,7 +109,8 @@ export class ControlsScene extends Phaser.Scene {
   init(data: ControlsData) {
     this.handlers = data.handlers;
     this.demo = !!data.demo;
-    this.visible = { ...data.config, pause: true, skip: !this.demo };
+    this.canSkip = !!data.canSkip && !this.demo;
+    this.visible = { ...data.config, pause: true, skip: this.canSkip };
     this.padTouch = null;
     this.keyDirs = [];
     this.moveDir = 0;
@@ -145,6 +149,13 @@ export class ControlsScene extends Phaser.Scene {
     this.syncZones();
   }
 
+  /** The skip icon turns up in the middle of play. */
+  allowSkip() {
+    if (this.canSkip || this.demo) return;
+    this.canSkip = true;
+    this.setButtonVisible('skip', true);
+  }
+
   /** Recolours a round button (the special one): its colour when not pressed. */
   setButtonColor(name: ControlButton, color: number) {
     this.colors.set(name, color);
@@ -156,7 +167,7 @@ export class ControlsScene extends Phaser.Scene {
 
   /** Show or hide every button at once. */
   setAllVisible(visible: boolean) {
-    (['left', 'right', 'jump', 'special', 'pause', 'skip'] as ControlButton[]).forEach((b) => this.setButtonVisible(b, visible && !(b === 'skip' && this.demo)));
+    (['left', 'right', 'jump', 'special', 'pause', 'skip'] as ControlButton[]).forEach((b) => this.setButtonVisible(b, visible && (b !== 'skip' || this.canSkip)));
   }
 
   /** Shows a press of the recording being played. */

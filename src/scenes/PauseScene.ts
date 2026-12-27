@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { playClick, setMusic, setSounds } from '../audio';
 import { prefs } from '../storage';
+import { countTry, leaveLevel } from '../tries';
 import { iconBox, linearAlpha } from '../ui';
 import { wu, wy } from '../world';
 import type { LevelData } from './LevelScene';
@@ -88,11 +89,13 @@ export class PauseScene extends Phaser.Scene {
         this.scene.resume('Level');
         break;
       case 'restart':
+        countTry();
         this.scene.stop();
         this.scene.stop('Level');
         this.scene.start('Level', { level: this.level });
         break;
       case 'menu':
+        leaveLevel();
         this.scene.stop('Level');
         this.scene.start('Menu');
         break;

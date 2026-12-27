@@ -43,6 +43,7 @@ import { seedRandom } from '../random';
 import { loadReplay, type PanelKey, type Press, type Replay, Run } from '../replay';
 import type { JoystickPanel } from '../objects/Joystick';
 import { prefs } from '../storage';
+import { countTry, markPassed, maySkip, Way } from '../tries';
 import { label } from '../ui';
 import { wu, wx, wy } from '../world';
 import type { ControlsData, ControlsHandlers, ControlsScene } from './ControlsScene';
@@ -91,6 +92,7 @@ export class LevelScene extends Phaser.Scene {
   private level = 1;
   /** This attempt: its presses, live or from a recording. */
   private run!: Run;
+  private way!: Way;
   private perform: (p: Press) => void = () => {};
   private boy?: Boy;
   /** The frame drawn as rock (LevelLayout.rock). */
@@ -180,6 +182,7 @@ export class LevelScene extends Phaser.Scene {
     this.level = data.level ?? 1;
     const run = new Run(data.replay);
     this.run = run;
+    this.way = new Way(levelName(this.level));
     seedRandom(run.seed);
     runInFixedSteps(this, () => this.beforeStep());
     this.boy = undefined;
@@ -311,6 +314,7 @@ export class LevelScene extends Phaser.Scene {
     const data: ControlsData = {
       config: { left: true, right: true, jump: true, special: false, ...layoutFor(this.level)?.controls },
       demo: !!run.demo,
+      canSkip: maySkip(this.level),
       handlers: {
         move: (dir) => run.press(dir < 0 ? 'L' : dir > 0 ? 'R' : '0'),
         jump: () => run.press('J'),
@@ -393,7 +397,12 @@ export class LevelScene extends Phaser.Scene {
     const { run } = this;
     for (const p of this.panels) p.watchFinger();
     if (this.boys.some((b) => b.draggedBy)) run.spoiled = true;
-    for (const p of run.take()) {
+    const pressed = run.take();
+    if (!run.demo && !this.finished && !this.dying) {
+      this.way.step(pressed, this.boys);
+      if (maySkip(this.level)) this.controls.allowSkip();
+    }
+    for (const p of pressed) {
       this.perform(p);
       if (run.demo) this.controls.showPress(p);
     }
@@ -611,6 +620,7 @@ export class LevelScene extends Phaser.Scene {
     // Dev: nothing kills him while a finger holds him.
     if (this.dying || boy.draggedBy) return;
     this.dying = true;
+    if (!this.run.demo) countTry();
     boy.die(() => this.scene.restart({ level: this.level }));
   }
 
@@ -1042,7 +1052,9 @@ export class LevelScene extends Phaser.Scene {
       },
       arrowGuns: this.arrowGuns,
       restart: () => {
-        if (!this.finished && !this.dying) this.scene.restart({ level: this.level });
+        if (this.finished || this.dying) return;
+        if (!this.run.demo) countTry();
+        this.scene.restart({ level: this.level });
       },
       get over() {
         return scene.finished || scene.dying;
@@ -1099,6 +1111,7 @@ export class LevelScene extends Phaser.Scene {
     for (const b of this.boys) b.freeze();
     playSound('finish');
     if (import.meta.env.DEV && !this.run.demo) void saveRecording(levelName(this.level), this.run.recording, this.run.spoiled);
+    markPassed(this.level);
     const next = this.level + 1;
     if (next > prefs.reachedLevel) prefs.reachedLevel = next;
     this.time.delayedCall(400, () => {
