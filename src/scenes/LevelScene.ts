@@ -1111,6 +1111,11 @@ export class LevelScene extends Phaser.Scene {
     if (import.meta.env.DEV && !this.run.demo) void saveRecording(levelName(this.level), this.run.recording, this.run.spoiled);
     markPassed(this.level);
     const next = this.level + 1;
+    // Skipped, if he had not passed it before; no longer, once he has done it himself.
+    const name = levelName(this.level);
+    const others = prefs.skipped.filter((n) => n !== name);
+    if (!this.run.demo) prefs.skipped = others;
+    else if (next > prefs.reachedLevel) prefs.skipped = [...others, name];
     if (next > prefs.reachedLevel) prefs.reachedLevel = next;
     this.time.delayedCall(400, () => {
       if (next > TOTAL_LEVELS) this.scene.start('Ending');

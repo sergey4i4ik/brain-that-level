@@ -22,4 +22,8 @@ export const prefs = {
   /** The furthest level opened; one past the last when the game is finished (so levels added later open). */
   get reachedLevel() { return Math.max(getInt('ReachedLevel', 1), 1); },
   set reachedLevel(level: number) { setInt('ReachedLevel', level); },
+
+  /** The levels gone past with the skip icon and not passed by himself since, by name: their numbers may change. */
+  get skipped() { return (localStorage.getItem('SkippedLevels') ?? '').split(',').filter(Boolean); },
+  set skipped(levels: string[]) { localStorage.setItem('SkippedLevels', levels.join(',')); },
 };

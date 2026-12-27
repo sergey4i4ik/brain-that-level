@@ -116,7 +116,8 @@ export function cup(scene: Phaser.Scene, x: number, y: number) {
   }).setAlpha(TEXT_ALPHA);
 }
 
-export type PlateState = 'plain' | 'glow' | 'dim';
+/** 'skipped': a level gone past without playing it, a dull red that asks to be put right. */
+export type PlateState = 'plain' | 'glow' | 'dim' | 'skipped';
 
 /** Different hand-cut outlines; mirroring them gives four times as many. */
 const PLATE_SHAPES = 4;
@@ -152,6 +153,7 @@ export function plate(scene: Phaser.Scene, x: number, y: number, w: number, h: n
       plain: ['#1b1b1d', '#8c8c90', 4] as const,
       glow: ['#4a4a4d', '#fff', 5.5] as const,
       dim: ['#000', '#2e2e31', 4] as const,
+      skipped: ['#2a0f0d', '#b5473d', 5] as const,
     }[state];
     c.fillStyle = fill;
     c.strokeStyle = stroke;

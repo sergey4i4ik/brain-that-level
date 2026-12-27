@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { TOTAL_LEVELS } from '../levels';
+import { levelName, TOTAL_LEVELS } from '../levels';
 import { prefs } from '../storage';
 import { BOARD, boardScreen, plate } from '../objects/HangingBoard';
 import { button, label, UIScene } from '../ui';
@@ -15,7 +15,7 @@ const PAD_BOTTOM = 28;
 const NUMBER_SIZE = 62;
 /** Three digits are too wide for a plate: the first keeps its size, the rest are smaller, at mid-height (the owner's choice). */
 const SMALL_DIGITS = { size: 40, gap: 1 };
-const NUMBER_COLOR = { plain: '#e2e2e2', glow: '#ffffff', dim: '#48484c' };
+const NUMBER_COLOR = { plain: '#e2e2e2', glow: '#ffffff', dim: '#48484c', skipped: '#e27466' };
 /** Rows sink into the dark at the edges where there is more to scroll to. */
 const FADE = 112;
 const BAR = { x: BOARD.right - 34, y: BOARD.top + 40, w: 8, h: 610 };
@@ -55,6 +55,7 @@ export class LevelsScene extends UIScene {
     // second camera whose viewport is the scroll view: that clips it and lets us scroll.
     const ox = 100000;
     const reached = Math.min(prefs.reachedLevel, TOTAL_LEVELS);
+    const skipped = new Set(prefs.skipped);
     const rows = Math.ceil(TOTAL_LEVELS / COLS);
     const contentH = FIRST.y + (rows - 1) * CELL.stepY + CELL.h / 2 + PAD_BOTTOM;
     const barH = BAR.h * Math.min(1, VIEW.h / contentH);
@@ -70,7 +71,7 @@ export class LevelsScene extends UIScene {
       const x = ox + FIRST.x + col * CELL.stepX;
       const y = FIRST.y + row * CELL.stepY;
 
-      const state = i === reached ? 'glow' : i < reached ? 'plain' : 'dim';
+      const state = skipped.has(levelName(i)) ? 'skipped' : i === reached ? 'glow' : i > reached ? 'dim' : 'plain';
       const frame = plate(this, x, y, CELL.w, CELL.h, state, i);
       const num = this.levelNumber(x, y, i, NUMBER_COLOR[state]);
       gridObjects.push(frame, ...num);
