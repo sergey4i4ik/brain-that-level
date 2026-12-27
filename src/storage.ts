@@ -19,7 +19,6 @@ export const prefs = {
   get rightHand() { return getInt('RightHand', 1) === 1; },
   set rightHand(on: boolean) { setInt('RightHand', on ? 1 : 0); },
 
-
   /** The furthest level opened; one past the last when the game is finished (so levels added later open). */
   get reachedLevel() { return Math.max(getInt('ReachedLevel', 1), 1); },
   set reachedLevel(level: number) { setInt('ReachedLevel', level); },

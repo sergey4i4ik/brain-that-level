@@ -64,8 +64,7 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 **Native settings.** `MainActivity.java` sets immersive full screen, keeps the screen on, and uses the display cutout. The manifest sets `sensorLandscape`.
 
 **Not done yet:**
-- remove the temporary level switching (keys 1 = previous, 2 = next; two-finger swipe right = previous, left = next; `addLevelKeys` in `LevelScene.ts`, dev only) before release;
-- set `ALL_OPEN` in `LevelsScene.ts` to `false` before release (temporary: all levels open in the level menu, in the APK too);
+- remove the temporary level switching (not in builds, but still in the code; keys 1 = previous, 2 = next; two-finger swipe right = previous, left = next; `addLevelKeys` in `LevelScene.ts`, dev only) before release;
 - **PWA (required by the owner):** the manifest, icons (`public/icons/`, made by `tools/app-icon.mjs`) and meta tags are ready. Left for the release: the service worker (cache and offline play; web build only, not in the APK), `screenshots` in the manifest, and link previews (`og:` tags need the site's address). Don't connect a service worker before that: it would serve old files while everything still changes;
 - release signing.
 
