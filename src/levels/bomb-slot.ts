@@ -17,13 +17,14 @@ function blow(lv: LevelApi) {
  */
 export const bombSlot: LevelLayout = {
   controls: { special: true },
-  bombs: [{ x: 0.75, y: 2.24, fuse: 15 }],
-  fans: [{ x: -1.75, y: 0.7, blows: 'right', mouth: 0.75, reach: 3.6, off: true }],
+  bombs: [{ x: -4.0, y: 2.24, fuse: 12 }],
+  fans: [{ x: -2.0, y: 0.7, blows: 'right', mouth: 0.75, reach: 4.8, off: true }],
   switchers: [{ x: -6.19, y: -0.2 + 1, autoOff: WIND_S, action: blow }],
-  extraFrame: [[1.4, 2.2, 0.5, 2.7], [1.4, -0.1, 0.5, 0.7]],
+  // As thick as an arrow is long: its tail must not stick out behind the wall as it leaves the gun.
+  extraFrame: [[1.77, 2.2, 1.24, 2.7], [1.77, -0.1, 1.24, 0.7]],
   cracked: [{ x: 3.7, y: -1.5, w: 1.1, h: 1.93 }],
   crates: [{ x: 3.7, y: -0.14, noRotate: true }],
-  shurikens: [{ x: -1.0, y: 3.1, scale: 0.3, move: { from: 3.1, to: 0.85, duration: 1.7, vertical: true } }],
+  shurikens: [{ x: -0.78, y: 2.6, move: { from: 2.6, to: 1.05, duration: 1.7, vertical: true } }],
   arrowGuns: [{ x: 1.05, y: 2.65, left: true, start: 1.5, reload: 2 }],
   sideDoor: { x: 1.4, y: -1.462 },
   door: DOOR,
@@ -37,7 +38,7 @@ export const bombSlot: LevelLayout = {
     prefab('wood_25', 6.89, -0.37),
     prefab('wood_11', -0.95, 0.107, { scale: [2.07, 1.5] }),
     prefab('wood_27', -4.1, -1.1),
-    prefab('wood_40', 0.44, 1.87, { scale: [3.4, 1.5] }),
+    prefab('wood_40', -4.0, 1.87, { scale: [3.5, 1.5] }),
   ],
   rock: {
     seed: 94,

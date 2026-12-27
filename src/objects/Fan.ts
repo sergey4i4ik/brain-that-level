@@ -21,6 +21,13 @@ const ROLL = { speed: 2, pull: 7 };
 const CENTRE = 3;
 /** With a box lying this near the grate nothing is lifted: what is left of the wind only shook him (units). */
 const SHUT = 0.1;
+/**
+ * A box shuts a grate only when its middle is this near the grate's (units), and keeps it shut until
+ * it is off the middle altogether. Until then the fan blows as hard as ever, over the box too; only
+ * someone standing beside the box, in a slit narrower than this at the grate's edge, is not lifted:
+ * else he could not push it to the middle.
+ */
+const COVER = { shut: 0.15, open: 0.4, slit: 0.3 };
 const DEPTH = 0.5;
 const STREAKS = 0.075; // streaks per px of length and mouth, scaled below
 const SPIN = 0.024; // rad per ms at full speed
@@ -62,6 +69,10 @@ export class Fan {
   private on: boolean;
   /** How far the wind gets now (px): a box stops it. */
   private free: number;
+  /** A floor fan with a box on the middle of its grate. */
+  private shut = false;
+  /** Boxes lying partly on a floor fan: their sides, and how high over the grate their tops are (px). */
+  private covers: { from: number; to: number; top: number }[] = [];
   /** Something is in its wind (for the sound). */
   felt = false;
 
@@ -90,9 +101,10 @@ export class Fan {
     return this.on;
   }
 
-  /** A floor fan with a box on its grate. */
-  private get shut() {
-    return this.p.blows === 'up' && this.free < wu(SHUT);
+  /** In the slit between a box and the edge of a floor fan's grate, below the box's top. */
+  private inSlit(x: number, height: number) {
+    const [left, right, slit] = [this.x - this.mouth / 2, this.x + this.mouth / 2, wu(COVER.slit)];
+    return this.covers.some((c) => height < c.top && ((x <= c.from && c.from - left < slit) || (x >= c.to && right - c.to < slit)));
   }
 
   /** Started or stopped (a jammed one stays still). */
@@ -139,11 +151,21 @@ export class Fan {
   /** A box in the mouth's way cuts the wind short; one against a side fan jams it. */
   private block(bodies: MBody[]) {
     this.free = this.reach;
+    this.covers = [];
     const s = this.start;
+    const [left, right] = [s.x - this.mouth / 2, s.x + this.mouth / 2];
+    let shut = false;
     for (const { bounds: b } of bodies) {
       if (this.p.blows === 'up') {
-        if (b.max.x < s.x - this.mouth * 0.3 || b.min.x > s.x + this.mouth * 0.3 || b.min.y > s.y) continue;
-        this.free = Math.min(this.free, Math.max(0, s.y - b.max.y));
+        if (b.max.x < left || b.min.x > right || b.min.y > s.y) continue;
+        const free = Math.max(0, s.y - b.max.y);
+        const off = Math.abs((b.min.x + b.max.x) / 2 - s.x);
+        if (off < wu(this.shut ? COVER.open : COVER.shut)) {
+          this.free = Math.min(this.free, free);
+          if (free < wu(SHUT)) shut = true;
+        } else {
+          this.covers.push({ from: b.min.x, to: b.max.x, top: s.y - b.min.y });
+        }
         continue;
       }
       if (b.max.y < s.y - this.mouth / 2 || b.min.y > s.y + this.mouth / 2) continue;
@@ -152,6 +174,7 @@ export class Fan {
       if (gap < wu(JAM)) this.jammed = true;
       this.free = Math.min(this.free, Math.max(0, gap));
     }
+    this.shut = shut;
   }
 
   /** A bomb or a light box in the wind. */
@@ -183,7 +206,7 @@ export class Fan {
     const s = this.start;
     if (this.p.blows === 'up') {
       const height = s.y - bounds.max.y;
-      if (Math.abs(x - s.x) > this.mouth / 2 || height > this.free || height < -8) return;
+      if (Math.abs(x - s.x) > this.mouth / 2 || height > this.free || height < -8 || this.inSlit(x, height)) return;
       const want = this.rise(height);
       const vy = boy.body.velocity.y;
       if (vy > want) boy.blowUp(Math.max(want, vy - mv(UP.pull) * dt));
@@ -220,7 +243,10 @@ export class Fan {
       for (const st of this.streaks) {
         st.along += st.speed * dt * this.power;
         if (st.along - st.length > this.free) Object.assign(st, this.streak(0));
-        const from = Math.max(0, st.along - st.length);
+        // Not in front of a box lying in the way: over it.
+        const at = s.x + across.x * st.across * this.mouth;
+        const box = this.covers.find((c) => at > c.from && at < c.to);
+        const from = Math.max(box?.top ?? 0, st.along - st.length);
         const to = Math.min(this.free, st.along);
         if (to <= from) continue;
         const fade = Math.min(1, (this.reach - from) / (this.reach * 0.35)) * Math.min(1, st.along / 50);

@@ -4,7 +4,8 @@ import type { LevelLayout } from './layout';
 /**
  * New (not from Unity): fans again. The column on the left takes the boy up to the lever on one
  * side and to the box on the other. The wide fan before the door would throw him onto the spikes
- * over it: the box, pushed down and onto its grate, shuts it.
+ * over it: the box, pushed down and onto the middle of its grate, shuts it;
+ * only just on it, the fan still blows beside the box.
  */
 export const boxOnFan: LevelLayout = {
   fans: [
@@ -12,7 +13,7 @@ export const boxOnFan: LevelLayout = {
     { x: 3.3, y: -2.465, blows: 'up', mouth: 1.5, reach: 3 },
   ],
   extraFrame: [[3.3, 2.325, 2.1, 2.45]],
-  spikes: [...spikesDown(-4.2, -3.6, 2), ...spikesDown(2.55, 4.05, 4, 0.715)],
+  spikes: [...spikesDown(-4.2, -3.6, 2), ...spikesDown(2.48, 4.12, 4, 0.715)],
   crates: [{ x: -0.9, y: 1.66 }],
   switchers: [{ x: -6.19, y: 0.8, action: 'openDoor' }],
   door: DOOR,

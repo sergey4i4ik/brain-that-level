@@ -25,6 +25,8 @@ const BASE_POLY = [
   [0.63, 0.063],
 ];
 const CENTRE_RANGE = 0.51;
+// A hollow one has nothing to stand on: no base, it hangs on a nail like a picture (the owner's choice).
+const HANGER = { x: 0.3, rise: 0.27, line: 0.035, nail: 0.055, eye: 0.04 };
 const FADE_MS = 300;
 const STAND_TOLERANCE = 4;
 
@@ -35,7 +37,7 @@ export interface TeleportPlacement {
   baseY?: number;
   /** Not there until the level shows it (an inactive GameObject: Level40.ShowTeleport). */
   hidden?: boolean;
-  /** Only a picture (its collider is off): a boy who comes out of it falls straight through. */
+  /** Only a picture, hung on the wall: a boy who comes out of it falls straight down. */
   hollow?: boolean;
   /** Index of the paired teleport in the level's list (none: it only receives). */
   target?: number;
@@ -77,9 +79,10 @@ export class Teleport {
     this.frame = scene.add.rectangle(cx, oy + wy(p.y + FRAME.y), wu(FRAME.w), wu(FRAME.h), this.cloner ? CLONER.frame : FRAME.color);
     this.bg = scene.add.rectangle(cx, oy + wy(p.y + BG.y), wu(BG.w), wu(BG.h), this.cloner ? CLONER.bg : BG.color, this.cloner ? 1 : BG.alpha);
     this.parts.push(this.frame, this.bg);
+    if (p.hollow) this.hang(cx, oy + wy(p.y + FRAME.y + FRAME.h / 2));
     const by = oy + wy(p.y + (p.baseY ?? BASE.y));
     const sunk = wu(SUNK * BASE.scale);
-    this.parts.push(scene.add.image(cx, by + sunk / 2, 'button-base').setDisplaySize(wu(BASE.w * BASE.scale), wu(BASE.h * BASE.scale) + sunk));
+    if (!p.hollow) this.parts.push(scene.add.image(cx, by + sunk / 2, 'button-base').setDisplaySize(wu(BASE.w * BASE.scale), wu(BASE.h * BASE.scale) + sunk));
     const body = (this.body = staticPolygon(
       scene,
       BASE_POLY.map(([px, py]) => ({ x: cx + wx(px * BASE.scale), y: by + wy(py * BASE.scale) })),
@@ -90,6 +93,17 @@ export class Teleport {
     this.hollow = !!p.hollow;
     if (this.hollow) this.body.collisionFilter.mask = 0;
     if (p.hidden) this.setActive(false);
+  }
+
+  /** The cord from the frame's top edge up to a nail over its middle. */
+  private hang(cx: number, top: number) {
+    const g = this.scene.add.graphics();
+    const nail = top - wu(HANGER.rise);
+    g.lineStyle(wu(HANGER.line), 0x000000).fillStyle(0x000000);
+    g.beginPath().moveTo(cx - wu(HANGER.x), top).lineTo(cx, nail).lineTo(cx + wu(HANGER.x), top).strokePath();
+    g.fillCircle(cx, nail, wu(HANGER.nail));
+    for (const side of [-1, 1]) g.fillCircle(cx + side * wu(HANGER.x), top, wu(HANGER.eye));
+    this.parts.push(g);
   }
 
   /** A cloner's target: dark grey inside. */

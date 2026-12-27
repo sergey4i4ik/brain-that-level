@@ -3,23 +3,25 @@ import type { LevelLayout } from './layout';
 
 /**
  * New (not from Unity): over the spikes on a rope with a lit bomb in the hands. The island before the
- * stones is short: put the bomb down and get back to the rope, or let go of it in flight.
+ * stones is a trap: too short to get away from the blast once he is down there with the bomb, and
+ * the blast is larger here, so that a jump over it does not save him either.
+ * The answer is to let go of the bomb in the swing and to stay on the rope until the stones are gone.
  */
 export const bombOnRope: LevelLayout = {
   controls: { special: true },
   tube: { x: -4.7, y: 3.05 },
-  bombs: [{ x: -4.7, y: 3.05, fuse: 10 }],
+  bombs: [{ x: -4.7, y: 3.05, fuse: 10, blast: 1.9 }],
   ropes: [{ x: -2.0, length: 4.5 }],
-  spikes: [...spikesUp(-3.2, -0.2, 7), ...spikesUp(4.95, 4.95, 1)],
+  spikes: [...spikesUp(-3.2, 0.4, 7), ...spikesUp(4.95, 4.95, 1)],
   cracked: [{ x: 2.45, y: -1.565, w: 0.7, h: 1.8 }],
   extraFrame: [[2.45, 1.6, 0.7, 4.53]],
   door: DOOR,
   buttons: [{ x: 3.7, y: 0, action: 'openDoor' }],
   boy: BOY_START,
-  woods: [...grass([2, -5.3], [4, 0.5], [5, 1.3], [6, 7]), ...START_AND_EXIT],
+  woods: [...grass([2, -5.3], [4, -4.0], [5, 1.5], [6, 7]), ...START_AND_EXIT],
   rock: {
     seed: 90,
-    stones: [[-5.7, 0.22, 0.1], [0.2, 0.16, 0.07], [2.85, 0.16, 0.07], [7.2, 0.2, 0.09]],
+    stones: [[-5.7, 0.22, 0.1], [1.75, 0.16, 0.07], [2.85, 0.16, 0.07], [7.2, 0.2, 0.09]],
     hollows: [[0.95, 0.56, 0.09]],
   },
   branches: [

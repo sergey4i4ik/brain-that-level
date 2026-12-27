@@ -8,7 +8,7 @@ import type { LevelLayout } from './layout';
  */
 export const cutTheRope: LevelLayout = {
   ropes: [{ x: -3.7, length: 4.5 }],
-  spikes: spikesUp(-4.75, -2.75, 5),
+  spikes: spikesUp(-4.75, -2.15, 5),
   beams: [{ x: 4.5, y: -2.07, angle: 90 }],
   mirrors: [{ x: 0.8, y: 2.5, angle: 45, rod: 'ceiling' }],
   crates: [
@@ -19,7 +19,7 @@ export const cutTheRope: LevelLayout = {
   door: DOOR,
   buttons: [{ x: 2.7, y: 0, noBoy: true, action: (lv) => { lv.beams[0].off(); lv.openDoor(); } }],
   boy: BOY_START,
-  woods: [...grass([4, -2.2], [1, -1.4], [5, 0.5], [3, 5.3], [6, 7]), ...START_AND_EXIT],
+  woods: [...grass([4, 1.7], [1, -1.4], [5, 0.5], [3, 5.3], [6, 7]), ...START_AND_EXIT],
   rock: {
     seed: 92,
     stones: [[-5.6, 0.24, 0.11], [1.4, 0.18, 0.08], [3.8, 0.2, 0.09], [7.2, 0.2, 0.09]],

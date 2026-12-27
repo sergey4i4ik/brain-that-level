@@ -9,7 +9,7 @@ import type { LevelLayout } from './layout';
 export const jetStream: LevelLayout = {
   fans: [{ x: -6.2, y: 1.35, blows: 'right', mouth: 1.5, reach: 11.5 }],
   jumpers: [{ x: -3.9, y: -2.15, force: 7.8 }],
-  shurikens: [{ x: 3.2, y: 2.2, scale: 0.36, move: { from: 2.2, to: -0.8, duration: 2.6, vertical: true } }],
+  shurikens: [{ x: 3.7, y: 2.2, move: { from: 2.2, to: -0.8, duration: 2.6, vertical: true } }],
   spikes: [...spikesUp(-2.9, 4.1, 14), ...spikesDown(-1.6, 0.4, 5)],
   door: DOOR,
   buttons: [{ x: 5.2, y: 0, action: 'openDoor' }],

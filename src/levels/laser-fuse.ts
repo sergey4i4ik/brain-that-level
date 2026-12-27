@@ -15,22 +15,22 @@ export const laserFuse: LevelLayout = {
   receivers: [{ x: 4.15, y: -1.95, angle: 90, action: (lv) => { for (const b of lv.beams) b.off(); lv.openDoor(); } }],
   extraFrame: [[-3.2, -1.97, 1, 1], [1.75, 1.6, 0.7, 4.53], [4.4, -2.0, 0.5, 0.95]],
   shurikens: [
-    { x: -1.95, y: 2.9, scale: 0.3, move: { from: 2.9, to: 0.45, duration: 1.6, vertical: true } },
-    { x: -5.0, y: 0.2, scale: 0.36, move: { from: 2.7, to: -0.2, duration: 1.7, vertical: true } },
+    { x: -2.13, y: 2.9, scale: 0.36, move: { from: 2.9, to: 0.45, duration: 1.6, vertical: true } },
+    { x: -4.785, y: 0.2, scale: 0.36, move: { from: 2.7, to: -0.2, duration: 1.7, vertical: true } },
   ],
   door: DOOR,
   boy: BOY_START,
   woods: [
     ...grass([2, -5.2], [4, -4.2], [1, -1.6], [5, 0.8], [3, 5.2], [6, 7]),
     prefab('wood_13', -7.66, -1.87),
-    // Longer than usual: the bomb lies on it.
-    prefab('wood_21', -7.15, 0.12, { scale: [1.79, 1.5] }),
+    // Longer than usual: the bomb lies on it. Ends short of the shuriken, which goes up and down past it.
+    prefab('wood_21', -7.15, 0.12, { scale: [1.66, 1.5] }),
     prefab('wood_22', -7.25, -2.28),
     prefab('wood_25', 6.89, -0.37),
     prefab('wood_4', -0.9, -0.8, { angle: -14 }),
     prefab('wood_40', 0.95, 0.25, { scale: [2.1, 1.5] }),
     prefab('wood_27', -0.9, 1.3),
-    prefab('wood_11', -3.4, 1.3, { scale: [1, 1.5] }),
+    prefab('wood_11', -3.43, 1.3, { scale: [0.67, 1.5] }),
   ],
   rock: {
     seed: 87,

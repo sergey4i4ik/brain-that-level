@@ -46,7 +46,7 @@ export const ropesAndShurikens: LevelLayout = {
     { x: -0.1, length: 4.3, slide: true },
     { x: 3.4, length: 4.3, slide: true },
   ],
-  spikes: spikesUp(-4.5, 4.4, 18),
+  spikes: spikesUp(-4.5, 4.1, 17),
   shurikens: [
     { x: -1.9, y: RUN.high, scale: 0.5 },
     { x: 1.65, y: RUN.high, scale: 0.5 },

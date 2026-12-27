@@ -18,7 +18,7 @@ export const bombShelf: LevelLayout = {
   keys: [{ x: -2.4, y: 0.093 }],
   door: DOOR,
   buttons: [{ x: -0.75, y: -0.363 + 2.465, action: 'openDoor' }],
-  spikes: spikesUp(4.55, 4.95, 2),
+  spikes: spikesUp(4.45, 5.05, 2),
   boy: BOY_START,
   woods: [
     ...grass([2, -3.4], [4, -1.9], [1, 0.4], [5, 1.45], [6, 7]),

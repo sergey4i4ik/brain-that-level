@@ -37,6 +37,8 @@ export interface BombPlacement {
   cold?: boolean;
   /** Seconds from lighting to the blast (default 5); 0: at once. */
   fuse?: number;
+  /** How far the blast gets to the boy (default 1.25). It looks as much larger. */
+  blast?: number;
 }
 
 export interface CrackedPlacement<A = unknown> {
@@ -136,6 +138,8 @@ export class Bomb {
   private start: { x: number; y: number };
   private cold: boolean;
   private fuseTime: number;
+  /** How far the blast gets to the boy (units). */
+  private reach: number;
   /** Seconds left, once lit. */
   private fuse?: number;
   private tick = 0;
@@ -150,6 +154,7 @@ export class Bomb {
     this.hooks = hooks;
     this.cold = !!p.cold;
     this.fuseTime = p.fuse ?? FUSE;
+    this.reach = p.blast ?? BLAST.boy;
     this.start = { x: ox + wx(p.x), y: oy + wy(p.y) };
     this.g = scene.add.graphics();
     this.body = scene.matter.add.circle(this.start.x, this.start.y, wu(R), {
@@ -261,7 +266,7 @@ export class Bomb {
     for (const b of this.hooks.boys()) {
       if (!b.alive) continue;
       const { min, max } = b.body.bounds;
-      if (Math.hypot(Math.max(min.x - x, 0, x - max.x), Math.max(min.y - y, 0, y - max.y)) < wu(BLAST.boy)) this.hooks.kill(b);
+      if (Math.hypot(Math.max(min.x - x, 0, x - max.x), Math.max(min.y - y, 0, y - max.y)) < wu(this.reach)) this.hooks.kill(b);
     }
     scene.time.delayedCall(NEXT_MS, () => this.renew());
   }
@@ -280,15 +285,16 @@ export class Bomb {
 
   private drawBlast(x: number, y: number) {
     const { scene } = this;
+    const size = this.reach / BLAST.boy;
     const flash = scene.add.graphics({ x, y }).setBlendMode(Phaser.BlendModes.ADD).setDepth(2);
     flash.fillStyle(0xff5a2a, 0.55).fillCircle(0, 0, wu(0.95)).fillStyle(0xffd9a0, 0.8).fillCircle(0, 0, wu(0.5));
     flash.setScale(0.3);
-    scene.tweens.add({ targets: flash, scale: 1.2, duration: 110, ease: 'Quad.easeOut' });
+    scene.tweens.add({ targets: flash, scale: 1.2 * size, duration: 110, ease: 'Quad.easeOut' });
     scene.tweens.add({ targets: flash, alpha: 0, duration: 260, delay: 60, onComplete: () => flash.destroy() });
     for (let i = 0; i < 11; i++) {
       const a = (i / 11) * Math.PI * 2 + Math.random() * 0.5;
       const puff = scene.add.graphics({ x, y }).setDepth(2).fillStyle(i % 3 ? 0x17171a : 0x3a3a40, 0.75).fillCircle(0, 0, wu(Phaser.Math.FloatBetween(0.14, 0.3)));
-      const d = wu(Phaser.Math.FloatBetween(0.45, 1.05));
+      const d = wu(Phaser.Math.FloatBetween(0.45, 1.05) * size);
       scene.tweens.add({ targets: puff, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d - wu(0.25), scale: 1.7, alpha: 0, duration: Phaser.Math.Between(450, 800), ease: 'Quad.easeOut', onComplete: () => puff.destroy() });
     }
     for (let i = 0; i < 8; i++) {

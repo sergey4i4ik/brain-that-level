@@ -12,15 +12,15 @@ export const ropeOverWall: LevelLayout = {
     { x: 3.7, length: 3.7 },
   ],
   extraFrame: [[0.9, -1.0, 1.6, 2.93]],
-  spikes: [...spikesUp(-0.75, -0.25, 2), ...spikesUp(2.05, 4.45, 6)],
+  spikes: [...spikesUp(-1.45, -0.25, 3), ...spikesUp(2.05, 4.45, 5)],
   keys: [{ x: 5.85, y: 1.35 }],
   door: DOOR,
   buttons: [{ x: 0.9, y: 0.465 + 2.465, action: 'openDoor' }],
   boy: BOY_START,
-  woods: [...grass([2, -5.2], [1, -3.7], [4, -1.5], [3, 5.2], [6, 7]), ...START_AND_EXIT],
+  woods: [...grass([2, -5.2], [1, -3.7], [4, -4.6], [3, 5.2], [6, 7]), ...START_AND_EXIT],
   rock: {
     seed: 83,
-    stones: [[-5.6, 0.24, 0.11], [-4.3, 0.16, 0.07], [-1.15, 0.2, 0.09], [7.2, 0.2, 0.09]],
+    stones: [[-5.6, 0.24, 0.11], [-4.3, 0.16, 0.07], [-3.05, 0.2, 0.09], [7.2, 0.2, 0.09]],
     hollows: [[-2.4, 0.62, 0.1]],
   },
   branches: [
