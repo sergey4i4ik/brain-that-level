@@ -4,12 +4,12 @@ import type { LevelApi, LevelLayout } from './layout';
 
 // Bouncing.prefab in Unity: four alike that bounced (0.8) and rolled about at a touch, too hard to
 // set and catch (the owner's choice to change it). Here they are stones: no bounce, they stay where
-// they are pushed and fly straight up and down. The bigger, the faster they fall (Unity: all
-// alike): only so do they come down one after another, as steps.
-const stone = (x: number, y: number, scale: number, gravity: number) => ({
+// they are pushed and fly straight up and down. All alike,
+// as in Unity: one size, one speed.
+const stone = (x: number, y: number) => ({
   x,
   y,
-  ball: { scale, gravity, mass: 0.36745328, bounce: 0, damping: 0, drag: 8 },
+  ball: { scale: 1.8, gravity: 0.15, mass: 0.36745328, bounce: 0, damping: 0, drag: 8 },
 });
 
 /** Level68.ToggleFreezeGravity: the balls stop dead where they are, or move again. */
@@ -60,8 +60,7 @@ export const fourBalls: LevelLayout = {
     prefab('wood_22', -7.25, -2.28),
     prefab('wood_42', -4.88, -1.05),
   ],
-  // The biggest on the left: caught by the lever on their way down, they go up to the right.
-  crates: [stone(-3.7, 2.95, 2.1, 0.35), stone(-1.8, 1.6, 1.85, 0.28), stone(0.5, 2.92, 1.6, 0.21), stone(2.6, 0.87, 1.4, 0.14)],
+  crates: [stone(-3.7, 2.95), stone(-1.8, 1.6), stone(0.5, 2.92), stone(2.6, 0.87)],
   spikes: [{ x: 6.7, y: 1.89, angle: 90, scale: 0.8, hiding: {} }],
   switchers: [{ x: -6.179, y: 0.734, twoSides: true, action: toggleFreeze }],
   special: (lv) => {

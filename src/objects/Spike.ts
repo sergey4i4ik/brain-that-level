@@ -189,6 +189,8 @@ export class Spike {
   /** Whether a screen-space rectangle touches the blade. */
   touches(rect: Phaser.Geom.Rectangle) {
     if (!this.shown) return false;
+    // All the way down it is harmless: a boy landing hard goes a little into the floor for a step.
+    if (this.depth && this.drop >= this.depth) return false;
     // The triangles are where it stands up; test the rectangle shifted back by the sinking.
     const mx = this.sinkDir.x * this.drop + this.shift.x;
     const my = this.sinkDir.y * this.drop + this.shift.y;

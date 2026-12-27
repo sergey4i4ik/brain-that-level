@@ -2,8 +2,9 @@ import Phaser from 'phaser';
 import { Body, type MBody, Query, staticRect } from '../physics';
 import { wu, wx, wy } from '../world';
 
-// ArrowGun.prefab: a little black tube (0.2 x 0.12) with a red slot (70% x 30% of it), fixed to a
-// wall or the ceiling. ArrowGun.cs: startTime s after the start it shoots an arrow (Arrow.prefab)
+// ArrowGun.prefab: a little black tube (0.2 x 0.12) with a red slot along it, fixed to a wall or the
+// ceiling. New in the port: its own picture, a little longer, that glows up before a shot it makes
+// by itself and jumps back as it shoots (looks only). ArrowGun.cs: startTime s after the start it shoots an arrow (Arrow.prefab)
 // right at 13 units/s (left with inverseX), or straight down at 10 units/s when not horizontal.
 // The arrow flies under a tenth of gravity, tip first; the tip hitting anything stops it there,
 // stuck, and a boy it hits dies (Arrow.OnCollisionEnter2D). Stuck, its shaft becomes a solid you
@@ -14,7 +15,8 @@ import { wu, wx, wy } from '../world';
 // 0.0775 behind the middle. Speeds like these would carry a body through a thin plank in one
 // physics step, so the flight is traced here along a ray each step instead.
 
-const GUN = { w: 0.2, h: 0.12, slot: { w: 0.7, h: 0.3 } };
+// arrow-gun.svg: its size in units and where along it the arrow starts.
+const GUN = { w: 0.34, h: 0.2, origin: 120 / 340, warnMs: 450, coolMs: 300, kick: 0.05 };
 const ARROW = { w: 1.265, h: 0.1375, tip: 0.5375, shaft: { len: 1.0825, thick: 0.0225, back: -0.0775 } };
 const SPEED = { horizontal: 13, vertical: 10 };
 const GRAVITY = 9.81 * 0.1;
@@ -39,6 +41,8 @@ export interface ArrowGunPlacement {
 
 export function preloadArrowGun(load: Phaser.Loader.LoaderPlugin) {
   load.svg('arrow', 'assets/objects/arrow.svg', { scale: 2 });
+  load.svg('arrow-gun', 'assets/objects/arrow-gun.svg', { scale: 0.35 });
+  load.svg('arrow-gun-hot', 'assets/objects/arrow-gun-hot.svg', { scale: 0.35 });
 }
 
 interface Flying {
@@ -59,28 +63,55 @@ export class ArrowGun {
   private reloadMs: number;
   private auto: boolean;
   private force: number;
+  private tube: Phaser.GameObjects.Image;
+  private hot: Phaser.GameObjects.Image;
+  /** When it will next shoot by itself (scene time), and how much of the last shot's heat is left (1 to 0). */
+  private nextShot = Infinity;
+  private heat = 0;
 
   constructor(scene: Phaser.Scene, ox: number, oy: number, p: ArrowGunPlacement) {
     this.scene = scene;
     this.pos = { x: ox + wx(p.x), y: oy + wy(p.y) };
     this.dir = p.vertical ? { x: 0, y: 1 } : { x: p.left ? -1 : 1, y: 0 };
-    const [w, h] = p.vertical ? [GUN.h, GUN.w] : [GUN.w, GUN.h];
-    scene.add.rectangle(this.pos.x, this.pos.y, wu(w), wu(h), 0x000000).setDepth(1);
-    scene.add.rectangle(this.pos.x, this.pos.y, wu(w * GUN.slot.w), wu(h * GUN.slot.h), 0xa40f00).setDepth(1);
+    const part = (name: string) =>
+      scene.add
+        .image(this.pos.x, this.pos.y, name)
+        .setOrigin(GUN.origin, 0.5)
+        .setDisplaySize(wu(GUN.w), wu(GUN.h))
+        .setRotation(Math.atan2(this.dir.y, this.dir.x))
+        .setDepth(1);
+    this.tube = part('arrow-gun');
+    this.hot = part('arrow-gun-hot').setAlpha(0);
     this.reloadMs = (p.reload ?? 1) * 1000;
     this.auto = p.autoStart ?? true;
     this.force = p.force ?? 1;
-    if (this.auto) scene.time.delayedCall((p.start ?? 2) * 1000, () => this.shoot());
+    if (this.auto) this.shootIn((p.start ?? 2) * 1000);
   }
 
-  /** ArrowGun.Shoot (one arrow at a time here). */
   /** An arrow of this gun is in the air (ArrowGun.arrow != null). */
   get flying() {
     return !!this.arrow;
   }
 
+  private shootIn(ms: number) {
+    this.nextShot = this.scene.time.now + ms;
+    this.scene.time.delayedCall(ms, () => this.shoot());
+  }
+
+  /** The glow before and after a shot, and the jump back. */
+  private show(delta: number) {
+    this.heat = Math.max(0, this.heat - delta / GUN.coolMs);
+    const left = this.nextShot - this.scene.time.now;
+    const warm = left > 0 && left < GUN.warnMs ? 1 - left / GUN.warnMs : 0;
+    this.hot.setAlpha(Math.max(warm, this.heat));
+    const back = wu(GUN.kick) * this.heat * this.heat;
+    for (const i of [this.tube, this.hot]) i.setPosition(this.pos.x - this.dir.x * back, this.pos.y - this.dir.y * back);
+  }
+
+  /** ArrowGun.Shoot (one arrow at a time here). */
   shoot() {
     if (this.arrow) return;
+    this.heat = 1;
     const speed = wu(this.dir.y ? SPEED.vertical : SPEED.horizontal) * this.force;
     const image = this.scene.add.image(0, 0, 'arrow').setDisplaySize(wu(ARROW.w), wu(ARROW.h));
     this.arrow = { image, x: this.pos.x, y: this.pos.y, vx: this.dir.x * speed, vy: this.dir.y * speed };
@@ -108,6 +139,7 @@ export class ArrowGun {
    * solids), and reports whether its tip went into `boyRect` this frame.
    */
   update(delta: number, bodies: MBody[], boyRect?: Phaser.Geom.Rectangle) {
+    this.show(delta);
     const a = this.arrow;
     if (!a || a.shaft) return false;
     const dt = Math.min(delta, 50) / 1000;
@@ -155,7 +187,7 @@ export class ArrowGun {
       a.image.destroy();
       if (a.shaft) this.scene.matter.world.remove(a.shaft);
       this.arrow = undefined;
-      if (this.auto) this.scene.time.delayedCall(this.reloadMs, () => this.shoot());
+      if (this.auto) this.shootIn(this.reloadMs);
     });
   }
 }

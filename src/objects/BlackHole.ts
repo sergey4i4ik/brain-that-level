@@ -69,11 +69,6 @@ export class BlackHole {
     });
   }
 
-  /** Half the size it is now, in world units: used to keep the next ones away from it. */
-  get radius() {
-    return this.image.displayWidth / wu(1) / 2;
-  }
-
   /** Each frame: a boy touching it is drawn in. */
   update(boys: Boy[]) {
     if (!this.active) return;

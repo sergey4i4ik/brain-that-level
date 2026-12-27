@@ -25,9 +25,11 @@ const SOLID: Wood[] = [
 const KEYS_ZONE = { x: 0.06, y: 0.7, w: 12.09, h: 5.06 };
 const HOLES_ZONE = { x: 0, y: 0.6, w: 11.57, h: 4.67 };
 const KEYS = 6;
-// Bounds.Expand(1) around a wood, Expand(1.5) around a hole: half of it on every side.
+// Bounds.Expand(1) around a wood: half of it on every side.
 const MARGIN = 0.5;
-const HOLE_MARGIN = 0.75;
+// Between the middles of two holes: their full size and 1.1 of clear room (the owner's choice; in Unity
+// a hole still growing was measured as small as it was, so they could end up side by side).
+const HOLES_APART = 2.6;
 
 type Zone = typeof KEYS_ZONE;
 const pointIn = (z: Zone) => ({ x: z.x + (random() - 0.5) * z.w, y: z.y + (random() - 0.5) * z.h });
@@ -53,15 +55,10 @@ function start(lv: LevelApi) {
       return Math.abs(x - p.x) < (w * sx) / 2 + MARGIN && Math.abs(y - p.y) < (h * sy) / 2 + MARGIN;
     });
   const nearHole = (x: number, y: number) =>
-    holes.some((h) => {
-      const r = h.radius + HOLE_MARGIN;
-      const hx = (h.image.x - OX) / wu(1);
-      const hy = -(h.image.y - OY) / wu(1);
-      return Math.abs(x - hx) < r && Math.abs(y - hy) < r;
-    });
-  // Level64.GetRndPosition: ten tries, else the middle of the room.
-  const place = (z: Zone, tooClose: (x: number, y: number) => boolean) => {
-    for (let i = 0; i < 10; i++) {
+    holes.some((h) => Math.hypot(x - (h.image.x - OX) / wu(1), y + (h.image.y - OY) / wu(1)) < HOLES_APART);
+  // Level64.GetRndPosition: some tries, else the middle of the room.
+  const place = (z: Zone, tooClose: (x: number, y: number) => boolean, tries = 10) => {
+    for (let i = 0; i < tries; i++) {
       const p = pointIn(z);
       if (!tooClose(p.x, p.y)) return p;
     }
@@ -90,7 +87,7 @@ function start(lv: LevelApi) {
   // level after it took the boy.
   const hole = () => {
     if (left < 1 || (lv.over && !holes.length)) return;
-    const p = place(HOLES_ZONE, nearHole);
+    const p = place(HOLES_ZONE, nearHole, 200);
     const h = new BlackHole(scene, OX, OY, p.x, p.y, (h, sucked) => {
       holes.splice(holes.indexOf(h), 1);
       if (sucked) return lv.restart();

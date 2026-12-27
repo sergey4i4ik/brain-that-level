@@ -3,7 +3,8 @@ import { BOY_START, DOOR, prefab, roomDecor } from './common';
 import type { LevelApi, LevelLayout } from './layout';
 
 const R2 = 22;
-const SCALES = { y: 1.3, gap: 0.4, cord: 2.46 };
+// They sink by weight, like real scales: the same weight, the same height (the owner's choice).
+const SCALES = { y: 1.3, perKg: 0.2, cord: 2.46 };
 
 // The boxes in the second room (wood_17 at 0.7, linear damping 1) and their masses.
 const BOXES: [x: number, y: number, mass: number][] = [
@@ -119,8 +120,8 @@ export const weights: LevelLayout = {
   scales: [
     // Lower than in Unity (1.76, sinking by 0.5): there a box put down at the end was too high to jump
     // over, and shut the way onto the scales.
-    { x: -3.26, y: SCALES.y, gap: SCALES.gap, cord: SCALES.cord },
-    { x: 2.22, y: SCALES.y, gap: SCALES.gap, cord: SCALES.cord },
+    { x: -3.26, y: SCALES.y, perKg: SCALES.perKg, cord: SCALES.cord },
+    { x: 2.22, y: SCALES.y, perKg: SCALES.perKg, cord: SCALES.cord },
   ],
   crates: BOXES.map(([x, y, mass]) => ({ x: R2 + x, y, mass, scale: 0.7, damping: 1, pickable: true })),
   jumpers: [{ x: R2 - 4.251339, y: -2.0838153 }],

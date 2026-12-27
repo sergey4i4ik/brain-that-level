@@ -1,5 +1,5 @@
 import type { Key } from '../objects/Key';
-import { random } from '../random';
+import { shuffled } from '../random';
 import { BOY_START, DOOR, prefab, ROOM_DECOR } from './common';
 import { inZone, keyCounter, later, showLeft } from './keyCounter';
 import type { LevelApi, LevelLayout } from './layout';
@@ -39,7 +39,7 @@ function start(lv: LevelApi) {
   // Level44.ShootArrows: seven guns at random.
   const shoot = () => {
     if (left < 1) return;
-    const guns = [...lv.arrowGuns].sort(() => random() - 0.5).slice(0, 7);
+    const guns = shuffled(lv.arrowGuns).slice(0, 7);
     for (const g of guns) g.shoot();
     later(scene, 2.3, shoot);
   };

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 200">
+<!-- The arrow gun (1000 = 1 unit), shooting right; the arrow starts from 120, 100. Its left end is in the wall. -->
+<defs><linearGradient id="m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4a4c"/><stop offset=".3" stop-color="#161617"/><stop offset="1" stop-color="#000"/></linearGradient><linearGradient id="r" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6e0a00"/><stop offset="1" stop-color="#ff2a10"/></linearGradient><linearGradient id="b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000"/><stop offset=".5" stop-color="#000"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs>
+<path d="M0 42H250V158H0z" fill="url(#m)"/><path d="M244 34H276V166H244z" rx="6" fill="#0a0a0a" stroke="#3a3a3a" stroke-width="3"/>
+<path d="M0 42H120V158H0z" fill="url(#b)"/><rect x="60" y="82" width="168" height="36" rx="14" fill="url(#r)"/><path d="M78 91H214" stroke="#ff9a80" stroke-width="4" stroke-opacity=".7" stroke-linecap="round"/>
+<path d="M276 62v76" stroke="#ff2a10" stroke-width="5"/></svg>

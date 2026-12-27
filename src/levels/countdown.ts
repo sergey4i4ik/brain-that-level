@@ -23,7 +23,8 @@ function start(lv: LevelApi) {
     timer?.remove();
     if (stopped || lv.over) return;
     if (n < 0) return lv.restart();
-    text.setText(String(n));
+    // The last count passes without a 0 on the screen (the owner's choice).
+    text.setText(n > 0 ? String(n) : '');
     timer = scene.time.delayedCall(TICK * 1000, () => count(n - 1));
   };
   count(COUNT);

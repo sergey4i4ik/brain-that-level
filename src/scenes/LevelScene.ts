@@ -43,7 +43,7 @@ import { seedRandom } from '../random';
 import { loadReplay, type PanelKey, type Press, type Replay, Run } from '../replay';
 import type { JoystickPanel } from '../objects/Joystick';
 import { prefs } from '../storage';
-import { countTry, markPassed, maySkip, Way } from '../tries';
+import { markPassed, maySkip, Way } from '../tries';
 import { label } from '../ui';
 import { wu, wx, wy } from '../world';
 import type { ControlsData, ControlsHandlers, ControlsScene } from './ControlsScene';
@@ -620,7 +620,6 @@ export class LevelScene extends Phaser.Scene {
     // Dev: nothing kills him while a finger holds him.
     if (this.dying || boy.draggedBy) return;
     this.dying = true;
-    if (!this.run.demo) countTry();
     boy.die(() => this.scene.restart({ level: this.level }));
   }
 
@@ -1053,7 +1052,6 @@ export class LevelScene extends Phaser.Scene {
       arrowGuns: this.arrowGuns,
       restart: () => {
         if (this.finished || this.dying) return;
-        if (!this.run.demo) countTry();
         this.scene.restart({ level: this.level });
       },
       get over() {
