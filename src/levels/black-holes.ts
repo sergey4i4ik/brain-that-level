@@ -1,5 +1,6 @@
 import { BlackHole } from '../objects/BlackHole';
 import type { Key } from '../objects/Key';
+import { random } from '../random';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { wu } from '../world';
 import { BOY_START, DOOR, prefab, ROOM_DECOR, type Wood } from './common';
@@ -29,7 +30,7 @@ const MARGIN = 0.5;
 const HOLE_MARGIN = 0.75;
 
 type Zone = typeof KEYS_ZONE;
-const random = (z: Zone) => ({ x: z.x + (Math.random() - 0.5) * z.w, y: z.y + (Math.random() - 0.5) * z.h });
+const pointIn = (z: Zone) => ({ x: z.x + (random() - 0.5) * z.w, y: z.y + (random() - 0.5) * z.h });
 
 /**
  * Level64: keys one at a time, somewhere clear of the woods (six to get), while three black holes
@@ -61,7 +62,7 @@ function start(lv: LevelApi) {
   // Level64.GetRndPosition: ten tries, else the middle of the room.
   const place = (z: Zone, tooClose: (x: number, y: number) => boolean) => {
     for (let i = 0; i < 10; i++) {
-      const p = random(z);
+      const p = pointIn(z);
       if (!tooClose(p.x, p.y)) return p;
     }
     return { x: 0, y: 0 };

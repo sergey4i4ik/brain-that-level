@@ -55,7 +55,7 @@ export class Booster {
   private dir = 0;
   private moveable: boolean;
   private letGo?: Phaser.Time.TimerEvent;
-  private controls?: JoystickPanel;
+  readonly controls?: JoystickPanel;
   private size: { w: number; h: number };
   private punching?: Phaser.Tweens.Tween;
 

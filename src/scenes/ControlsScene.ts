@@ -3,6 +3,7 @@ import { playClick } from '../audio';
 import { tapFeedback } from '../haptics';
 import type { ControlsConfig } from '../levels/layout';
 import { HALO_COLOR, haloTexture } from '../halo';
+import type { Press } from '../replay';
 import { prefs } from '../storage';
 import { frameBox, glyph, linearAlpha } from '../ui';
 import { wu, wx, wy } from '../world';
@@ -19,13 +20,15 @@ export interface ControlsHandlers {
   /** On release, like ArrowScript Direction.Special. */
   special(): void;
   pause(): void;
-  /** The skip icon: will have the boy play the level by himself (not made yet, so nothing happens). */
+  /** The skip icon: the boy plays the level by himself (LevelScene). */
   skip?(): void;
 }
 
 export interface ControlsData {
   config: ControlsConfig;
   handlers: ControlsHandlers;
+  /** The boy plays by himself (replay.ts): the buttons only show what is pressed; the pause works. */
+  demo?: boolean;
 }
 
 /*
@@ -62,6 +65,9 @@ const CIRCLE = { d: 0.92 };
 const PRESSED_COLOR = HALO_COLOR;
 const PAUSE_PRESSED_ALPHA = linearAlpha(62 / 255); // SpriteButtonScript pressedColor
 
+/** How long a tap of the special button is shown when the boy plays by himself. */
+const TAP_MS = 180;
+
 type Shape = 'left' | 'right' | 'up' | 'circle';
 
 interface Pressable {
@@ -77,6 +83,7 @@ interface Pressable {
  */
 export class ControlsScene extends Phaser.Scene {
   private handlers!: ControlsHandlers;
+  private demo = false;
   private visible: Record<ControlButton, boolean> = { left: true, right: true, jump: true, special: false, pause: true, skip: true };
   private views = new Map<ControlButton, Pressable>();
   /** Buttons recoloured by the level (kept across a rebuild). */
@@ -98,7 +105,8 @@ export class ControlsScene extends Phaser.Scene {
 
   init(data: ControlsData) {
     this.handlers = data.handlers;
-    this.visible = { ...data.config, pause: true, skip: true };
+    this.demo = !!data.demo;
+    this.visible = { ...data.config, pause: true, skip: !this.demo };
     this.padTouch = null;
     this.keyDirs = [];
     this.moveDir = 0;
@@ -148,11 +156,28 @@ export class ControlsScene extends Phaser.Scene {
 
   /** Show or hide every button at once. */
   setAllVisible(visible: boolean) {
-    (['left', 'right', 'jump', 'special', 'pause', 'skip'] as ControlButton[]).forEach((b) => this.setButtonVisible(b, visible));
+    (['left', 'right', 'jump', 'special', 'pause', 'skip'] as ControlButton[]).forEach((b) => this.setButtonVisible(b, visible && !(b === 'skip' && this.demo)));
+  }
+
+  /** Shows a press of the recording being played. */
+  showPress(press: Press) {
+    if (press === 'L' || press === 'R' || press === '0') this.moveDir = press === 'L' ? -1 : press === 'R' ? 1 : 0;
+    else if (press === 'J') this.held.set('jump', 'key');
+    else if (press === 'j') this.held.delete('jump');
+    else if (press === 'S') {
+      // Recorded when let go: shown as a short tap.
+      this.held.set('special', 'key');
+      this.time.delayedCall(TAP_MS, () => {
+        this.held.delete('special');
+        this.redrawPressed();
+      });
+    }
+    this.redrawPressed();
   }
 
   /** Lets go of everything without firing release actions (used when the level pauses). */
   releaseAll() {
+    if (this.demo) return;
     this.release('jump', false);
     this.release('special', false);
     this.padTouch = null;
@@ -239,7 +264,7 @@ export class ControlsScene extends Phaser.Scene {
   private syncZones() {
     const enable = (key: 'pad' | 'pad2' | 'jump' | 'special' | 'pause' | 'skip', on: boolean) => {
       const z = this.zones.get(key);
-      if (z?.input) z.input.enabled = on;
+      if (z?.input) z.input.enabled = on && (key === 'pause' || !this.demo);
     };
     if (TIGHT_ZONES) {
       enable('pad', this.visible.left);
@@ -407,6 +432,8 @@ export class ControlsScene extends Phaser.Scene {
     const kb = this.input.keyboard;
     if (!kb) return;
     const K = Phaser.Input.Keyboard.KeyCodes;
+    kb.addKey(K.ESC).on('down', () => this.visible.pause && this.handlers.pause());
+    if (this.demo) return;
     const moveKey = (code: number, dir: -1 | 1, name: 'left' | 'right') => {
       const key = kb.addKey(code);
       key.on('down', () => {
@@ -430,7 +457,6 @@ export class ControlsScene extends Phaser.Scene {
         key.on('up', () => this.held.get(name) === 'key' && this.release(name));
       }
     }
-    kb.addKey(K.ESC).on('down', () => this.visible.pause && this.handlers.pause());
   }
 }
 

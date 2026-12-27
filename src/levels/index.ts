@@ -211,6 +211,9 @@ export type LevelName = keyof typeof LAYOUTS;
 
 export const TOTAL_LEVELS = LEVEL_ORDER.length;
 
+/** The name of the level at this place (from 1). */
+export const levelName = (level: number) => LEVEL_ORDER[level - 1];
+
 /** The layout of the level at this place (from 1). */
 export function layoutFor(level: number): LevelLayout | undefined {
   const name = LEVEL_ORDER[level - 1] as LevelName | undefined;

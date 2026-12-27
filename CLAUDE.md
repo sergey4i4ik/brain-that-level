@@ -16,7 +16,7 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 - **Sound choices** go through the dev picker in `src/dev/variants.ts`, so the owner can compare options.
 - **Product rules.**
   - Landscape only.
-  - No text hints. A "skip" icon is in the corner opposite the pause (`addSkip` in `ControlsScene.ts`); it does nothing yet. Later a tap will have the boy play the level by himself.
+  - No text hints. A "skip" icon is in the corner opposite the pause (`addSkip` in `ControlsScene.ts`): the level starts over, the boy plays it by himself from its recording (`src/replay.ts`), it counts as passed and the next one opens. Without a recording it does nothing. Still to do: showing it only after some tries.
   - Purchases are UI only for now. Their effects run only under `import.meta.env.DEV`.
 
 ## Dev workflow
@@ -26,6 +26,7 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
   - There is no auto-reload, so tell the owner to press F5 after a change.
   - If the phone shows ERR_ADDRESS_UNREACHABLE, toggling the phone's Wi-Fi fixes it.
 - **Start level.** The game always starts with the splash and the menu, as in release. The only shortcut is `?level=N` or `?level=name` (dev only), which opens that level at once. Give the owner that link when working on a level; add no other start redirects.
+- **Recording levels.** With `?record` in the address (`/?record` or `/?level=N&record`) a level played until he touches the finish wall is saved by the dev server as `src/replays/<level>.json`; a mark at the top of the screen tells the state. A death or a restart starts the recording over, dragging the boy spoils it. An existing file is never overwritten: to record a level again, delete its file (when the owner asks). A level that has been changed may need a new recording.
 - **Type check.** Run `npx tsc --noEmit -p .` after every change.
   - It does **not** catch a missing `import Phaser from 'phaser'`: the global `Phaser` namespace type-checks, but it is undefined at runtime. Any file that calls `Phaser.*` at runtime (Geom, Math and so on) must import it.
 - **Browser checks.** Drive the running game with puppeteer-core and headless Chrome.
@@ -77,6 +78,7 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 | `src/physics.ts` | Matter helpers: `Body`, `staticRect`, `staticPolygon`, `contactsOf`, `boundsOf`, `mv` (Unity velocity → Matter), `MBody` |
 | `src/scenes/WarmupScene.ts` | Boot loads only the splash's font; then this loads the rest in the background while the splash and menu are on: language font, menu, level, screens, music. New pictures go into a group there; scenes call `needs(this, group)` in `preload()` |
 | `src/scenes/LevelScene.ts` | Builds a level from its `LevelLayout`, frame, finish, death and restart. `api` (`LevelApi`) is what level scripts use |
+| `src/fixedStep.ts`, `src/random.ts`, `src/replay.ts` | What makes a run repeatable, so that a recording plays the same everywhere. The whole level goes in steps of 1/60 s; presses take effect only between steps; chance that matters in play comes from `random()`, never `Math.random`. In level code don't use `game.loop.delta`, `Date.now`, the camera's size or the pointer to decide anything: use `STEP_MS`, `scene.time.now`, `GAME_WIDTH` and `Run.press` |
 | `src/scenes/ControlsScene.ts` | On-screen buttons (left/right/jump/special), `setButtonColor`, handlers |
 | `src/scenes/EndingScene.ts` | The end after the last level (the owner's choice of four): he walks in from the left, sits down at the end of the land and looks at the brain, the moon. To see it: `?level=100`, then key 2 |
 | `src/levels/layout.ts` | `LevelLayout` / `LevelApi` types: every feature a level can declare |
@@ -111,7 +113,7 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 | `node tools/register-level.mjs <name> [place]` | Adds a level to `index.ts` and to `order.ts` at that place (or at the end) |
 | `node tools/shots.mjs <outDir> N...` | Screenshots with the physics outlines on |
 
-- `node tools/play/play.mjs solve <level>...` plays a level to the end without drawing it, from its script in `tools/play/levels/`; `monkey <level> <minutes>` plays at random to find ways round the puzzle. Run both after changing a new level.
+- `node tools/play/play.mjs solve <level>...` plays a level to the end without drawing it, from its script in `tools/play/levels/`; `monkey <level> <minutes>` plays at random to find ways round the puzzle. Run both after changing a new level. `replay [<level>...]` plays the recordings (all by default) and tells which no longer reach the finish: run it after changing anything the levels share.
 - `tools/unity/` holds the scene parser used by `level-dump.sh`.
 - Level logic lives in `TicTacToe/Assets/Scripts/Levels/LevelN.cs` (some levels reuse another level's script: check the `m_Script` guid). The prefab scripts are in `TicTacToe/Assets/Scripts/`.
 

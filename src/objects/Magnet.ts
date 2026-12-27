@@ -51,7 +51,7 @@ export class Magnet {
   private home: { x: number; topY: number };
   private head: MBody;
   private gfx: Phaser.GameObjects.Graphics;
-  private controls: JoystickPanel;
+  readonly controls: JoystickPanel;
   private state: 'idle' | 'side' | 'falling' | 'rising' = 'idle';
   private fallStart = 0;
   private vy = 0;

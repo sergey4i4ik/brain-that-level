@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { playClick } from '../audio';
 import { haloTexture } from '../halo';
 import { staticRect } from '../physics';
+import type { PanelKey } from '../replay';
 import { prefs } from '../storage';
 import { wu, wx } from '../world';
 
@@ -46,9 +47,13 @@ export class JoystickPanel {
   private panel: Phaser.GameObjects.Container;
   private joystick: Phaser.GameObjects.Rectangle;
   private act: PanelActions;
-  /** The finger keeping the middle button pressed, and since when (ms of the scene). */
-  private holding?: { pointer: Phaser.Input.Pointer; since: number; on: boolean };
-  private endHold = () => {};
+  /** The middle button is kept pressed: since when (ms of the scene). */
+  private holding?: { since: number; on: boolean };
+  /** The player's finger on it. */
+  private finger?: Phaser.Input.Pointer;
+  private draw!: Record<'left' | 'right' | 'middle', (pressed: boolean) => void>;
+  /** Where a touched button is reported (LevelScene): it comes back through press() at the next step. */
+  onPress: (key: PanelKey) => void = () => {};
 
   /** (x, y): the joystick, (px, py): the panel's centre, screen px. */
   constructor(scene: Phaser.Scene, x: number, y: number, px: number, py: number, act: PanelActions) {
@@ -56,6 +61,44 @@ export class JoystickPanel {
     this.act = act;
     this.joystick = this.buildJoystick(x, y);
     this.panel = this.buildPanel(px, py);
+  }
+
+  /** Called before every step: a finger lifted where the button could not hear it (in the pause menu, say). */
+  watchFinger() {
+    if (this.finger && !this.finger.isDown) this.liftFinger();
+  }
+
+  private liftFinger() {
+    this.finger = undefined;
+    this.onPress('up');
+  }
+
+  /** A button pressed, by the player or by a recording. */
+  press(key: PanelKey) {
+    if (key === 'left' || key === 'right') {
+      this.draw[key](true);
+      this.act.side(key === 'left' ? -1 : 1);
+    } else if (key === 'stop') {
+      this.draw.left(false);
+      this.draw.right(false);
+      this.act.stop();
+    } else if (key === 'up') this.endHold();
+    else {
+      if (key === 'down') {
+        if (this.holding) return;
+        this.holding = { since: this.scene.time.now, on: false };
+        this.draw.middle(true);
+      }
+      playClick();
+      this.act.middle();
+    }
+  }
+
+  private endHold() {
+    if (!this.holding) return;
+    this.holding = undefined;
+    this.draw.middle(false);
+    this.act.hold?.(false);
   }
 
   /** Called every frame: the panel shown while the boy touches the joystick. */
@@ -69,10 +112,7 @@ export class JoystickPanel {
       this.panel.setVisible(touching);
     }
     const h = this.holding;
-    if (!h) return;
-    // Let go where the button could not hear it (in the pause menu, say).
-    if (!h.pointer.isDown) this.endHold();
-    else if (!h.on && this.scene.time.now - h.since >= HOLD_MS) {
+    if (h && !h.on && this.scene.time.now - h.since >= HOLD_MS) {
       h.on = true;
       this.act.hold?.(true);
     }
@@ -106,7 +146,7 @@ export class JoystickPanel {
     };
     const aw = wu(PANEL.arrow.w);
     const ah = wu(PANEL.arrow.h);
-    for (const dir of [-1, 1] as const) {
+    const sides = ([-1, 1] as const).map((dir) => {
       const tri = (g: CanvasRenderingContext2D | Phaser.GameObjects.Graphics) => {
         const p = [(dir * aw) / 2, 0, (-dir * aw) / 2, -ah / 2, (-dir * aw) / 2, ah / 2];
         if (g instanceof Phaser.GameObjects.Graphics) g.fillTriangle(p[0], p[1], p[2], p[3], p[4], p[5]);
@@ -119,17 +159,12 @@ export class JoystickPanel {
         }
       };
       const { zone, draw } = button(wx(dir), dir < 0 ? 'magnet-halo-left' : 'magnet-halo-right', aw, ah, tri);
-      const release = () => {
-        draw(false);
-        this.act.stop();
-      };
-      zone.on('pointerdown', () => {
-        draw(true);
-        this.act.side(dir);
-      });
+      const release = () => this.onPress('stop');
+      zone.on('pointerdown', () => this.onPress(dir < 0 ? 'left' : 'right'));
       zone.on('pointerup', release);
       zone.on('pointerout', (p: Phaser.Input.Pointer) => p.isDown && release());
-    }
+      return draw;
+    });
     const r = wu(PANEL.circle.r);
     const round = (g: CanvasRenderingContext2D | Phaser.GameObjects.Graphics) => {
       if (g instanceof Phaser.GameObjects.Graphics) g.fillCircle(0, 0, r);
@@ -140,21 +175,14 @@ export class JoystickPanel {
       }
     };
     const drop = button(0, 'magnet-halo-circle', r * 2, r * 2, round);
+    this.draw = { left: sides[0], right: sides[1], middle: drop.draw };
     if (this.act.hold) {
-      this.endHold = () => {
-        if (!this.holding) return;
-        this.holding = undefined;
-        drop.draw(false);
-        this.act.hold?.(false);
-      };
       drop.zone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-        if (this.holding) return;
-        this.holding = { pointer, since: s.time.now, on: false };
-        drop.draw(true);
-        playClick();
-        this.act.middle();
+        if (this.finger) return;
+        this.finger = pointer;
+        this.onPress('down');
       });
-      const letGo = (p: Phaser.Input.Pointer) => p === this.holding?.pointer && this.endHold();
+      const letGo = (p: Phaser.Input.Pointer) => p === this.finger && this.liftFinger();
       drop.zone.on('pointerup', letGo);
       drop.zone.on('pointerout', letGo);
       return c;
@@ -163,8 +191,7 @@ export class JoystickPanel {
     drop.zone.on('pointerout', (p: Phaser.Input.Pointer) => p.isDown && drop.draw(false));
     drop.zone.on('pointerup', () => {
       drop.draw(false);
-      playClick();
-      this.act.middle();
+      this.onPress('middle');
     });
     return c;
   }

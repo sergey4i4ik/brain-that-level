@@ -1,6 +1,7 @@
 // Plays levels without drawing them, some hundred times faster than real time (needs the dev server).
 // Usage: node tools/play/play.mjs solve <level>...            plays tools/play/levels/<level>.js to the end
 //        node tools/play/play.mjs monkey <level> <minutes> [seed]   random play: looks for ways round a puzzle
+//        node tools/play/play.mjs replay [<level>...]        plays the recordings (src/replays, all by default): does each still reach the finish
 //        node tools/play/play.mjs pic <level>...               pictures go to PLAY_OUT (default: the temp folder)
 import {createRequire} from 'module';import fs from 'fs';import os from 'os';import path from 'path';const p=createRequire(import.meta.url)('puppeteer-core');
 const OUT=process.env.PLAY_OUT??path.join(os.tmpdir(),'brain-play');fs.mkdirSync(OUT,{recursive:true});
@@ -34,12 +35,17 @@ T.log=m=>T.ev.push(`${(T.frames/60).toFixed(1)}:{${m} ${str()}}`);
 T.shot=n=>{t+=1000/60;G.step(t,1000/60);T.shots.push([n,G.canvas.toDataURL('image/jpeg',.85)])};
 T.finish=()=>{H().move(1);T.until(q=>false,1500,'finish')};
 };
-const open=async L=>{const g=await b.newPage();g.on('pageerror',e=>console.log(L,'ERR',e.message));await g.setViewport({width:1690,height:810});await g.goto('http://localhost:5173/?level='+L);await g.waitForFunction(()=>window.__game?.scene.getScene('Level')?.boy&&window.__game.scene.isActive('Controls'),{timeout:20000});await g.evaluate(lib);return g};
+const open=async L=>{const g=await (await b.createBrowserContext()).newPage();g.on('pageerror',e=>console.log(L,'ERR',e.message));await g.setViewport({width:1690,height:810});await g.goto('http://localhost:5173/?level='+L);await g.waitForFunction(()=>window.__game?.scene.getScene('Level')?.boy&&window.__game.scene.isActive('Controls'),{timeout:20000});await g.evaluate(lib);return g};
 const save=async g=>{for(const [n,d] of await g.evaluate(()=>T.shots.splice(0)))fs.writeFileSync(path.join(OUT,`${n}.jpg`),Buffer.from(d.split(',')[1],'base64'))};
 if(mode==='solve'||mode==='pic'){for(const L of args){const g=await open(L);
 if(mode==='pic'){await g.evaluate(L=>{T.reset();T.step(60);T.shot(L)},L);await save(g);console.log(L,'pic');await g.close();continue}
 const src=fs.readFileSync(new URL(`./levels/${L}.js`,import.meta.url),'utf8');const t0=Date.now();
-const r=await g.evaluate((src,L)=>{T.reset();T.step(20);T.shot(L);const f=new Function('T',src);let r;try{f(T);r='END? '+T.str()}catch(e){r=typeof e==='string'?e:'JS '+e.message}if(r!=='FIN')T.shot(L+'-fail');return r+' '+(T.frames/60).toFixed(1)+'s | '+T.ev.join(' ')},src,L);await save(g);console.log(`[${L}] ${r} (${Date.now()-t0}ms)`);await g.close()}}
+const r=await g.evaluate((src,L)=>{T.reset();T.step(20);T.shot(L);const f=new Function('T',src);let r;try{f(T);r='END? '+T.str()}catch(e){r=typeof e==='string'?e:'JS '+e.message}if(r!=='FIN')T.shot(L+'-fail');return r+' '+(T.frames/60).toFixed(1)+'s | '+T.ev.join(' ')},src,L);await save(g);if(process.env.PLAY_RECORD&&r.startsWith('FIN'))fs.writeFileSync(path.join(process.env.PLAY_RECORD,`${L}.json`),await g.evaluate(()=>JSON.stringify(T.S().run.recording)));console.log(`[${L}] ${r} (${Date.now()-t0}ms)`);await g.close()}}
+if(mode==='replay'){const dir=new URL('../../src/replays/',import.meta.url);const names=args.length?args:fs.readdirSync(dir).filter(f=>f.endsWith('.json')).map(f=>f.slice(0,-5));let bad=0;const queue=[...names];
+const work=async()=>{for(let L;(L=queue.shift());){const g=await open(L);const rec=JSON.parse(fs.readFileSync(new URL(L+'.json',dir),'utf8'));
+const r=await g.evaluate(rec=>{const S=T.S();S.scene.start('Level',{level:T.L0,replay:rec});let i=0;while(!(S.run.demo&&S.boys.length)&&i++<600)T.step();const run=S.run;while(S.run===run&&!S.finished&&!S.dying&&i++<rec.steps+900)T.step();const at=run.recording.steps;return S.run===run&&S.finished?(at===rec.steps?'OK':'OK, but at step '+at+' instead of '+rec.steps):(S.dying||S.run!==run?'DIED':'NOT FINISHED')+' at step '+at+' of '+rec.steps},rec);
+if(!r.startsWith('OK'))bad++;console.log(`[${L}] ${r}`);await g.close()}};
+await Promise.all([work(),work(),work()]);console.log(`${names.length-bad} of ${names.length} recordings reach the finish`);process.exitCode=bad?1:0}
 if(mode==='monkey'){const [L,min,seed='1']=args;const g=await open(L);
 const res={};let n=0,deaths=0,tot=0;const end=Date.now()+80000;
 while(tot<min*60&&Date.now()<end){const r=await g.evaluate((seed)=>{let a=seed;const R=()=>{a=(a*1103515245+12345)&0x7fffffff;return a/0x7fffffff};T.reset();T.step(1);const out=[];const S=T.S,H=T.H;const bias=R();let d=1;for(let k=0;k<120*2;k++){const z=R();d=z<.12?0:z<.12+(.88)*(.35+.4*bias)?1:-1;H().move(d);const n=6+R()*R()*110|0;const spec=S().bombs.length||S().crates.some(c=>c.pickable);let jp=R()<.6?R()*n|0:-1;for(let i=0;i<n;i++){if(i===jp)H().jump();if(spec&&R()<.006)H().special();if(R()<.004)H().jump();T.step();if(S().finished)return{fin:1,s:T.frames/60,ev:T.ev.map(e=>e.split(':')[1]).join('>')+` @${(T.frames/60).toFixed(0)}s`};if(S().dying)return{dead:1,s:T.frames/60,ev:T.ev.map(e=>e.split(':')[1]).join('>')}}}return{s:T.frames/60,ev:T.ev.map(e=>e.split(':')[1]).join('>')}},(+seed)*7919+n*104729);

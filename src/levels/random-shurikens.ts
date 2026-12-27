@@ -1,4 +1,6 @@
+import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import type { Key } from '../objects/Key';
+import { random } from '../random';
 import type { Shuriken } from '../objects/Shuriken';
 import { wu } from '../world';
 import { BOY_START, DOOR, prefab, ROOM_DECOR, type Wood } from './common';
@@ -37,14 +39,14 @@ function start(lv: LevelApi) {
     }) ||
     lances.some((s) => {
       const r = s.image.displayWidth / wu(1) / 2 + MARGIN;
-      const sx = (s.image.x - scene.cameras.main.width / 2) / wu(1);
-      const sy = -(s.image.y - scene.cameras.main.height / 2) / wu(1);
+      const sx = (s.image.x - GAME_WIDTH / 2) / wu(1);
+      const sy = -(s.image.y - GAME_HEIGHT / 2) / wu(1);
       return Math.abs(x - sx) < r && Math.abs(y - sy) < r;
     });
   const place = (z: typeof KEYS_ZONE) => {
     for (let i = 0; i < 10; i++) {
-      const x = z.x + (Math.random() - 0.5) * z.w;
-      const y = z.y + (Math.random() - 0.5) * z.h;
+      const x = z.x + (random() - 0.5) * z.w;
+      const y = z.y + (random() - 0.5) * z.h;
       if (!tooClose(x, y)) return { x, y };
     }
     return { x: 0, y: 0 };

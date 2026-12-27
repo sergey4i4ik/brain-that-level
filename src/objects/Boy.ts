@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { playSound, setWalkingSound } from '../audio';
+import { STEP_MS } from '../fixedStep';
 import { tapFeedback } from '../haptics';
 import { Body, boundsOf, contactsOf, GRAVITY, type MBody, mv } from '../physics';
 import { SPIKE_CATEGORY } from './Spike';
@@ -510,7 +511,7 @@ export class Boy {
     // Eased, so that jumping out of a hollow or landing in one does not make the picture jerk.
     if (this.dipAt && !this.antigravity) {
       const depth = this.dipAt(this.body.position.x, this.body.bounds.max.y);
-      this.dip += (depth - this.dip) * (1 - Math.exp(-this.scene.game.loop.delta / DIP_MS));
+      this.dip += (depth - this.dip) * (1 - Math.exp(-STEP_MS / DIP_MS));
     } else this.dip = 0;
     this.sprite.setPosition(this.body.position.x, this.body.position.y - (this.lift - this.sink - this.dip) * up);
     const contacts = contactsOf(this.scene, this.body);
@@ -558,7 +559,7 @@ export class Boy {
     if (this.airVx && (grounded || contacts.some((c) => c.nx * this.airVx > 0 && Math.abs(c.nx) > 0.5))) this.airVx = 0;
     if (this.airVx) {
       if (this.move * this.airVx < 0) {
-        const left = Math.abs(this.airVx) - mv(AIR_BRAKE) * (this.scene.game.loop.delta / 1000);
+        const left = Math.abs(this.airVx) - mv(AIR_BRAKE) * (STEP_MS / 1000);
         this.airVx = left > 0 ? Math.sign(this.airVx) * left : 0;
         if (left > 0) vx = this.airVx;
       } else if (Math.abs(this.airVx) > Math.abs(vx)) vx = this.airVx;

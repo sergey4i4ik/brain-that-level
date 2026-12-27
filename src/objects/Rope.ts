@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { playSound } from '../audio';
 import { type MBody, mv, Query, unitsPerSecond } from '../physics';
+import { random } from '../random';
 import { wu, wx, wy } from '../world';
 import type { Boy } from './Boy';
 import { SPIKE_CATEGORY } from './Spike';
@@ -64,7 +65,7 @@ export class Rope {
   private ay: number;
   private length: number;
   private nodes: Node[];
-  private time = Math.random() * 10;
+  private time = random() * 10;
   /** Who hangs on it. */
   rider?: Boy;
   private slide: boolean;

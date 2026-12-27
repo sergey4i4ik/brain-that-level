@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { playSound } from '../audio';
+import { STEP_MS } from '../fixedStep';
 import { Body, boundsOf, type MBody, mv } from '../physics';
 import { wu, wx, wy } from '../world';
 import type { Boy } from './Boy';
@@ -211,7 +212,7 @@ export class Crate {
     const { body } = this;
     if (!drag || body.isStatic) return;
     const down = Math.sign(body.gravityScale?.y ?? 1);
-    const k = Math.exp((-drag * this.scene.game.loop.delta) / 1000);
+    const k = Math.exp((-drag * STEP_MS) / 1000);
     const vx = Phaser.Math.Clamp(body.velocity.x * k, -PUSHED_VX, PUSHED_VX);
     Body.setVelocity(body, { x: vx, y: body.velocity.y });
     // Rolling, not sliding.

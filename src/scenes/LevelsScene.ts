@@ -13,6 +13,8 @@ const CELL = { w: 114, h: 112, stepX: 153, stepY: 142 };
 const FIRST = { x: 117, y: 84 };
 const PAD_BOTTOM = 28;
 const NUMBER_SIZE = 62;
+/** Three digits are too wide for a plate: the first keeps its size, the rest are smaller, at mid-height (the owner's choice). */
+const SMALL_DIGITS = { size: 40, gap: 1 };
 const NUMBER_COLOR = { plain: '#e2e2e2', glow: '#ffffff', dim: '#48484c' };
 /** Rows sink into the dark at the edges where there is more to scroll to. */
 const FADE = 112;
@@ -73,11 +75,11 @@ export class LevelsScene extends UIScene {
 
       const state = i === reached ? 'glow' : i < reached || ALL_OPEN ? 'plain' : 'dim';
       const frame = plate(this, x, y, CELL.w, CELL.h, state, i);
-      const num = label(this, x, y, String(i), NUMBER_SIZE, { bold: false, color: NUMBER_COLOR[state] });
-      gridObjects.push(frame, num);
+      const num = this.levelNumber(x, y, i, NUMBER_COLOR[state]);
+      gridObjects.push(frame, ...num);
       if (i > reached && !ALL_OPEN) continue;
 
-      const zone = button(this, x, y, CELL.w + 20, CELL.h + 20, () => this.playLevel(i), [frame, num], {
+      const zone = button(this, x, y, CELL.w + 20, CELL.h + 20, () => this.playLevel(i), [frame, ...num], {
         canClick: () => !this.dragged,
       });
       gridObjects.push(zone);
@@ -100,6 +102,18 @@ export class LevelsScene extends UIScene {
     main.ignore(gridObjects);
 
     this.setupScrolling(cx, cy);
+  }
+
+  private levelNumber(x: number, y: number, n: number, color: string) {
+    const text = String(n);
+    if (text.length < 3) return [label(this, x, y, text, NUMBER_SIZE, { bold: false, color })];
+    const first = label(this, x, y, text[0], NUMBER_SIZE, { bold: false, color });
+    const rest = label(this, x, y, text.slice(1), SMALL_DIGITS.size, { bold: false, color });
+    const inkWidth = (t: Phaser.GameObjects.Text) => t.width - (t.padding.left ?? 0) - (t.padding.right ?? 0);
+    const left = x - (inkWidth(first) + SMALL_DIGITS.gap + inkWidth(rest)) / 2;
+    first.x = left + inkWidth(first) / 2;
+    rest.x = left + inkWidth(first) + SMALL_DIGITS.gap + inkWidth(rest) / 2;
+    return [first, rest];
   }
 
   private setupScrolling(cx: number, cy: number) {

@@ -1,3 +1,4 @@
+import { random } from '../random';
 import { label } from '../ui';
 import type { Key } from '../objects/Key';
 import type { Laser } from '../objects/Laser';
@@ -41,8 +42,8 @@ function tooClose(x: number, y: number) {
 /** Level41.GetKeyRndPosition: somewhere in the zone clear of the woods (ten tries, else 0, 0). */
 function keyPlace() {
   for (let i = 0; i < 10; i++) {
-    const x = ZONE.x + (Math.random() - 0.5) * ZONE.w;
-    const y = ZONE.y + (Math.random() - 0.5) * ZONE.h;
+    const x = ZONE.x + (random() - 0.5) * ZONE.w;
+    const y = ZONE.y + (random() - 0.5) * ZONE.h;
     if (!tooClose(x, y)) return { x, y };
   }
   return { x: 0, y: 0 };
@@ -88,7 +89,7 @@ function start(lv: LevelApi) {
     const lasers: Laser[] = group.map((i) => lv.lasers[i]);
     const on = lasers.find((l) => l.isActive);
     const off = lasers.filter((l) => !l.isActive);
-    const next = off[Math.floor(Math.random() * off.length)];
+    const next = off[Math.floor(random() * off.length)];
     on?.off();
     later(1, () => left > 0 && next.on());
   };

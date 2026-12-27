@@ -4,7 +4,9 @@ import { playSound, setWalkingSound, setWindSound } from '../audio';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { t } from '../i18n';
 import { createLevelBackground } from '../levelBackground';
-import { layoutFor, TOTAL_LEVELS } from '../levels';
+import { recordingStarts, recordingStops, saveRecording } from '../dev/recorder';
+import { runInFixedSteps, STEP_MS } from '../fixedStep';
+import { layoutFor, levelName, TOTAL_LEVELS } from '../levels';
 import type { LevelAction, LevelApi, LevelLayout } from '../levels/layout';
 import { Bomb, CrackedWall } from '../objects/Bomb';
 import { Boy } from '../objects/Boy';
@@ -37,14 +39,19 @@ import { Seesaw } from '../objects/Seesaw';
 import { Scales } from '../objects/Scales';
 import { bounceOff, type Motion } from '../objects/bounce';
 import { Booster } from '../objects/Booster';
+import { seedRandom } from '../random';
+import { loadReplay, type PanelKey, type Press, type Replay, Run } from '../replay';
+import type { JoystickPanel } from '../objects/Joystick';
 import { prefs } from '../storage';
 import { label } from '../ui';
 import { wu, wx, wy } from '../world';
-import type { ControlsData, ControlsScene } from './ControlsScene';
+import type { ControlsData, ControlsHandlers, ControlsScene } from './ControlsScene';
 import { needs } from './WarmupScene';
 
 export interface LevelData {
   level: number;
+  /** The boy plays the level by himself (the skip icon). */
+  replay?: Replay;
 }
 
 // The level is laid out once around this point (Unity's world origin); on resize the camera
@@ -82,6 +89,9 @@ const LEVEL_TEXT = { y: 450, numberRight: -10 + 16, wordLeft: 15 - 16, size: 80,
 /** One level: background, frame, level content and the boy, with the controls overlay on top. */
 export class LevelScene extends Phaser.Scene {
   private level = 1;
+  /** This attempt: its presses, live or from a recording. */
+  private run!: Run;
+  private perform: (p: Press) => void = () => {};
   private boy?: Boy;
   /** The frame drawn as rock (LevelLayout.rock). */
   private rock?: Rock;
@@ -168,6 +178,10 @@ export class LevelScene extends Phaser.Scene {
 
   init(data: LevelData) {
     this.level = data.level ?? 1;
+    const run = new Run(data.replay);
+    this.run = run;
+    seedRandom(run.seed);
+    runInFixedSteps(this, () => this.beforeStep());
     this.boy = undefined;
     this.rock = undefined;
     this.zoomed = false;
@@ -254,39 +268,64 @@ export class LevelScene extends Phaser.Scene {
     let arrow: -1 | 0 | 1 = 0;
     let upHeld = false;
     const swappedMove = () => move(upHeld ? -1 : arrow === -1 ? 1 : 0);
+    const act: ControlsHandlers = {
+      move: (dir) => {
+        if (!swapped) return move(dir);
+        if (dir === 1 && arrow !== 1) jump();
+        arrow = dir;
+        swappedMove();
+      },
+      jump: () => {
+        if (!swapped) return jump();
+        upHeld = true;
+        swappedMove();
+      },
+      jumpRelease: () => {
+        if (!swapped) return;
+        upHeld = false;
+        swappedMove();
+      },
+      special: () => {
+        const layout = layoutFor(this.level);
+        if (layout?.special) {
+          if (!this.finished && !this.dying) layout.special(this.api);
+        } else if (layout?.gravityToggle) this.toggleGravity();
+        else if (layout?.specialResetsBall) this.resetBall();
+        else if (this.crates.some((c) => c.pickable) || this.carryKeys.length > 0 || this.bombs.length > 0 || layout?.tube) this.pickPut();
+        else this.switchBoy();
+      },
+      pause: () => this.pauseGame(),
+    };
+    const { run } = this;
+    this.perform = (p) => {
+      if (p === 'J') act.jump();
+      else if (p === 'j') act.jumpRelease?.();
+      else if (p === 'S') act.special();
+      else if (p === 'L' || p === 'R' || p === '0') act.move(p === 'L' ? -1 : p === 'R' ? 1 : 0);
+      else {
+        const [n, key] = p.split(':');
+        this.panels[Number(n)]?.press(key as PanelKey);
+      }
+    };
+    this.panels.forEach((panel, i) => (panel.onPress = (key) => run.press(`${i}:${key}`)));
     const data: ControlsData = {
       config: { left: true, right: true, jump: true, special: false, ...layoutFor(this.level)?.controls },
+      demo: !!run.demo,
       handlers: {
-        move: (dir) => {
-          if (!swapped) return move(dir);
-          if (dir === 1 && arrow !== 1) jump();
-          arrow = dir;
-          swappedMove();
-        },
-        jump: () => {
-          if (!swapped) return jump();
-          upHeld = true;
-          swappedMove();
-        },
-        jumpRelease: () => {
-          if (!swapped) return;
-          upHeld = false;
-          swappedMove();
-        },
-        special: () => {
-          const layout = layoutFor(this.level);
-          if (layout?.special) {
-            if (!this.finished && !this.dying) layout.special(this.api);
-          } else if (layout?.gravityToggle) this.toggleGravity();
-          else if (layout?.specialResetsBall) this.resetBall();
-          else if (this.crates.some((c) => c.pickable) || this.carryKeys.length > 0 || this.bombs.length > 0 || layout?.tube) this.pickPut();
-          else this.switchBoy();
-        },
-        pause: () => this.pauseGame(),
+        move: (dir) => run.press(dir < 0 ? 'L' : dir > 0 ? 'R' : '0'),
+        jump: () => run.press('J'),
+        jumpRelease: () => run.press('j'),
+        special: () => run.press('S'),
+        pause: act.pause,
+        skip: () => void this.skip(),
       },
     };
     this.scene.launch('Controls', data);
-    if (import.meta.env.DEV) this.addLevelKeys();
+    if (import.meta.env.DEV) {
+      this.addLevelKeys();
+      if (!run.demo) void recordingStarts(levelName(this.level));
+      this.events.once('shutdown', recordingStops);
+    }
 
     // The controls follow the level: paused, resumed and stopped with it.
     this.events.on('pause', () => {
@@ -347,6 +386,17 @@ export class LevelScene extends Phaser.Scene {
       window.removeEventListener('touchend', onEnd);
       window.removeEventListener('touchcancel', onEnd);
     });
+  }
+
+  /** Presses wait for the next step, so that a recording can make them at the very same moment. */
+  private beforeStep() {
+    const { run } = this;
+    for (const p of this.panels) p.watchFinger();
+    if (this.boys.some((b) => b.draggedBy)) run.spoiled = true;
+    for (const p of run.take()) {
+      this.perform(p);
+      if (run.demo) this.controls.showPress(p);
+    }
   }
 
   update(_time: number, delta: number) {
@@ -599,7 +649,7 @@ export class LevelScene extends Phaser.Scene {
    */
   private panWhileDragging(boy: Boy, finger: Phaser.Input.Pointer) {
     const { width, height } = this.cameras.main;
-    const step = (PAN.speed * this.game.loop.delta) / 1000;
+    const step = (PAN.speed * STEP_MS) / 1000;
     const side = (at: number, size: number) => (at < size * PAN.edge ? -1 : at > size * (1 - PAN.edge) ? 1 : 0);
     this.roomX = Phaser.Math.Clamp(this.roomX + side(finger.x, width) * step, 0, this.scrollMax!);
     this.roomY = Phaser.Math.Clamp(this.roomY - side(finger.y, height) * step, 0, this.scrollMaxY);
@@ -966,6 +1016,11 @@ export class LevelScene extends Phaser.Scene {
     }
   }
 
+  /** The panels of the level's joysticks, always in this order (recordings go by it). */
+  private get panels(): JoystickPanel[] {
+    return [this.magnet?.controls, ...this.boosters.map((b) => b.controls)].filter((p) => !!p);
+  }
+
   private get api(): LevelApi {
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     const scene = this;
@@ -1043,12 +1098,22 @@ export class LevelScene extends Phaser.Scene {
     this.finished = true;
     for (const b of this.boys) b.freeze();
     playSound('finish');
+    if (import.meta.env.DEV && !this.run.demo) void saveRecording(levelName(this.level), this.run.recording, this.run.spoiled);
     const next = this.level + 1;
     if (next > prefs.reachedLevel) prefs.reachedLevel = next;
     this.time.delayedCall(400, () => {
       if (next > TOTAL_LEVELS) this.scene.start('Ending');
       else this.scene.restart({ level: next });
     });
+  }
+
+  /** The skip icon: the level starts over and the boy plays it to the end by himself; then the next one opens. */
+  private async skip() {
+    const { run } = this;
+    if (this.finished || this.dying) return;
+    const replay = await loadReplay(levelName(this.level)).catch(() => undefined);
+    // The player may have died, won or left while it was loading.
+    if (replay && this.run === run && !this.finished && !this.dying && this.scene.isActive()) this.scene.restart({ level: this.level, replay });
   }
 
   private pauseGame() {
