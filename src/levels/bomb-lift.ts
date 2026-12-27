@@ -26,7 +26,7 @@ export const bombLift: LevelLayout = {
   woods: [
     ...grass([2, -3.6], [4, -2.6], [1, 0.3], [5, 1.8], [6, 7]),
     ...START_AND_EXIT,
-    prefab('wood_27', 3.1, -0.45, { scale: [1.85, 1.5] }),
+    prefab('wood_27', 3.1, -0.45, { scale: [1.85, 1.5], look: 'wood_32' }),
     prefab('wood_27', 1.15, 0.9, { scale: [1.75, 1.5] }),
   ],
   rock: {

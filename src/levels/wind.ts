@@ -23,7 +23,7 @@ export const wind: LevelLayout = {
     ['wood_2', { x: 2.7, y: -2.27 }],
     ['wood_7', { x: -2.75, y: -2.36, scale: [1.3, 1.3] }],
     ...START_AND_EXIT,
-    prefab('wood_18', -1.7, 1.1),
+    prefab('wood_18', -1.7, 1.1, { look: 'wood_13' }),
   ],
   rock: {
     seed: 82,

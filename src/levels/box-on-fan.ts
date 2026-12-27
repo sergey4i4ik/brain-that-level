@@ -24,7 +24,7 @@ export const boxOnFan: LevelLayout = {
     prefab('wood_21', -7.15, 0.12, { scale: [1.79, 1.5] }),
     prefab('wood_22', -7.25, -2.28),
     prefab('wood_25', 6.89, -0.37),
-    prefab('wood_11', -1.0, 1.1),
+    prefab('wood_11', -1.0, 1.1, { look: 'wood_5' }),
   ],
   rock: {
     seed: 84,

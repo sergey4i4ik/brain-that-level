@@ -21,8 +21,8 @@ export const highRope: LevelLayout = {
   woods: [
     ...grass([4, -4.6], [5, 1.6], [3, 4.0], [6, 7]),
     ...START_AND_EXIT,
-    prefab('wood_11', 3.1, 0.5),
-    prefab('wood_27', 4.75, -1.2),
+    prefab('wood_11', 3.1, 0.5, { look: 'wood_25', flipX: true }),
+    prefab('wood_27', 4.75, -1.2, { look: 'wood_32' }),
   ],
   rock: {
     seed: 97,

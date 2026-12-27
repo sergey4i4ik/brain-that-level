@@ -56,17 +56,27 @@ const PREFABS: Partial<Record<WoodName, { scale: [number, number]; body: [number
 /**
  * A solid piece placed like the prefab instance in a scene: scale only when overridden; angle in
  * degrees, counter-clockwise like Unity; flipX
- * and flipY mirror the picture (SpriteRenderer.m_FlipX / m_FlipY), not the collider.
+ * and flipY mirror the picture (SpriteRenderer.m_FlipX / m_FlipY), not the collider. look draws it
+ * as another piece of the same size: cracked instead of plain, with nothing changed in play.
  */
 export function prefab(
   name: WoodName,
   x: number,
   y: number,
-  opts: { scale?: [number, number]; angle?: number; flipX?: boolean; flipY?: boolean } = {},
+  opts: { scale?: [number, number]; angle?: number; flipX?: boolean; flipY?: boolean; look?: WoodName } = {},
 ): Wood {
   const p = PREFABS[name];
   if (!p) throw new Error(`no prefab data for ${name}`);
-  return [name, { x, y, scale: opts.scale ?? p.scale, angle: opts.angle, flipX: opts.flipX, flipY: opts.flipY, body: p.body, circle: p.circle }];
+  const scale = opts.scale ?? p.scale;
+  const look = opts.look && lookOf(opts.look, x, y, scale, p.body);
+  return [name, { x, y, scale, angle: opts.angle, flipX: opts.flipX, flipY: opts.flipY, body: p.body, circle: p.circle, look }];
+}
+
+/** Where and how big another piece is drawn to cover the box of this one (a level plank only: no angle). */
+function lookOf(name: WoodName, x: number, y: number, [sx, sy]: [number, number], [w, h, ox, oy]: [number, number, number, number]) {
+  const [lw, lh, lx, ly] = prefabData(name).body;
+  const scale: [number, number] = [(w * sx) / lw, (h * sy) / lh];
+  return { name, x: x + ox * sx - lx * scale[0], y: y + oy * sy - ly * scale[1], scale };
 }
 
 /** Prefab collider data, for pieces placed outside the woods list (the floating deck). */

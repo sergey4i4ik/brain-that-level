@@ -34,7 +34,7 @@ export const twoMirrorBoxes: LevelLayout = {
     prefab('wood_21', -7.15, 0.12, { scale: [1.79, 1.5] }),
     prefab('wood_22', -7.25, -2.28),
     prefab('wood_25', 6.89, -0.37),
-    prefab('wood_27', -4.75, -0.65),
+    prefab('wood_27', -4.75, -0.65, { look: 'wood_32' }),
     prefab('wood_5', -1.4, -0.45),
   ],
   rock: {

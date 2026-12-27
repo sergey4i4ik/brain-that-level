@@ -38,7 +38,7 @@ export const mirrors: LevelLayout = {
     prefab('wood_21', -7.15, 0.12, { scale: [1.79, 1.5] }),
     prefab('wood_22', -7.25, -2.28),
     prefab('wood_25', 6.89, -0.37),
-    prefab('wood_18', -2.5, -0.5),
+    prefab('wood_18', -2.5, -0.5, { look: 'wood_19' }),
   ],
   rock: {
     seed: 81,

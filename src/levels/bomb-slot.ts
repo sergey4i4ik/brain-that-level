@@ -36,9 +36,9 @@ export const bombSlot: LevelLayout = {
     prefab('wood_21', -7.15, 0.12, { scale: [1.79, 1.5] }),
     prefab('wood_22', -7.25, -2.28),
     prefab('wood_25', 6.89, -0.37),
-    prefab('wood_11', -0.95, 0.107, { scale: [2.07, 1.5] }),
+    prefab('wood_11', -0.95, 0.107, { scale: [2.07, 1.5], look: 'wood_5' }),
     prefab('wood_27', -4.1, -1.1),
-    prefab('wood_40', -4.0, 1.87, { scale: [3.5, 1.5] }),
+    prefab('wood_40', -4.0, 1.87, { scale: [3.5, 1.5], look: 'wood_32' }),
   ],
   rock: {
     seed: 94,

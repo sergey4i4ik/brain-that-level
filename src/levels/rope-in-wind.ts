@@ -17,7 +17,7 @@ export const ropeInWind: LevelLayout = {
   woods: [
     ...grass([2, -5.3], [4, -4.6], [6, 7]),
     ...START_AND_EXIT,
-    prefab('wood_27', -3.7, -1.25),
+    prefab('wood_27', -3.7, -1.25, { look: 'wood_30' }),
   ],
   rock: {
     seed: 88,

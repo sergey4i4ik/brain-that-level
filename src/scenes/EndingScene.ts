@@ -9,7 +9,8 @@ import { needs } from './WarmupScene';
  * The end of the game, after the last level: he went out of it on the right, so he comes in here
  * from the left, out in the open at last, walks to the end of the land, sits down there and looks
  * at the brain, which is the moon. New in the port. Everything is worked out from the scene's
- * time, so a new screen size draws it again at the same moment. A tap goes to the menu.
+ * time, so a new screen size draws it again at the same moment. A tap goes to the menu,
+ * but only when all of it has been seen.
  * Canvas units from the screen's centre, except where noted.
  */
 
@@ -68,6 +69,8 @@ const ease = (time: number, { from, to }: { from: number; to: number }) => Phase
 export class EndingScene extends UIScene {
   private elapsed = 0;
   private leaving = false;
+  /** All of it has been seen: he sits, the words are there. */
+  private played = false;
   private boy?: Phaser.GameObjects.Image;
   private word?: Phaser.GameObjects.Text;
   private dark?: Phaser.GameObjects.Rectangle;
@@ -80,6 +83,7 @@ export class EndingScene extends UIScene {
   init() {
     this.elapsed = 0;
     this.leaving = false;
+    this.played = false;
   }
 
   preload() {
@@ -142,6 +146,7 @@ export class EndingScene extends UIScene {
     const walking = time > START && x < seat;
     /** Since he stopped at the edge. */
     const there = time - START - (seat - from) / WALK.speed;
+    this.played = there >= WORD_IN.to;
 
     let pose: Pose;
     if (there < 0) pose = walkPose((time - START) * WALK.pace);
@@ -186,9 +191,9 @@ export class EndingScene extends UIScene {
     return key;
   }
 
-  /** Sinks into the dark, then the menu. Not while it is still coming out of it. */
+  /** Sinks into the dark, then the menu. Not before the end has played through: a stray tap must not cut it. */
   private leave() {
-    if (this.leaving || this.elapsed < FADE_IN) return;
+    if (this.leaving || !this.played) return;
     this.leaving = true;
     this.tweens.add({ targets: this.dark, alpha: 1, duration: 500, onComplete: () => this.scene.start('Menu') });
   }

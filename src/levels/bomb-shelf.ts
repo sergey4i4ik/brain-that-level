@@ -23,7 +23,7 @@ export const bombShelf: LevelLayout = {
   woods: [
     ...grass([2, -3.4], [4, -1.9], [1, 0.4], [5, 1.45], [6, 7]),
     ...START_AND_EXIT,
-    prefab('wood_11', -1.3, -0.5),
+    prefab('wood_11', -1.3, -0.5, { look: 'wood_25' }),
   ],
   rock: {
     seed: 85,

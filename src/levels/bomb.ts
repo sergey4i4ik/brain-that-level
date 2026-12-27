@@ -25,7 +25,7 @@ export const bomb: LevelLayout = {
     ['wood_2', { x: -3.3, y: -2.27 }],
     ['wood_8', { x: 0.35, y: -2.32, scale: [1.3, 1.3] }],
     ...START_AND_EXIT,
-    prefab('wood_27', -0.75, -1.16),
+    prefab('wood_27', -0.75, -1.16, { look: 'wood_30' }),
     prefab('wood_18', -3.7, 0.19),
   ],
   rock: {

@@ -28,9 +28,9 @@ export const laserFuse: LevelLayout = {
     prefab('wood_22', -7.25, -2.28),
     prefab('wood_25', 6.89, -0.37),
     prefab('wood_4', -0.9, -0.8, { angle: -14 }),
-    prefab('wood_40', 0.95, 0.25, { scale: [2.1, 1.5] }),
-    prefab('wood_27', -0.9, 1.3),
-    prefab('wood_11', -3.43, 1.3, { scale: [0.67, 1.5] }),
+    prefab('wood_40', 0.95, 0.25, { scale: [2.1, 1.5], look: 'wood_42' }),
+    prefab('wood_27', -0.9, 1.3, { look: 'wood_30' }),
+    prefab('wood_11', -3.43, 1.3, { scale: [0.67, 1.5], look: 'wood_32', flipX: true }),
   ],
   rock: {
     seed: 87,

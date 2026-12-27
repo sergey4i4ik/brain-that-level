@@ -14,7 +14,7 @@ export const jetStream: LevelLayout = {
   door: DOOR,
   buttons: [{ x: 5.2, y: 0, action: 'openDoor' }],
   boy: BOY_START,
-  woods: [...grass([2, -5.4], [4, -4.7], [6, 7]), ...START_AND_EXIT, prefab('wood_18', 1.5, -1.0)],
+  woods: [...grass([2, -5.4], [4, -4.7], [6, 7]), ...START_AND_EXIT, prefab('wood_18', 1.5, -1.0, { look: 'wood_19', flipX: true })],
   rock: {
     seed: 96,
     stones: [[-5.7, 0.2, 0.1], [7.2, 0.2, 0.09]],

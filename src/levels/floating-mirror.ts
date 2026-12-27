@@ -21,7 +21,7 @@ export const floatingMirror: LevelLayout = {
   woods: [
     ...grass([2, -5.6], [4, -3.1], [1, -1.3], [5, 3.5], [3, 5], [6, 7]),
     ...START_AND_EXIT,
-    prefab('wood_11', -1.9, -0.1),
+    prefab('wood_11', -1.9, -0.1, { look: 'wood_5', flipX: true }),
   ],
   rock: {
     seed: 91,

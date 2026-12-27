@@ -24,10 +24,10 @@ export const bombChain: LevelLayout = {
   woods: [
     ...grass([4, -3.9], [1, -2.6], [5, 3.7], [3, 5.2], [6, 7]),
     ...START_AND_EXIT,
-    prefab('wood_27', -1.7, -1.15),
-    prefab('wood_40', 1.35, SHELF - 0.25, { scale: [2, 1.5] }),
+    prefab('wood_27', -1.7, -1.15, { look: 'wood_30' }),
+    prefab('wood_40', 1.35, SHELF - 0.25, { scale: [2, 1.5], look: 'wood_42' }),
     prefab('wood_40', 2.1, -1.15, { scale: [1.7, 1.5] }),
-    prefab('wood_11', 4.43, SHELF - 0.15, { scale: [1.945, 1.5] }),
+    prefab('wood_11', 4.43, SHELF - 0.15, { scale: [1.945, 1.5], look: 'wood_25' }),
   ],
   rock: {
     seed: 93,

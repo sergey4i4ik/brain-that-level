@@ -63,14 +63,17 @@ export interface WoodPlacement {
   body?: [number, number, number?, number?];
   /** Solid circle instead (CircleCollider2D): radius in the piece's own units, before scale. */
   circle?: number;
+  /** Drawn as this piece instead, at its place and scale; the solid box stays as it is. */
+  look?: { name: WoodName; x: number; y: number; scale: [number, number] };
 }
 
 /** Adds a piece at a Unity world position; (ox, oy) is the screen position of the world origin. */
 export function addWood(scene: Phaser.Scene, ox: number, oy: number, name: WoodName, p: WoodPlacement) {
-  const { w, h } = WOOD[name];
-  const [sx, sy] = p.scale ?? [1, 1];
+  const drawn = p.look ?? { name, x: p.x, y: p.y, scale: p.scale };
+  const { w, h } = WOOD[drawn.name];
+  const [sx, sy] = drawn.scale ?? [1, 1];
   return scene.add
-    .image(ox + wx(p.x), oy + wy(p.y), key(name))
+    .image(ox + wx(drawn.x), oy + wy(drawn.y), key(drawn.name))
     .setDisplaySize(wu((w / 100) * Math.abs(sx)), wu((h / 100) * Math.abs(sy)))
     .setFlip(!!p.flipX !== sx < 0, !!p.flipY !== sy < 0)
     .setAngle(-(p.angle ?? 0));
