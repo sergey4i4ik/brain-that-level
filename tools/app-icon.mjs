@@ -3,6 +3,7 @@
  * (public/assets/objects/menu/brain.svg) without its glow. The lines are a little thicker, so
  * that it reads at launcher size. Needs Chrome installed. Run: node tools/app-icon.mjs
  *   public/icon.svg                                    browser tab and web manifest
+ *   public/icons/*.png                                 the installed web app (PWA) and iOS
  *   android .../mipmap-<density>/ic_launcher_foreground.png   the brain; themed icons use it too
  * The Android background is black (mipmap-anydpi-v26/ic_launcher.xml).
  */
@@ -37,6 +38,24 @@ const layer = (size) =>
 const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new' });
 try {
   const page = await browser.newPage();
+  // Web app. The system cuts the maskable one to its own shape: black to the edges, and the brain
+  // inside the middle circle of 80 %. iOS rounds the corners by itself and wants no transparency.
+  const web = (size, { round = 0, scale = 1 } = {}) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="${size}" height="${size}" style="display:block">
+      <rect width="512" height="512" rx="${round}"/><g transform="translate(256 256) scale(${scale}) translate(-256 -256)">${picture}</g></svg>`;
+  const WEB = [
+    ['icon-192', 192, { round: 112 }],
+    ['icon-512', 512, { round: 112 }],
+    ['icon-maskable-192', 192, { scale: 0.88 }],
+    ['icon-maskable-512', 512, { scale: 0.88 }],
+    ['apple-touch-icon', 180],
+  ];
+  fs.mkdirSync('public/icons', { recursive: true });
+  for (const [name, size, look] of WEB) {
+    await page.setViewport({ width: size, height: size });
+    await page.setContent(`<body style="margin:0">${web(size, look)}</body>`);
+    await page.screenshot({ path: `public/icons/${name}.png`, omitBackground: true });
+  }
   for (const [density, size] of Object.entries(DENSITIES)) {
     await page.setViewport({ width: size, height: size });
     await page.setContent(`<body style="margin:0">${layer(size)}</body>`);

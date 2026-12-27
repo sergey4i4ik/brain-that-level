@@ -66,6 +66,7 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 **Not done yet:**
 - remove the temporary level switching (keys 1 = previous, 2 = next; two-finger swipe right = previous, left = next; `addLevelKeys` in `LevelScene.ts`, dev only) before release;
 - set `ALL_OPEN` in `LevelsScene.ts` to `false` before release (temporary: all levels open in the level menu, in the APK too);
+- **PWA (required by the owner):** the manifest, icons (`public/icons/`, made by `tools/app-icon.mjs`) and meta tags are ready. Left for the release: the service worker (cache and offline play; web build only, not in the APK), `screenshots` in the manifest, and link previews (`og:` tags need the site's address). Don't connect a service worker before that: it would serve old files while everything still changes;
 - release signing;
 - real billing.
 
@@ -142,7 +143,7 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 ## Status
 
 - **Levels.** All 78 levels are ported. The last commit with the port is `c251863`. The owner is play-testing on the phone and reporting bugs, which are fixed one at a time.
-- **New levels** (not from Unity) go at the end of the order first; they move to their place when the owner says so. So far: `rope` (40), `mirrors` (52), `wind` (81), `bomb` (82) and 83-100, which combine these with the old parts, so the Unity levels from 40 on are one number later in the game, and from 51 on two.
+- **New levels** (not from Unity: `rope`, `mirrors`, `wind`, `bomb` and the 18 that combine these with the old parts) are mixed in among the others. All 100 are ordered by difficulty and variety: short and easy first, long ones with several rooms last, no two alike side by side, and each new part turns up in a simple level (`rope` 13, `wind` 20, `mirrors` 22, `bomb` 33, `laser-fuse` 59) before the ones that build on it. Keep to that when moving a level.
 - Level numbers in this file are the Unity ones; find the level by `LevelN.unity` in `src/levels/`.
 - **Not yet verified in play:**
   - lever line switching (72);
