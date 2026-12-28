@@ -74,6 +74,13 @@ export class PauseScene extends Phaser.Scene {
       });
     });
 
+    const goOn = (e: KeyboardEvent) => {
+      if (e.repeat) return;
+      playClick();
+      this.onAction('play');
+    };
+    for (const key of ['ENTER', 'ESC']) this.input.keyboard?.on(`keydown-${key}`, goOn);
+
     this.scale.on('resize', this.relayout, this);
     this.events.once('shutdown', () => this.scale.off('resize', this.relayout, this));
   }

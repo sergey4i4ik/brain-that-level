@@ -64,6 +64,8 @@ export interface Pose {
 
 // Limb sizes: arms 3.2 wide, legs 3.6, as in idle.svg.
 const ARM = { w: 3.2, upper: 9.5, lower: 10 };
+/** Rounding of the elbow, and how far along the arm from it the rounding may start. */
+const ELBOW = { radius: 2.5, reach: 5 };
 const LEG = { w: 3.6, upper: 7, lower: 7 };
 const HEAD = { rx: 23.2, ry: 22.7, stroke: 2.6 };
 const EYE_STROKE = 1.6;
@@ -348,7 +350,10 @@ function drawArm(ctx: CanvasRenderingContext2D, from: { x: number; y: number }, 
   // Grows out of the shoulder in a curve (a rounded corner at the shoulder joint).
   ctx.moveTo(from.x, from.y);
   ctx.arcTo(root.x, root.y, knee.x, knee.y, 3.5);
-  ctx.arcTo(knee.x, knee.y, end.x, end.y, 2.5);
+  // The sharper the bend, the further along the arm the rounding starts (radius * tan(bend / 2)):
+  // on an arm folded nearly flat that ran far past the hand, so there the radius shrinks.
+  const bend = Math.abs(Math.tan(rad(limb[1] - limb[0]) / 2));
+  ctx.arcTo(knee.x, knee.y, end.x, end.y, bend > 0 ? Math.min(ELBOW.radius, ELBOW.reach / bend) : ELBOW.radius);
   ctx.lineTo(end.x, end.y);
   ctx.stroke();
   return end;

@@ -438,12 +438,16 @@ export class ControlsScene extends Phaser.Scene {
     for (const [name, by] of [...this.held]) if (by === p.id) this.release(name);
   }
 
-  /** Keyboard for desktop testing, like the editor-only keys in ArrowScript (plus arrows). */
+  /**
+   * Keyboard, for playing in a browser: A / D or the arrows walk, Space, W or up jumps, E, Shift, S or
+   * down is the special button, Esc pauses (Esc or Enter goes on: PauseScene).
+   */
   private bindKeys() {
     const kb = this.input.keyboard;
     if (!kb) return;
     const K = Phaser.Input.Keyboard.KeyCodes;
-    kb.addKey(K.ESC).on('down', () => this.visible.pause && this.handlers.pause());
+    // Not on repeats: Esc also closes the pause, and held down it would open and close it over and over.
+    kb.on('keydown-ESC', (e: KeyboardEvent) => !e.repeat && this.visible.pause && this.handlers.pause());
     if (this.demo) return;
     const moveKey = (code: number, dir: -1 | 1, name: 'left' | 'right') => {
       const key = kb.addKey(code);
@@ -461,7 +465,7 @@ export class ControlsScene extends Phaser.Scene {
     moveKey(K.LEFT, -1, 'left');
     moveKey(K.D, 1, 'right');
     moveKey(K.RIGHT, 1, 'right');
-    for (const [name, codes] of [['jump', [K.W, K.UP]], ['special', [K.SPACE]]] as const) {
+    for (const [name, codes] of [['jump', [K.SPACE, K.W, K.UP]], ['special', [K.E, K.SHIFT, K.S, K.DOWN]]] as const) {
       for (const code of codes) {
         const key = kb.addKey(code);
         key.on('down', () => this.press(name, 'key'));
