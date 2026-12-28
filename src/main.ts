@@ -12,6 +12,7 @@ import { SupportScene } from './scenes/SupportScene';
 import { LevelScene } from './scenes/LevelScene';
 import { EndingScene } from './scenes/EndingScene';
 import { PauseScene } from './scenes/PauseScene';
+import { HelpScene } from './scenes/HelpScene';
 import { ControlsScene } from './scenes/ControlsScene';
 import { WarmupScene } from './scenes/WarmupScene';
 import { DevPickerScene } from './scenes/DevPickerScene';
@@ -27,7 +28,7 @@ const game = new Phaser.Game({
     width: GAME_WIDTH,
     height: GAME_HEIGHT,
   },
-  scene: [BootScene, WarmupScene, SplashScene, MenuScene, LevelsScene, SettingsScene, LanguagesScene, SupportScene, LevelScene, ControlsScene, PauseScene, EndingScene, ...(import.meta.env.DEV ? [DevPickerScene] : [])],
+  scene: [BootScene, WarmupScene, SplashScene, MenuScene, LevelsScene, SettingsScene, LanguagesScene, SupportScene, LevelScene, ControlsScene, PauseScene, HelpScene, EndingScene, ...(import.meta.env.DEV ? [DevPickerScene] : [])],
 });
 
 setupOrientation();

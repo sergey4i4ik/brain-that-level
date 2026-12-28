@@ -41,6 +41,10 @@ export interface PanelActions {
   hold?(on: boolean): void;
 }
 
+/** The panel's buttons on the keyboard, by KeyboardEvent.code: the same with Num Lock off. */
+type PanelButton = 'left' | 'middle' | 'right';
+const KEYS: Record<string, PanelButton> = { Numpad4: 'left', Numpad5: 'middle', Numpad6: 'right', Digit4: 'left', Digit5: 'middle', Digit6: 'right' };
+
 /** A joystick standing in the level and the panel it brings up while the boy touches it. */
 export class JoystickPanel {
   private scene: Phaser.Scene;
@@ -51,7 +55,9 @@ export class JoystickPanel {
   private holding?: { since: number; on: boolean };
   /** The player's finger on it. */
   private finger?: Phaser.Input.Pointer;
-  private draw!: Record<'left' | 'right' | 'middle', (pressed: boolean) => void>;
+  /** Its buttons held on the keyboard, the last one pressed at the end. */
+  private keys: PanelButton[] = [];
+  private draw!: Record<PanelButton, (pressed: boolean) => void>;
   /** Where a touched button is reported (LevelScene): it comes back through press() at the next step. */
   onPress: (key: PanelKey) => void = () => {};
 
@@ -61,6 +67,55 @@ export class JoystickPanel {
     this.act = act;
     this.joystick = this.buildJoystick(x, y);
     this.panel = this.buildPanel(px, py);
+    this.bindKeys();
+  }
+
+  private bindKeys() {
+    const { scene } = this;
+    scene.input.keyboard?.on('keydown', (e: KeyboardEvent) => !e.repeat && KEYS[e.code] && this.keyDown(KEYS[e.code]));
+    scene.input.keyboard?.on('keyup', (e: KeyboardEvent) => KEYS[e.code] && this.keyUp(KEYS[e.code]));
+    // A key let go in the pause menu or in another window is not heard here.
+    const letGo = () => {
+      for (const b of [...this.keys]) this.keyUp(b, true);
+    };
+    scene.events.on('pause', letGo);
+    scene.game.events.on(Phaser.Core.Events.BLUR, letGo);
+    scene.events.once('shutdown', () => {
+      scene.events.off('pause', letGo);
+      scene.game.events.off(Phaser.Core.Events.BLUR, letGo);
+    });
+  }
+
+  private keyDown(b: PanelButton) {
+    if (!this.panel.visible || this.keys.includes(b)) return;
+    if (b === 'middle') {
+      if (this.act.hold) this.onPress('down');
+      else this.draw.middle(true);
+    } else {
+      // The other arrow is held: it stops first.
+      if (this.keys.some((k) => k !== 'middle')) this.onPress('stop');
+      this.onPress(b);
+    }
+    this.keys.push(b);
+  }
+
+  /** cancel: let go without acting. */
+  private keyUp(b: PanelButton, cancel = false) {
+    if (!this.keys.includes(b)) return;
+    const arrow = () => this.keys.filter((k) => k !== 'middle').pop() as 'left' | 'right' | undefined;
+    const active = arrow();
+    this.keys = this.keys.filter((k) => k !== b);
+    if (b === 'middle') {
+      if (this.act.hold) this.onPress('up');
+      else {
+        this.draw.middle(false);
+        if (!cancel && this.panel.visible) this.onPress('middle');
+      }
+    } else if (b === active) {
+      this.onPress('stop');
+      const other = arrow();
+      if (other && !cancel && this.panel.visible) this.onPress(other);
+    }
   }
 
   /** Called before every step: a finger lifted where the button could not hear it (in the pause menu, say). */

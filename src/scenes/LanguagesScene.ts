@@ -14,11 +14,20 @@ export class LanguagesScene extends UIScene {
     super('Languages');
   }
 
+  init() {
+    this.chosen = undefined;
+  }
+
   preload() {
     needs(this, 'screens');
     // Every language is written in its own letters. Loaded only here (~60 KB): most players never
     // come, and the language they pick then switches at once.
     waitFor(this, 'fonts', loadAllFonts());
+  }
+
+  /** The language in use (after "Back"). */
+  protected firstChoice() {
+    return 1 + Math.max(0, Object.keys(getLanguages()).indexOf(getLocale()));
   }
 
   protected build() {

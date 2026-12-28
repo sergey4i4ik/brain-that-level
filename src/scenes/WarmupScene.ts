@@ -20,12 +20,19 @@ import { preloadWood } from '../objects/wood';
 
 type Load = Phaser.Loader.LoaderPlugin;
 
+/**
+ * Curved icon glyphs, rasterised at 2x their size in the pause menu. Borders and the simple glyphs
+ * (menu, pause, play) are drawn in code, see ui.ts.
+ */
+const loadIcon = (load: Load, key: string) => load.svg(key, `assets/icons/${key}.svg`, { width: 320, height: 320 });
+
 /** What the scenes need: files, and textures drawn in code that take long to make. */
 const GROUPS = {
   menu: {
     files: (load: Load) => {
       preloadMenuBoards(load);
       preloadMenuLamp(load);
+      loadIcon(load, 'help');
     },
     art: [],
   },
@@ -41,9 +48,7 @@ const GROUPS = {
       preloadKey(load);
       preloadSwitcher(load);
       preloadOptics(load);
-      // Curved icon glyphs of the pause menu, rasterised at 2x their on-screen size. Borders and
-      // the simple glyphs (menu, pause, play) are drawn in code, see ui.ts.
-      for (const key of ['music', 'sound', 'restart']) load.svg(key, `assets/icons/${key}.svg`, { width: 320, height: 320 });
+      for (const key of ['help', 'music', 'sound', 'restart']) loadIcon(load, key);
     },
     art: [(scene: Phaser.Scene) => createLevelBackground(scene, 'level-bg'), createBoyAnimations],
   },

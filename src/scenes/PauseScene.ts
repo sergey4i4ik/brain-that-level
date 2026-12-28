@@ -4,9 +4,10 @@ import { prefs } from '../storage';
 import { leaveLevel } from '../tries';
 import { iconBox, linearAlpha } from '../ui';
 import { wu, wy } from '../world';
+import { openHelp } from './HelpScene';
 import type { LevelData } from './LevelScene';
 
-// PauseMenu.prefab: black overlay fading to 0.85 (linear) in 0.2s, then a row of five
+// PauseMenu.prefab: black overlay fading to 0.85 (linear) in 0.2s, then a row of
 // 1.05u icons, 1.5u apart, 2u above the centre. Music/sound icons are dimmed when off.
 const ICON = wu(1.5 * 0.7);
 const STEP = wu(1.5);
@@ -14,13 +15,15 @@ const ROW_Y = wy(2);
 const OVERLAY_ALPHA = 0.62; // 0.85 in linear space over the grey level, matched to the screenshot
 const DIM = linearAlpha(62 / 255);
 
-type Action = 'menu' | 'music' | 'sound' | 'restart' | 'play';
-const BUTTONS: { key: string; action: Action }[] = [
-  { key: 'menu', action: 'menu' },
-  { key: 'music', action: 'music' },
-  { key: 'sound', action: 'sound' },
-  { key: 'restart', action: 'restart' },
-  { key: 'play', action: 'play' },
+type Action = 'menu' | 'help' | 'music' | 'sound' | 'restart' | 'play';
+/** keys: the same on the keyboard (names of Phaser's KeyCodes). */
+const BUTTONS: { key: string; action: Action; keys: string[] }[] = [
+  { key: 'menu', action: 'menu', keys: ['BACKSPACE'] },
+  { key: 'help', action: 'help', keys: ['H'] }, // new in the port
+  { key: 'music', action: 'music', keys: ['M'] },
+  { key: 'sound', action: 'sound', keys: ['S'] },
+  { key: 'restart', action: 'restart', keys: ['R'] },
+  { key: 'play', action: 'play', keys: ['ENTER', 'ESC'] },
 ];
 
 export class PauseScene extends Phaser.Scene {
@@ -35,6 +38,13 @@ export class PauseScene extends Phaser.Scene {
   }
 
   create() {
+    this.build(true);
+    this.scale.on('resize', this.relayout, this);
+    this.events.once('shutdown', () => this.scale.off('resize', this.relayout, this));
+  }
+
+  /** fade: comes up over the level; otherwise it is there at once. */
+  private build(fade: boolean) {
     const cam = this.cameras.main;
     const { width, height } = cam;
     const cx = cam.centerX;
@@ -43,18 +53,13 @@ export class PauseScene extends Phaser.Scene {
     // Overlay also swallows taps meant for the paused level.
     // A stretched texture instead of a Rectangle shape: the shape's two triangles leave a faint
     // diagonal seam when semi-transparent.
-    const overlay = this.add.image(cx, cy, '__WHITE').setDisplaySize(width, height).setTint(0x000000).setAlpha(0).setInteractive();
-    const row = this.add.container(cx, cy + ROW_Y).setVisible(false);
+    const overlay = this.add.image(cx, cy, '__WHITE').setDisplaySize(width, height).setTint(0x000000).setAlpha(fade ? 0 : OVERLAY_ALPHA).setInteractive();
+    const row = this.add.container(cx, cy + ROW_Y).setVisible(!fade);
 
-    this.tweens.add({
-      targets: overlay,
-      alpha: OVERLAY_ALPHA,
-      duration: 200,
-      onComplete: () => row.setVisible(true),
-    });
+    if (fade) this.tweens.add({ targets: overlay, alpha: OVERLAY_ALPHA, duration: 200, onComplete: () => row.setVisible(true) });
 
     BUTTONS.forEach((b, i) => {
-      const x = (i - 2) * STEP;
+      const x = (i - (BUTTONS.length - 1) / 2) * STEP;
       const icon = iconBox(this, x, 0, ICON, b.key);
       const zone = this.add.zone(x, 0, ICON, ICON).setInteractive({ useHandCursor: true });
       row.add([icon, zone]);
@@ -67,26 +72,24 @@ export class PauseScene extends Phaser.Scene {
       icon.setAlpha(state());
       zone.on('pointerdown', () => icon.setAlpha(DIM));
       zone.on('pointerout', () => icon.setAlpha(state()));
-      zone.on('pointerup', () => {
-        playClick();
+      const act = () => {
+        if (b.action !== 'help') playClick(); // openHelp has its own
         this.onAction(b.action);
         if (icon.active) icon.setAlpha(state());
-      });
+      };
+      zone.on('pointerup', act);
+      // Not with Ctrl and the like: those are the browser's own shortcuts.
+      const onKey = (e: KeyboardEvent) => !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && act();
+      for (const key of b.keys) this.input.keyboard?.on(`keydown-${key}`, onKey);
     });
-
-    const goOn = (e: KeyboardEvent) => {
-      if (e.repeat) return;
-      playClick();
-      this.onAction('play');
-    };
-    for (const key of ['ENTER', 'ESC']) this.input.keyboard?.on(`keydown-${key}`, goOn);
-
-    this.scale.on('resize', this.relayout, this);
-    this.events.once('shutdown', () => this.scale.off('resize', this.relayout, this));
   }
 
+  /** Drawn again in place: a restart would wake it under the window with the keys. */
   private relayout() {
-    this.scene.restart({ level: this.level });
+    this.tweens.killAll();
+    this.children.removeAll(true);
+    this.input.keyboard?.removeAllListeners();
+    this.build(false);
   }
 
   private onAction(action: Action) {
@@ -104,6 +107,9 @@ export class PauseScene extends Phaser.Scene {
         leaveLevel();
         this.scene.stop('Level');
         this.scene.start('Menu');
+        break;
+      case 'help':
+        openHelp(this);
         break;
       case 'music':
         setMusic(!prefs.music);

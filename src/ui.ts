@@ -92,6 +92,10 @@ export function iconBox(scene: Phaser.Scene, x: number, y: number, size: number,
 
 type Visual = Phaser.GameObjects.Components.AlphaSingle & Phaser.GameObjects.GameObject;
 
+/** What a button does, kept in its zone's data; BACK marks the one that Esc presses. */
+const PRESS = 'press';
+export const BACK = 'back';
+
 /** Invisible hit area with press feedback on the given visuals and a click sound. */
 export function button(
   scene: Phaser.Scene,
@@ -108,21 +112,55 @@ export function button(
   const zone = scene.add.zone(x, y, w, h).setInteractive({ useHandCursor: true });
   zone.on('pointerdown', () => visuals.forEach((v, i) => v.setAlpha(base[i] * 0.6)));
   zone.on('pointerout', restore);
-  zone.on('pointerup', () => {
-    restore();
-    if (opts.canClick && !opts.canClick()) return;
+  const press = () => {
     if (opts.sound !== false) playClick();
     onClick();
+  };
+  zone.on('pointerup', () => {
+    restore();
+    if (!opts.canClick || opts.canClick()) press();
   });
-  return zone;
+  return zone.setData(PRESS, press); // for the keyboard (UIScene)
 }
 
-/** Base for menu screens: builds the layout and rebuilds it when the screen size changes. */
+/** The player's last press was on the keyboard: the menus then show which button is chosen. */
+let byKeyboard = false;
+const GAME_KEY = /^(Key|Digit|Arrow|Numpad|Enter|Space|Escape|Backspace)/;
+window.addEventListener('keydown', (e) => (byKeyboard ||= GAME_KEY.test(e.code)), true);
+window.addEventListener('pointerdown', () => (byKeyboard = false), true);
+
+/** Corners around the chosen button (canvas px); buttons less than ROW apart in height are in one row. */
+const MARK = { gap: 10, arm: 30, width: 7, color: 0xffffff };
+const ROW = 40;
+/** A grid's next row is no further than this. */
+const NEXT_ROW = 200;
+
+type Dir = 'left' | 'right' | 'up' | 'down';
+const MOVES: Record<string, Dir> = {
+  ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down',
+  KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down',
+};
+
+/** Calls fn on Enter, Space or Esc: whatever a tap anywhere does. */
+export function onAnyConfirm(scene: Phaser.Scene, fn: () => void) {
+  for (const key of ['ENTER', 'SPACE', 'ESC']) scene.input.keyboard?.on(`keydown-${key}`, (e: KeyboardEvent) => !e.repeat && fn());
+}
+
+/**
+ * Base for menu screens: builds the layout and rebuilds it when the screen size changes. On the
+ * keyboard the arrows or WASD choose a button, Enter or Space presses it, Esc goes back.
+ */
 export abstract class UIScene extends Phaser.Scene {
   protected abstract build(): void;
 
+  /** The button chosen with the keyboard: its place among the screen's buttons. */
+  protected chosen?: number;
+  private mark?: Phaser.GameObjects.Graphics;
+
   create() {
     this.build();
+    this.showMark();
+    this.bindKeys();
     this.scale.on('resize', this.rebuild, this);
     this.events.once('shutdown', () => this.scale.off('resize', this.rebuild, this));
   }
@@ -131,5 +169,100 @@ export abstract class UIScene extends Phaser.Scene {
     this.tweens.killAll();
     this.children.removeAll(true);
     this.build();
+    this.showMark();
+  }
+
+  // ---- Keyboard
+
+  /** The button chosen first: the first one that is not "Back". */
+  protected firstChoice(buttons: Phaser.GameObjects.Zone[]) {
+    return Math.max(0, buttons.findIndex((b) => !b.getData(BACK)));
+  }
+
+  /** Where a button stands for the arrows. */
+  protected place(b: Phaser.GameObjects.Zone) {
+    return { x: b.x, y: b.y };
+  }
+
+  /** The keyboard has come to a button. */
+  protected onChosen(_button: Phaser.GameObjects.Zone) {}
+
+  /** In the order they were made. */
+  private buttons() {
+    return this.children.list.filter((o): o is Phaser.GameObjects.Zone => o instanceof Phaser.GameObjects.Zone && !!o.getData(PRESS));
+  }
+
+  protected bindKeys() {
+    const kb = this.input.keyboard;
+    if (!kb) return;
+    kb.addCapture('UP,DOWN,LEFT,RIGHT,SPACE'); // or the page around the game scrolls
+    kb.on('keydown', (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const buttons = this.buttons();
+      const dir = MOVES[e.code];
+      if (e.code === 'Escape') {
+        if (!e.repeat) buttons.find((b) => b.getData(BACK))?.getData(PRESS)();
+      } else if (dir || e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') {
+        // The first press only shows where he is.
+        if (!this.mark?.active) this.showMark();
+        else if (dir) this.choose(buttons, dir, e.repeat);
+        else if (!e.repeat) buttons[this.chosen!]?.getData(PRESS)();
+      }
+    });
+    this.input.on('pointerdown', this.hideMark, this);
+  }
+
+  private hideMark() {
+    this.mark?.destroy();
+    this.mark = undefined;
+  }
+
+  protected showMark() {
+    this.hideMark();
+    const buttons = this.buttons();
+    if (!byKeyboard || !buttons.length) return;
+    if (this.chosen === undefined || !buttons[this.chosen]) this.chosen = this.firstChoice(buttons);
+    const b = buttons[this.chosen];
+    const [r, d] = [b.width / 2 + MARK.gap, b.height / 2 + MARK.gap];
+    const g = (this.mark = this.add.graphics({ x: b.x, y: b.y }).setDepth(10));
+    g.lineStyle(MARK.width, MARK.color);
+    for (const sx of [-1, 1]) {
+      for (const sy of [-1, 1]) {
+        g.beginPath();
+        g.moveTo(sx * (r - MARK.arm), sy * d);
+        g.lineTo(sx * r, sy * d);
+        g.lineTo(sx * r, sy * (d - MARK.arm));
+        g.strokePath();
+      }
+    }
+    this.onChosen(b);
+  }
+
+  /** Up and down go round: from the last row to the first and back. A key held down stops at the end. */
+  private choose(buttons: Phaser.GameObjects.Zone[], dir: Dir, held: boolean) {
+    const from = this.chosen!;
+    const at = buttons.map((b) => this.place(b));
+    const sideways = dir === 'left' || dir === 'right';
+    const sign = dir === 'left' || dir === 'up' ? -1 : 1;
+    const dx = (i: number) => at[i].x - at[from].x;
+    const dy = (i: number) => at[i].y - at[from].y;
+    const all = buttons.map((_, i) => i);
+    let to: number | undefined;
+    if (sideways) {
+      to = all.filter((i) => Math.abs(dy(i)) < ROW && dx(i) * sign > 0).sort((a, b) => Math.abs(dx(a)) - Math.abs(dx(b)))[0];
+      // The end of a grid's row: on to the next row.
+      const next = from + sign;
+      if (to === undefined && at[next] && dx(next) * sign < -ROW && Math.abs(dy(next)) < NEXT_ROW) to = next;
+    } else {
+      // The nearest row that way, and the nearest button in it.
+      const ahead = all.filter((i) => dy(i) * sign >= ROW);
+      // None that way: the furthest one the other way.
+      const others = ahead.length || held ? ahead : all.filter((i) => dy(i) * sign <= -ROW);
+      const row = Math.min(...others.map((i) => dy(i) * sign));
+      to = others.filter((i) => dy(i) * sign < row + ROW).sort((a, b) => Math.abs(dx(a)) - Math.abs(dx(b)))[0];
+    }
+    if (to === undefined) return;
+    this.chosen = to;
+    this.showMark();
   }
 }

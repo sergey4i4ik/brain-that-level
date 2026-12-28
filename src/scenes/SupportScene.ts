@@ -15,6 +15,10 @@ export class SupportScene extends UIScene {
     super('Support');
   }
 
+  init() {
+    this.chosen = undefined;
+  }
+
   preload() {
     needs(this, 'screens');
   }

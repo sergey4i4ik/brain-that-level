@@ -440,7 +440,8 @@ export class ControlsScene extends Phaser.Scene {
 
   /**
    * Keyboard, for playing in a browser: A / D or the arrows walk, Space, W or up jumps, E, Shift, S or
-   * down is the special button, Esc pauses (Esc or Enter goes on: PauseScene).
+   * down is the special button, Esc pauses, N is the skip icon while it is there. A joystick's panel has its
+   * own keys, 4 5 6 (Joystick.ts), and so does the pause menu (PauseScene).
    */
   private bindKeys() {
     const kb = this.input.keyboard;
@@ -449,9 +450,16 @@ export class ControlsScene extends Phaser.Scene {
     // Not on repeats: Esc also closes the pause, and held down it would open and close it over and over.
     kb.on('keydown-ESC', (e: KeyboardEvent) => !e.repeat && this.visible.pause && this.handlers.pause());
     if (this.demo) return;
+    kb.on('keydown-N', (e: KeyboardEvent) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !this.visible.skip) return;
+      playClick();
+      this.handlers.skip?.();
+    });
     const moveKey = (code: number, dir: -1 | 1, name: 'left' | 'right') => {
       const key = kb.addKey(code);
-      key.on('down', () => {
+      key.on('down', (_key: unknown, e: KeyboardEvent) => {
+        // With Num Lock off these come as arrows, but they are the joystick's.
+        if (e.code === 'Numpad4' || e.code === 'Numpad6') return;
         if (!this.visible[name]) return;
         this.keyDirs = [...this.keyDirs.filter((d) => d !== dir), dir];
         this.updateMove();

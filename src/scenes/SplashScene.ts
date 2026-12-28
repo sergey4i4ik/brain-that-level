@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { FONT_MAIN } from '../config';
 import { drawPose, FEET, FRAME, PAD as BOY_PAD, STANDING } from '../objects/boyRig';
-import { linearAlpha } from '../ui';
+import { linearAlpha, onAnyConfirm } from '../ui';
 import type { WarmupScene } from './WarmupScene';
 
 // Logo layout, in canvas units from the screen centre (y down; text by its baseline).
@@ -67,6 +67,7 @@ export class SplashScene extends Phaser.Scene {
 
     // Tap to skip, like a typical splash.
     this.input.once('pointerdown', () => this.scene.start('Menu'));
+    onAnyConfirm(this, () => this.scene.start('Menu'));
   }
 
   /** "Brain / that / Level" with the boy standing in for the "i". */

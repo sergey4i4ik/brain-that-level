@@ -17,6 +17,10 @@ export class SettingsScene extends UIScene {
     super('Settings');
   }
 
+  init() {
+    this.chosen = undefined;
+  }
+
   preload() {
     needs(this, 'screens');
   }

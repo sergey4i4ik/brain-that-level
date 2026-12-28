@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { t } from '../i18n';
-import { button, label } from '../ui';
+import { BACK as BACK_BUTTON, button, label } from '../ui';
 
 /*
  * The inner screens of the menu (Levels, Settings, Languages, Support): one big black board
@@ -50,7 +50,7 @@ export function boardScreen(scene: Phaser.Scene, titleKey: string, onBack: () =>
   const back = word(scene, cx + BACK.x, cy + BACK.y, t('back'), BACK.size, 900, 0);
   const left = BACK.arrowX - 20 - BACK.margin;
   const right = BACK.x + back.displayWidth + BACK.margin;
-  button(scene, cx + (left + right) / 2, cy + BACK.y, right - left, back.height + BACK.margin * 2, onBack, [arrow, back]);
+  button(scene, cx + (left + right) / 2, cy + BACK.y, right - left, back.height + BACK.margin * 2, onBack, [arrow, back]).setData(BACK_BUTTON, true);
 }
 
 /** Words on the board, made smaller if they are wider than maxWidth. originX: 0, 0.5 or 1. */
@@ -71,7 +71,7 @@ export function rule(scene: Phaser.Scene, y: number) {
 }
 
 /** A picture drawn once in code and kept as a texture; (0, 0) is its middle. */
-function drawn(scene: Phaser.Scene, x: number, y: number, key: string, w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
+export function drawn(scene: Phaser.Scene, x: number, y: number, key: string, w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
   if (!scene.textures.exists(key)) {
     const texture = scene.textures.createCanvas(key, w, h)!;
     const c = texture.getContext();

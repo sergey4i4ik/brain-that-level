@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { levelName, TOTAL_LEVELS } from '../levels';
 import { prefs } from '../storage';
 import { BOARD, boardScreen, plate } from '../objects/HangingBoard';
+import { type DragScroll, dragScroll } from '../scroll';
 import { button, label, UIScene } from '../ui';
 import { needs } from './WarmupScene';
 
@@ -20,7 +21,8 @@ const NUMBER_COLOR = { plain: '#e2e2e2', glow: '#ffffff', dim: '#48484c', skippe
 const FADE = 112;
 const BAR = { x: BOARD.right - 34, y: BOARD.top + 40, w: 8, h: 610 };
 
-const DRAG_THRESHOLD = 12;
+/** Where the grid stands in the world, away from the rest. */
+const GRID_X = 100000;
 
 export class LevelsScene extends UIScene {
   private gridCam?: Phaser.Cameras.Scene2D.Camera;
@@ -28,10 +30,15 @@ export class LevelsScene extends UIScene {
   private maxScroll = 0;
   private fades: Phaser.GameObjects.Graphics[] = [];
   private bar?: Phaser.GameObjects.Graphics;
-  private dragged = false;
+  private drag?: DragScroll;
 
   constructor() {
     super('Levels');
+  }
+
+  init() {
+    this.chosen = undefined;
+    this.drag = undefined;
   }
 
   preload() {
@@ -53,7 +60,7 @@ export class LevelsScene extends UIScene {
 
     // The grid lives in its own world area (far right) and is shown through a
     // second camera whose viewport is the scroll view: that clips it and lets us scroll.
-    const ox = 100000;
+    const ox = GRID_X;
     const reached = Math.min(prefs.reachedLevel, TOTAL_LEVELS);
     const skipped = new Set(prefs.skipped);
     const rows = Math.ceil(TOTAL_LEVELS / COLS);
@@ -78,7 +85,7 @@ export class LevelsScene extends UIScene {
       if (i > reached) continue;
 
       const zone = button(this, x, y, CELL.w + 20, CELL.h + 20, () => this.playLevel(i), [frame, ...num], {
-        canClick: () => !this.dragged,
+        canClick: () => !this.drag?.dragged,
       });
       gridObjects.push(zone);
     }
@@ -99,7 +106,27 @@ export class LevelsScene extends UIScene {
     this.gridCam.ignore(frameObjects);
     main.ignore(gridObjects);
 
-    this.setupScrolling(cx, cy);
+    this.drag?.stop();
+    const area = new Phaser.Geom.Rectangle(cx + VIEW.x, cy + VIEW.y, VIEW.w, VIEW.h);
+    this.drag = dragScroll(this, area, () => this.scrollY, (y) => this.setScroll(y));
+  }
+
+  /** The furthest level open. */
+  protected firstChoice(buttons: Phaser.GameObjects.Zone[]) {
+    return buttons.length - 1;
+  }
+
+  /** "Back" comes after the last row, however far the grid is scrolled. */
+  protected place(b: Phaser.GameObjects.Zone) {
+    return b.x < GRID_X ? { x: b.x, y: GRID_X } : { x: b.x - GRID_X + this.gridCam!.x, y: b.y };
+  }
+
+  /** Scrolls to the chosen level, clear of the dark edges. */
+  protected onChosen(b: Phaser.GameObjects.Zone) {
+    if (b.x < GRID_X) return;
+    this.tweens.killAll(); // a fling
+    const room = b.height / 2 + FADE / 2;
+    this.setScroll(Phaser.Math.Clamp(this.scrollY, b.y + room - VIEW.h, b.y - room));
   }
 
   private levelNumber(x: number, y: number, n: number, color: string) {
@@ -112,53 +139,6 @@ export class LevelsScene extends UIScene {
     first.x = left + inkWidth(first) / 2;
     rest.x = left + inkWidth(first) + SMALL_DIGITS.gap + inkWidth(rest) / 2;
     return [first, rest];
-  }
-
-  private setupScrolling(cx: number, cy: number) {
-    const area = new Phaser.Geom.Rectangle(cx + VIEW.x, cy + VIEW.y, VIEW.w, VIEW.h);
-    let startY = 0;
-    let startScroll = 0;
-    let dragging = false;
-    let velocity = 0;
-    let lastY = 0;
-    let lastT = 0;
-
-    this.input.removeAllListeners();
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (!area.contains(p.x, p.y)) return;
-      dragging = true;
-      this.dragged = false;
-      startY = lastY = p.y;
-      startScroll = this.scrollY;
-      velocity = 0;
-      lastT = p.time;
-    });
-    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      if (!dragging || !p.isDown) return;
-      if (Math.abs(p.y - startY) > DRAG_THRESHOLD) this.dragged = true;
-      if (!this.dragged) return;
-      const dt = Math.max(1, p.time - lastT);
-      velocity = (lastY - p.y) / dt;
-      lastY = p.y;
-      lastT = p.time;
-      this.setScroll(startScroll + (startY - p.y));
-    });
-    this.input.on('pointerup', () => {
-      if (!dragging) return;
-      dragging = false;
-      // Short fling after release.
-      if (this.dragged && Math.abs(velocity) > 0.2) {
-        const target = { v: velocity };
-        this.tweens.add({
-          targets: target,
-          v: 0,
-          duration: 600,
-          ease: 'Cubic.easeOut',
-          onUpdate: () => this.setScroll(this.scrollY + target.v * 16),
-        });
-      }
-    });
-    this.input.on('wheel', (_p: Phaser.Input.Pointer, _o: unknown, _dx: number, dy: number) => this.setScroll(this.scrollY + dy));
   }
 
   private setScroll(y: number) {

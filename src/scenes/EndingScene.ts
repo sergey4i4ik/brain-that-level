@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { setWalkingSound, startMusic } from '../audio';
 import { t } from '../i18n';
 import { drawPose, FEET, FRAME, type Key, PAD, type Pose, sample, SIDE, STANDING, walkPose } from '../objects/boyRig';
-import { label, UIScene } from '../ui';
+import { label, onAnyConfirm, UIScene } from '../ui';
 import { needs } from './WarmupScene';
 
 /*
@@ -94,6 +94,7 @@ export class EndingScene extends UIScene {
     super.create();
     startMusic();
     this.input.on('pointerup', () => this.leave());
+    onAnyConfirm(this, () => this.leave());
     this.events.once('shutdown', () => setWalkingSound(false));
   }
 
