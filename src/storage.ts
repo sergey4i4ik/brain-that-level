@@ -46,6 +46,13 @@ export const prefs = {
   get sounds() { return getInt('PlaySounds', 1) === 1; },
   set sounds(on: boolean) { setInt('PlaySounds', on ? 1 : 0); },
 
+  /** 1 to 100; kept while the music or the sounds are off. 100 is as loud as the game was made; the music starts lower, testers found it loud. */
+  get musicVolume() { return getInt('MusicVolume', 70); },
+  set musicVolume(v: number) { setInt('MusicVolume', v); },
+
+  get soundsVolume() { return getInt('SoundsVolume', 100); },
+  set soundsVolume(v: number) { setInt('SoundsVolume', v); },
+
   /** true = right-handed controls (Unity default). */
   get rightHand() { return getInt('RightHand', 1) === 1; },
   set rightHand(on: boolean) { setInt('RightHand', on ? 1 : 0); },

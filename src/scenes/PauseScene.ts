@@ -23,7 +23,7 @@ const BUTTONS: { key: string; action: Action; keys: string[] }[] = [
   { key: 'music', action: 'music', keys: ['M'] },
   { key: 'sound', action: 'sound', keys: ['S'] },
   { key: 'restart', action: 'restart', keys: ['R'] },
-  { key: 'play', action: 'play', keys: ['ENTER', 'ESC'] },
+  { key: 'play', action: 'play', keys: ['ENTER', 'P', 'ESC'] },
 ];
 
 export class PauseScene extends Phaser.Scene {

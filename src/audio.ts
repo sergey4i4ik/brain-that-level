@@ -1,8 +1,12 @@
 import Phaser from 'phaser';
-import { initSfx, synthJump, synthRope, synthThud, synthTick, synthBoom, synthWind, synthSpecial, synthButton, synthClick, synthDie, synthDoor, synthFinish, synthKey, synthTeleport, synthWalking, synthMagnet, type MagnetSound } from './sfx';
+import { initSfx, setSfxGain, synthJump, synthRope, synthThud, synthTick, synthBoom, synthWind, synthSpecial, synthButton, synthClick, synthDie, synthDoor, synthFinish, synthKey, synthTeleport, synthWalking, synthMagnet, type MagnetSound } from './sfx';
 import { prefs } from './storage';
 
 // Port of the audio part of GameManager.cs: looping music at 0.1 volume + one-shot sounds.
+const MUSIC_GAIN = 0.1;
+/** A slider's 0 to 100 as a gain: squared, so that it sounds even all the way. */
+const gainOf = (volume: number) => (volume / 100) ** 2;
+
 let game: Phaser.Game;
 let music: Phaser.Sound.BaseSound | undefined;
 /** Asked for (the menu was opened) and not switched off since. */
@@ -14,6 +18,7 @@ let musicLoading = false;
 export function initAudio(g: Phaser.Game) {
   game = g;
   initSfx(g);
+  setSfxGain(gainOf(prefs.soundsVolume));
   silenceInBackground();
 }
 
@@ -57,7 +62,7 @@ export function startMusic() {
   }
   const play = () => {
     if (!prefs.music) return;
-    music ??= game.sound.add('bg', { loop: true, volume: 0.1 });
+    music ??= game.sound.add('bg', { loop: true, volume: MUSIC_GAIN * gainOf(prefs.musicVolume) });
     if (!music.isPlaying) music.play();
   };
   if (game.sound.locked) game.sound.once(Phaser.Sound.Events.UNLOCKED, play);
@@ -80,6 +85,22 @@ export function setSounds(on: boolean) {
   prefs.sounds = on;
 }
 
+/** Switched on again after a slider was taken down to 0. */
+const BACK_ON = 50;
+
+/** From the sliders, 0 to 100; 0 switches off. */
+export function setMusicVolume(volume: number) {
+  prefs.musicVolume = volume || BACK_ON;
+  (music as Phaser.Sound.WebAudioSound | undefined)?.setVolume(MUSIC_GAIN * gainOf(prefs.musicVolume));
+  if (volume > 0 !== prefs.music) setMusic(volume > 0);
+}
+
+export function setSoundsVolume(volume: number) {
+  prefs.soundsVolume = volume || BACK_ON;
+  setSfxGain(gainOf(prefs.soundsVolume));
+  setSounds(volume > 0);
+}
+
 export function playSound(key: string) {
   if (!prefs.sounds) return;
   // Made in code (they were button, door, die, teleport, key, finish, jump and special .mp3).
@@ -97,7 +118,7 @@ export function playSound(key: string) {
   // The special key: rising when it turns something on (picks up), lower when off (puts down).
   else if (key === 'special' || key === 'special-up') synthSpecial(true);
   else if (key === 'special-down') synthSpecial(false);
-  else game.sound.play(key);
+  else game.sound.play(key, { volume: gainOf(prefs.soundsVolume) });
 }
 
 /** The UI click, made in code (it was click.mp3). */

@@ -93,8 +93,10 @@ export function iconBox(scene: Phaser.Scene, x: number, y: number, size: number,
 type Visual = Phaser.GameObjects.Components.AlphaSingle & Phaser.GameObjects.GameObject;
 
 /** What a button does, kept in its zone's data; BACK marks the one that Esc presses. */
-const PRESS = 'press';
+export const PRESS = 'press';
 export const BACK = 'back';
+/** What left and right do on a chosen slider, given -1 or 1. */
+export const ADJUST = 'adjust';
 
 /** Invisible hit area with press feedback on the given visuals and a click sound. */
 export function button(
@@ -148,7 +150,8 @@ export function onAnyConfirm(scene: Phaser.Scene, fn: () => void) {
 
 /**
  * Base for menu screens: builds the layout and rebuilds it when the screen size changes. On the
- * keyboard the arrows or WASD choose a button, Enter or Space presses it, Esc goes back.
+ * keyboard the arrows or WASD choose a button, Enter or Space presses it, Esc or
+ * Backspace goes back (in full screen the browser keeps Esc for itself).
  */
 export abstract class UIScene extends Phaser.Scene {
   protected abstract build(): void;
@@ -200,12 +203,16 @@ export abstract class UIScene extends Phaser.Scene {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const buttons = this.buttons();
       const dir = MOVES[e.code];
-      if (e.code === 'Escape') {
+      if (e.code === 'Escape' || e.code === 'Backspace') {
         if (!e.repeat) buttons.find((b) => b.getData(BACK))?.getData(PRESS)();
       } else if (dir || e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') {
         // The first press only shows where he is.
         if (!this.mark?.active) this.showMark();
-        else if (dir) this.choose(buttons, dir, e.repeat);
+        else if (dir) {
+          const adjust = dir === 'left' || dir === 'right' ? buttons[this.chosen!]?.getData(ADJUST) : undefined;
+          if (adjust) adjust(dir === 'left' ? -1 : 1);
+          else this.choose(buttons, dir, e.repeat);
+        }
         else if (!e.repeat) buttons[this.chosen!]?.getData(PRESS)();
       }
     });

@@ -4,14 +4,20 @@ import Phaser from 'phaser';
 // and its master volume) instead of loading MP3s.
 
 let ctx: AudioContext | undefined;
-let out: AudioNode | undefined;
+let out: GainNode | undefined;
 let noise: AudioBuffer | undefined;
 
 export function initSfx(game: Phaser.Game) {
   const sound = game.sound as Phaser.Sound.WebAudioSoundManager;
   if (!('context' in sound)) return; // no Web Audio (HTML5 audio fallback): stay silent
   ctx = sound.context;
-  out = (sound as unknown as { destination?: AudioNode }).destination ?? ctx.destination;
+  out = ctx.createGain();
+  out.connect((sound as unknown as { destination?: AudioNode }).destination ?? ctx.destination);
+}
+
+/** How loud all of these are, 0 to 1. */
+export function setSfxGain(gain: number) {
+  if (out) out.gain.value = gain;
 }
 
 function ready() {

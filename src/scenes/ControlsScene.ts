@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { playClick } from '../audio';
 import { tapFeedback } from '../haptics';
 import type { ControlsConfig } from '../levels/layout';
+import { IS_MOBILE } from '../device';
+import { onLeaveFullscreen } from '../fullscreen';
 import { HALO_COLOR, haloTexture } from '../halo';
 import type { Press } from '../replay';
 import { prefs } from '../storage';
@@ -70,6 +72,12 @@ const PAUSE_PRESSED_ALPHA = linearAlpha(62 / 255); // SpriteButtonScript pressed
 /** How long a tap of the special button is shown when the boy plays by himself. */
 const TAP_MS = 180;
 
+/**
+ * Not there on a computer, which has keys for them. The special button stays: it tells that the level
+ * has something to do with it.
+ */
+const MOBILE_ONLY: ControlButton[] = ['left', 'right', 'jump'];
+
 type Shape = 'left' | 'right' | 'up' | 'circle';
 
 interface Pressable {
@@ -124,9 +132,11 @@ export class ControlsScene extends Phaser.Scene {
     this.input.on('pointerup', this.onPointerUp, this);
     this.input.on('pointerupoutside', this.onPointerUp, this);
     this.bindKeys();
+    const stopWatching = onLeaveFullscreen(() => this.scene.isActive() && this.visible.pause && this.handlers.pause());
 
     this.scale.on('resize', this.rebuild, this);
     this.events.once('shutdown', () => {
+      stopWatching();
       this.scale.off('resize', this.rebuild, this);
       this.input.off('pointermove', this.onPointerMove, this);
       this.input.off('pointerup', this.onPointerUp, this);
@@ -137,7 +147,7 @@ export class ControlsScene extends Phaser.Scene {
   /** Show or hide one button (some levels keep only part of the controls). */
   setButtonVisible(name: ControlButton, visible: boolean) {
     this.visible[name] = visible;
-    this.views.get(name)?.objects.forEach((o) => (o as unknown as Phaser.GameObjects.Components.Visible).setVisible(visible));
+    this.showView(name);
     if (!visible) {
       if (name === 'jump' || name === 'special') this.release(name, false);
       if (name === 'left' || name === 'right') {
@@ -147,6 +157,12 @@ export class ControlsScene extends Phaser.Scene {
       }
     }
     this.syncZones();
+  }
+
+  /** Draws a button or not. When the boy plays by himself they all show, for what is pressed. */
+  private showView(name: ControlButton) {
+    const shown = this.visible[name] && (this.demo || IS_MOBILE || !MOBILE_ONLY.includes(name));
+    this.views.get(name)?.objects.forEach((o) => (o as unknown as Phaser.GameObjects.Components.Visible).setVisible(shown));
   }
 
   /** The skip icon turns up in the middle of play. */
@@ -255,9 +271,7 @@ export class ControlsScene extends Phaser.Scene {
     this.addPause(X(PAUSE.x), cy + wy(PAUSE.y));
     this.addSkip(X(SKIP_X), cy + wy(PAUSE.y));
 
-    for (const name of Object.keys(this.visible) as ControlButton[]) {
-      if (!this.visible[name]) this.views.get(name)?.objects.forEach((o) => (o as unknown as Phaser.GameObjects.Components.Visible).setVisible(false));
-    }
+    for (const name of Object.keys(this.visible) as ControlButton[]) this.showView(name);
     this.syncZones();
     this.redrawPressed();
 
@@ -278,10 +292,10 @@ export class ControlsScene extends Phaser.Scene {
       if (z?.input) z.input.enabled = on && (key === 'pause' || !this.demo);
     };
     if (TIGHT_ZONES) {
-      enable('pad', this.visible.left);
-      enable('pad2', this.visible.right);
-    } else enable('pad', this.visible.left || this.visible.right);
-    enable('jump', this.visible.jump);
+      enable('pad', IS_MOBILE && this.visible.left);
+      enable('pad2', IS_MOBILE && this.visible.right);
+    } else enable('pad', IS_MOBILE && (this.visible.left || this.visible.right));
+    enable('jump', IS_MOBILE && this.visible.jump);
     enable('special', this.visible.special);
     enable('pause', this.visible.pause);
     enable('skip', this.visible.skip);
@@ -440,7 +454,7 @@ export class ControlsScene extends Phaser.Scene {
 
   /**
    * Keyboard, for playing in a browser: A / D or the arrows walk, Space, W or up jumps, E, Shift, S or
-   * down is the special button, Esc pauses, N is the skip icon while it is there. A joystick's panel has its
+   * down is the special button, P or Esc pauses (in full screen Esc is the browser's), N is the skip icon while it is there. A joystick's panel has its
    * own keys, 4 5 6 (Joystick.ts), and so does the pause menu (PauseScene).
    */
   private bindKeys() {
@@ -448,7 +462,9 @@ export class ControlsScene extends Phaser.Scene {
     if (!kb) return;
     const K = Phaser.Input.Keyboard.KeyCodes;
     // Not on repeats: Esc also closes the pause, and held down it would open and close it over and over.
-    kb.on('keydown-ESC', (e: KeyboardEvent) => !e.repeat && this.visible.pause && this.handlers.pause());
+    const pause = (e: KeyboardEvent) => !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && this.visible.pause && this.handlers.pause();
+    kb.on('keydown-ESC', pause);
+    kb.on('keydown-P', pause);
     if (this.demo) return;
     kb.on('keydown-N', (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !this.visible.skip) return;

@@ -5,6 +5,7 @@ import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { t } from '../i18n';
 import { createLevelBackground } from '../levelBackground';
 import { recordingStarts, recordingStops, saveRecording } from '../dev/recorder';
+import { IS_MOBILE } from '../device';
 import { runInFixedSteps, STEP_MS } from '../fixedStep';
 import { layoutFor, levelName, TOTAL_LEVELS } from '../levels';
 import type { LevelAction, LevelApi, LevelLayout } from '../levels/layout';
@@ -777,6 +778,12 @@ export class LevelScene extends Phaser.Scene {
       label(this, OX + LEVEL_TEXT.numberRight, ty, String(this.level), LEVEL_TEXT.size, { ...opts, originX: 1 }).setDepth(10),
       label(this, OX + LEVEL_TEXT.wordLeft, ty, t('level'), LEVEL_TEXT.size, { ...opts, originX: 0 }).setDepth(10),
     ];
+    // On a phone it stands between the arrows and the jump button; without them, in the middle.
+    if (!IS_MOBILE) {
+      const [number, word] = title;
+      const shift = OX - (number.x - number.width + word.x + word.width) / 2;
+      for (const o of title) o.x += shift;
+    }
     // Zoomed in or with rooms, it stays where it always is on the screen: fixed to the camera,
     // which scales everything by its zoom around the screen centre.
     if (this.zoomed || this.roomXs.length > 1 || this.scrollMax !== undefined) {

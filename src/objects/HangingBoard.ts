@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { t } from '../i18n';
-import { BACK as BACK_BUTTON, button, label } from '../ui';
+import { ADJUST, BACK as BACK_BUTTON, button, label, PRESS } from '../ui';
 
 /*
  * The inner screens of the menu (Levels, Settings, Languages, Support): one big black board
@@ -210,4 +210,72 @@ export function toggle(scene: Phaser.Scene, x: number, y: number, get: () => boo
     scene.tweens.add({ targets: pos, v: on ? 1 : 0, duration: TOGGLE.ms, onUpdate: render, onComplete: render });
   }, [box]);
   return box;
+}
+
+const SLIDER = { rail: 12, dot: 30, hit: 120, step: 10 };
+
+/**
+ * Volume slider, 0 to 100: dragged or tapped, on the keyboard left and right move it. onEnd: let go or
+ * moved with a key. toggle: Enter or Space on the keyboard; the slider then shows what get() says.
+ */
+export function slider(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  w: number,
+  { get, set, onEnd, toggle }: { get: () => number; set: (value: number) => void; onEnd?: () => void; toggle: () => void },
+) {
+  const { rail, dot } = SLIDER;
+  const line = scene.add.graphics({ x, y });
+  const knob = (on: boolean) =>
+    drawn(scene, x, y, `slider-dot-${on ? 'on' : 'off'}`, dot * 2 + GLOW_ROOM, dot * 2 + GLOW_ROOM, (c) => {
+      c.beginPath();
+      c.arc(0, 0, dot, 0, Math.PI * 2);
+      c.fillStyle = on ? '#fff' : '#77777b';
+      if (on) glowing(c, 1, () => c.fill());
+      else c.fill();
+    });
+  const [off, on] = [knob(false), knob(true)];
+  const render = () => {
+    const v = get();
+    const at = (w * v) / 100;
+    line.clear().fillStyle(0x4a4a4d).fillRoundedRect(-w / 2, -rail / 2, w, rail, rail / 2);
+    if (at >= rail) line.fillStyle(0xffffff).fillRoundedRect(-w / 2, -rail / 2, at, rail, rail / 2);
+    off.setVisible(v === 0).x = on.setVisible(v > 0).x = x - w / 2 + at;
+  };
+  render();
+  const change = (value: number) => {
+    const v = Phaser.Math.Clamp(Math.round(value), 0, 100);
+    if (v === get()) return;
+    set(v);
+    render();
+  };
+
+  const zone = scene.add.zone(x, y, w + 2 * dot + 40, SLIDER.hit).setInteractive({ useHandCursor: true });
+  let finger: number | undefined;
+  const follow = (p: Phaser.Input.Pointer) => {
+    if (p.id === finger) change(((p.x - x) / w + 0.5) * 100);
+  };
+  const end = (p: Phaser.Input.Pointer) => {
+    if (p.id !== finger) return;
+    finger = undefined;
+    onEnd?.();
+  };
+  zone.on('pointerdown', (p: Phaser.Input.Pointer) => {
+    if (finger !== undefined) return;
+    finger = p.id;
+    follow(p);
+  });
+  scene.input.on('pointermove', follow).on('pointerup', end).on('pointerupoutside', end);
+  zone.once('destroy', () => scene.input?.off('pointermove', follow).off('pointerup', end).off('pointerupoutside', end));
+
+  zone.setData(ADJUST, (dir: -1 | 1) => {
+    change(get() + dir * SLIDER.step);
+    onEnd?.();
+  });
+  return zone.setData(PRESS, () => {
+    toggle();
+    render();
+    onEnd?.();
+  });
 }

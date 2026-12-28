@@ -29,7 +29,7 @@ const SECTIONS: { title: string; rows: Row[] }[] = [
       { keys: ['4', '6'], text: 'help_joy_side' },
       { keys: ['5'], text: 'help_joy_middle' },
       { keys: ['N'], text: 'help_skip' },
-      { keys: ['Esc'], text: 'help_pause' },
+      { keys: ['P', 'Esc'], text: 'help_pause' },
     ],
   },
   {
@@ -37,14 +37,14 @@ const SECTIONS: { title: string; rows: Row[] }[] = [
     rows: [
       { keys: ['W', 'A', 'S', 'D'], below: ['left', 'up', 'down', 'right'], text: 'help_choose' },
       { keys: ['Enter', 'Space'], text: 'help_press' },
-      { keys: ['Esc'], text: 'back' },
+      { keys: ['Backspace', 'Esc'], text: 'back' },
       { keys: ['H'], text: 'help_help' },
     ],
   },
   {
     title: 'help_pause',
     rows: [
-      { keys: ['Enter', 'Esc'], text: 'help_continue' },
+      { keys: ['Enter', 'P', 'Esc'], text: 'help_continue' },
       { keys: ['R'], text: 'help_restart' },
       { keys: ['M'], text: 'help_music' },
       { keys: ['S'], text: 'help_sounds' },
@@ -257,7 +257,7 @@ export class HelpScene extends UIScene {
         this.tweens.killAll();
         const pos = { y: this.scrollY };
         glide = this.tweens.add({ targets: pos, y: goal, duration: 160, ease: 'Quad.easeOut', onUpdate: () => this.setScroll(pos.y) });
-      } else if (!e.repeat && ['Escape', 'Enter', 'NumpadEnter', 'KeyH'].includes(e.code)) this.close();
+      } else if (!e.repeat && ['Escape', 'Backspace', 'Enter', 'NumpadEnter', 'KeyH'].includes(e.code)) this.close();
     });
   }
 
