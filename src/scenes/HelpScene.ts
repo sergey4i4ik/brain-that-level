@@ -13,15 +13,16 @@ import { needs } from './WarmupScene';
  */
 
 interface Row {
-  /** Names from ARROWS or as written on the key; '' leaves a gap. */
+  /** Names from ARROWS or PAD, or as written on the key; '' leaves a gap. */
   keys: string[];
   /** A second line of keys, under the first. */
   below?: string[];
   text: string;
 }
-const SECTIONS: { title: string; rows: Row[] }[] = [
+/** title: several words are put side by side. */
+const SECTIONS: { title: string[]; rows: Row[] }[] = [
   {
-    title: 'help_game',
+    title: ['help_game'],
     rows: [
       { keys: ['A', 'D', '', 'left', 'right'], text: 'help_move' },
       { keys: ['Space', 'W', 'up'], text: 'help_jump' },
@@ -33,7 +34,7 @@ const SECTIONS: { title: string; rows: Row[] }[] = [
     ],
   },
   {
-    title: 'help_menu',
+    title: ['help_menu'],
     rows: [
       { keys: ['W', 'A', 'S', 'D'], below: ['left', 'up', 'down', 'right'], text: 'help_choose' },
       { keys: ['Enter', 'Space'], text: 'help_press' },
@@ -42,7 +43,7 @@ const SECTIONS: { title: string; rows: Row[] }[] = [
     ],
   },
   {
-    title: 'help_pause',
+    title: ['help_pause'],
     rows: [
       { keys: ['Enter', 'P', 'Esc'], text: 'help_continue' },
       { keys: ['R'], text: 'help_restart' },
@@ -52,9 +53,34 @@ const SECTIONS: { title: string; rows: Row[] }[] = [
       { keys: ['H'], text: 'help_help' },
     ],
   },
+  // A gamepad (gamepad.ts)
+  {
+    title: ['help_pad', 'help_game'],
+    rows: [
+      { keys: ['cross', 'stick-L'], text: 'help_move' },
+      { keys: ['pad-down'], text: 'help_jump' },
+      { keys: ['pad-left', 'pad-right'], text: 'help_action' },
+      { keys: ['stick-R'], text: 'help_joy_side' },
+      { keys: ['pad-up'], text: 'help_joy_middle' },
+      { keys: ['Select'], text: 'help_skip' },
+      { keys: ['Start'], text: 'help_pause' },
+    ],
+  },
+  {
+    title: ['help_pad', 'help_menu'],
+    rows: [
+      { keys: ['cross', 'stick-L'], text: 'help_choose' },
+      { keys: ['pad-down'], text: 'help_press' },
+      { keys: ['pad-right'], text: 'back' },
+      { keys: ['Select'], text: 'help_help' },
+    ],
+  },
 ];
 /** Which way an arrow key points, degrees from the right. */
 const ARROWS: Record<string, number> = { right: 0, down: 90, left: 180, up: -90 };
+
+/** Parts of a gamepad, drawn. The round buttons go by place, as their names differ from pad to pad. */
+const PAD = /^(cross|stick-[LR]|pad-(down|right|left|up))$/;
 
 const BOX = { w: 1800, h: 980 };
 const SHADE = 0.8;
@@ -162,7 +188,7 @@ export class HelpScene extends UIScene {
     let y = 0;
     for (const section of SECTIONS) {
       y += SECTION.height / 2;
-      const title = word(this, middle, y, t(section.title), SECTION.size, 800).setAlpha(1);
+      const title = word(this, middle, y, section.title.map((k) => t(k)).join(' / '), SECTION.size, 800).setAlpha(1);
       const half = title.displayWidth / 2 + SECTION.gap;
       const line = this.add.graphics();
       const [end, near] = [0, 0.45];
@@ -192,6 +218,11 @@ export class HelpScene extends UIScene {
         x -= KEY.space;
         continue;
       }
+      if (PAD.test(name)) {
+        this.padPart(x - KEY.w / 2, y, name);
+        x -= KEY.w + KEY.gap;
+        continue;
+      }
       const arrow = ARROWS[name];
       const text = arrow === undefined ? label(this, 0, y - KEY.lip / 2, name, KEY.size, { bold: false, lang: 'en' }) : undefined;
       const w = name.length > 1 && text ? Math.round(text.width - 32 + KEY.wide) : KEY.w;
@@ -205,6 +236,28 @@ export class HelpScene extends UIScene {
         g.fillStyle(0xffffff).fillTriangle(2, -14, 2, 14, 20, 0);
       }
       x -= w + KEY.gap;
+    }
+  }
+
+  /** A part of a gamepad, as big as a key. */
+  private padPart(x: number, y: number, name: string) {
+    const g = this.add.graphics({ x, y });
+    const [dark, light] = [0x3a3a3d, 0xd0d0d4];
+    if (name === 'cross') {
+      const [r, a] = [36, 13];
+      const points = [[-a, -r], [a, -r], [a, -a], [r, -a], [r, a], [a, a], [a, r], [-a, r], [-a, a], [-r, a], [-r, -a], [-a, -a]];
+      const shape = points.map(([px, py]) => new Phaser.Math.Vector2(px, py));
+      g.fillStyle(dark).fillPoints(shape, true).lineStyle(4, light).strokePoints(shape, true, true);
+    } else if (name.startsWith('stick')) {
+      g.fillStyle(dark).fillCircle(0, 0, 36).lineStyle(4, light).strokeCircle(0, 0, 36).strokeCircle(0, 0, 25);
+      label(this, x, y, name.slice(-1), 34, { bold: false, lang: 'en' });
+    } else {
+      // Four round buttons, the one meant is white.
+      for (const [side, dx, dy] of [['down', 0, 1], ['right', 1, 0], ['left', -1, 0], ['up', 0, -1]] as const) {
+        const here = name === `pad-${side}`;
+        g.fillStyle(here ? 0xffffff : dark).fillCircle(dx * 25, dy * 25, here ? 15 : 12);
+        if (!here) g.lineStyle(3, 0x8a8a8e).strokeCircle(dx * 25, dy * 25, 12);
+      }
     }
   }
 

@@ -4,6 +4,7 @@ import { GAME_HEIGHT, GAME_WIDTH } from './config';
 import { BootScene } from './scenes/BootScene';
 import { SplashScene } from './scenes/SplashScene';
 import { MenuScene } from './scenes/MenuScene';
+import { setupGamepad } from './gamepad';
 import { setupOrientation } from './orientation';
 import { LevelsScene } from './scenes/LevelsScene';
 import { SettingsScene } from './scenes/SettingsScene';
@@ -32,6 +33,7 @@ const game = new Phaser.Game({
 });
 
 setupOrientation();
+setupGamepad(game);
 
 // Dev only: lets the browser console and test scripts reach the game.
 if (import.meta.env.DEV) (window as unknown as { __game: Phaser.Game }).__game = game;

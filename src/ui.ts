@@ -133,6 +133,22 @@ window.addEventListener('pointerdown', () => (byKeyboard = false), true);
 
 /** Corners around the chosen button (canvas px); buttons less than ROW apart in height are in one row. */
 const MARK = { gap: 10, arm: 30, width: 7, color: 0xffffff };
+/** The corners around something chosen, w x h, centred at (x, y). */
+export function drawMark(scene: Phaser.Scene, x: number, y: number, w: number, h: number) {
+  const [r, d] = [w / 2 + MARK.gap, h / 2 + MARK.gap];
+  const g = scene.add.graphics({ x, y }).setDepth(10);
+  g.lineStyle(MARK.width, MARK.color);
+  for (const sx of [-1, 1]) {
+    for (const sy of [-1, 1]) {
+      g.beginPath();
+      g.moveTo(sx * (r - MARK.arm), sy * d);
+      g.lineTo(sx * r, sy * d);
+      g.lineTo(sx * r, sy * (d - MARK.arm));
+      g.strokePath();
+    }
+  }
+  return g;
+}
 const ROW = 40;
 /** A grid's next row is no further than this. */
 const NEXT_ROW = 200;
@@ -230,18 +246,7 @@ export abstract class UIScene extends Phaser.Scene {
     if (!byKeyboard || !buttons.length) return;
     if (this.chosen === undefined || !buttons[this.chosen]) this.chosen = this.firstChoice(buttons);
     const b = buttons[this.chosen];
-    const [r, d] = [b.width / 2 + MARK.gap, b.height / 2 + MARK.gap];
-    const g = (this.mark = this.add.graphics({ x: b.x, y: b.y }).setDepth(10));
-    g.lineStyle(MARK.width, MARK.color);
-    for (const sx of [-1, 1]) {
-      for (const sy of [-1, 1]) {
-        g.beginPath();
-        g.moveTo(sx * (r - MARK.arm), sy * d);
-        g.lineTo(sx * r, sy * d);
-        g.lineTo(sx * r, sy * (d - MARK.arm));
-        g.strokePath();
-      }
-    }
+    this.mark = drawMark(this, b.x, b.y, b.width, b.height);
     this.onChosen(b);
   }
 

@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import { playClick, setMusic, setSounds } from '../audio';
+import { byGamepad, PAD_EVENT, type PadPress } from '../gamepad';
 import { prefs } from '../storage';
 import { leaveLevel } from '../tries';
-import { iconBox, linearAlpha } from '../ui';
+import { drawMark, iconBox, linearAlpha } from '../ui';
 import { wu, wy } from '../world';
 import { openHelp } from './HelpScene';
 import type { LevelData } from './LevelScene';
@@ -28,6 +29,11 @@ const BUTTONS: { key: string; action: Action; keys: string[] }[] = [
 
 export class PauseScene extends Phaser.Scene {
   private level = 1;
+  /** With a gamepad an icon is chosen, then pressed: which one, and what each does. */
+  private chosen = 0;
+  private acts: (() => void)[] = [];
+  private row?: Phaser.GameObjects.Container;
+  private mark?: Phaser.GameObjects.Graphics;
 
   constructor() {
     super('Pause');
@@ -38,9 +44,15 @@ export class PauseScene extends Phaser.Scene {
   }
 
   create() {
+    this.chosen = BUTTONS.findIndex((b) => b.action === 'play');
     this.build(true);
     this.scale.on('resize', this.relayout, this);
-    this.events.once('shutdown', () => this.scale.off('resize', this.relayout, this));
+    this.game.events.on(PAD_EVENT, this.onPad, this);
+    this.input.on('pointerdown', this.hideMark, this);
+    this.events.once('shutdown', () => {
+      this.scale.off('resize', this.relayout, this);
+      this.game.events.off(PAD_EVENT, this.onPad, this);
+    });
   }
 
   /** fade: comes up over the level; otherwise it is there at once. */
@@ -54,7 +66,9 @@ export class PauseScene extends Phaser.Scene {
     // A stretched texture instead of a Rectangle shape: the shape's two triangles leave a faint
     // diagonal seam when semi-transparent.
     const overlay = this.add.image(cx, cy, '__WHITE').setDisplaySize(width, height).setTint(0x000000).setAlpha(fade ? 0 : OVERLAY_ALPHA).setInteractive();
-    const row = this.add.container(cx, cy + ROW_Y).setVisible(!fade);
+    const row = (this.row = this.add.container(cx, cy + ROW_Y).setVisible(!fade));
+    this.acts = [];
+    this.mark = undefined;
 
     if (fade) this.tweens.add({ targets: overlay, alpha: OVERLAY_ALPHA, duration: 200, onComplete: () => row.setVisible(true) });
 
@@ -78,10 +92,38 @@ export class PauseScene extends Phaser.Scene {
         if (icon.active) icon.setAlpha(state());
       };
       zone.on('pointerup', act);
+      this.acts.push(act);
       // Not with Ctrl and the like: those are the browser's own shortcuts.
       const onKey = (e: KeyboardEvent) => !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && act();
       for (const key of b.keys) this.input.keyboard?.on(`keydown-${key}`, onKey);
     });
+    if (byGamepad()) this.showMark();
+  }
+
+  // ---- Gamepad (gamepad.ts)
+
+  private onPad(press: PadPress) {
+    const act = (action: Action) => this.acts[BUTTONS.findIndex((b) => b.action === action)]();
+    if (press === 'start' || press === 'back') act('play');
+    else if (press === 'select') act('help');
+    // The first press only shows where he is.
+    else if (!this.mark) this.showMark();
+    else if (press === 'press') this.acts[this.chosen]();
+    else {
+      this.chosen = Phaser.Math.Clamp(this.chosen + (press === 'left' ? -1 : 1), 0, BUTTONS.length - 1);
+      this.showMark();
+    }
+  }
+
+  private showMark() {
+    this.hideMark();
+    this.mark = drawMark(this, (this.chosen - (BUTTONS.length - 1) / 2) * STEP, 0, ICON, ICON);
+    this.row?.add(this.mark);
+  }
+
+  private hideMark() {
+    this.mark?.destroy();
+    this.mark = undefined;
   }
 
   /** Drawn again in place: a restart would wake it under the window with the keys. */
