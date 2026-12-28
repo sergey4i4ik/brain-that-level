@@ -19,7 +19,7 @@ const PANEL = { arrow: { w: 0.775 * 0.82, h: 0.71 * 0.82 }, circle: { r: 0.3 } }
 const HOLD_MS = 250;
 
 // Joystick.prefab: joystick.png at 0.7 (0.68 x 1.02), solid; touching it shows the controls
-// (ButtonsPanel: toggles them on touching and on leaving). joystick.svg: the PNG traced.
+// (ButtonsPanel: toggles them on touching and on leaving). joystick.svg is drawn anew, the same size.
 const STICK = { w: 0.68 * 0.7, h: 1.02 * 0.7 };
 
 export function preloadJoystick(load: Phaser.Loader.LoaderPlugin) {

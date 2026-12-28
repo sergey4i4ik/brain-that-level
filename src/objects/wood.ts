@@ -2,10 +2,10 @@ import Phaser from 'phaser';
 import { wu, wx, wy } from '../world';
 
 /**
- * Level decoration and building pieces, redrawn as SVG from Unity's wood.png atlas.
+ * Level decoration and building pieces, the port's own SVG drawings.
  * Keyed by the Unity sprite name (wood_N) as it appears in the scenes and woods/*.prefab, so
- * levels can be ported by name. Size is the original slice in pixels (100 px = 1 world unit),
- * which is also each SVG's viewBox. Only the 31 slices the levels use were redrawn.
+ * levels can be ported by name. Size is that of Unity's sprite in pixels (100 px = 1 world unit),
+ * which is also each SVG's viewBox.
  */
 export const WOOD = {
   // Grass tufts and sprouts (on the floor)

@@ -2,3 +2,6 @@ Music (bg.mp3): "Neon Gaming" by dopestuff, from Pixabay
 https://pixabay.com/music/synthwave-neon-gaming-128925/
 Used under the Pixabay Content License: https://pixabay.com/service/license-summary/
 Changed: re-encoded to a smaller file.
+
+Brain: redrawn from "Brain Outline", PurePNG (listed there as CC0, free for commercial use, no attribution required)
+https://purepng.com/photo/28398/clipart-brain-outline
