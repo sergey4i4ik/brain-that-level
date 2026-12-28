@@ -39,7 +39,7 @@ function silenceInBackground() {
 }
 
 /**
- * Start background music if enabled. The 3 MB track is loaded in the background after all the
+ * Start background music if enabled. The 1.6 MB track is loaded in the background after all the
  * pictures, and waits for the first tap if audio is locked.
  */
 export function startMusic() {

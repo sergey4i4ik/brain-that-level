@@ -1,12 +1,43 @@
-// Persistent settings, same keys and defaults as PlayerPrefs in the Unity version.
-// Backed by localStorage (kept by the Capacitor WebView); swap the two helpers
-// below for @capacitor/preferences later if needed.
+// Persistent settings, same keys (after a prefix) and defaults as PlayerPrefs in the Unity version.
+// Backed by localStorage (kept by the Capacitor WebView); swap `store` for
+// @capacitor/preferences later if needed.
+
+/** Before every key: on itch.io other games may share the same localStorage. */
+const PREFIX = 'btl.';
+
+/** What could not be written: kept while the page is open. */
+const unsaved = new Map<string, string>();
+
+/**
+ * localStorage that never throws. A browser may refuse it altogether (site data blocked, above all
+ * in a frame on another site, as on itch.io): the game then plays on and forgets when closed.
+ */
+export const store = {
+  get(key: string): string | null {
+    const kept = unsaved.get(key);
+    if (kept !== undefined) return kept;
+    try {
+      return localStorage.getItem(PREFIX + key);
+    } catch {
+      return null;
+    }
+  },
+  set(key: string, value: string) {
+    try {
+      localStorage.setItem(PREFIX + key, value);
+      unsaved.delete(key);
+    } catch {
+      unsaved.set(key, value);
+    }
+  },
+};
+
 const getInt = (key: string, def: number): number => {
-  const v = localStorage.getItem(key);
+  const v = store.get(key);
   const n = v === null ? NaN : parseInt(v, 10);
   return Number.isNaN(n) ? def : n;
 };
-const setInt = (key: string, value: number) => localStorage.setItem(key, String(value));
+const setInt = (key: string, value: number) => store.set(key, String(value));
 
 export const prefs = {
   get music() { return getInt('PlayMusic', 1) === 1; },
@@ -24,6 +55,6 @@ export const prefs = {
   set reachedLevel(level: number) { setInt('ReachedLevel', level); },
 
   /** The levels gone past with the skip icon and not passed by himself since, by name: their numbers may change. */
-  get skipped() { return (localStorage.getItem('SkippedLevels') ?? '').split(',').filter(Boolean); },
-  set skipped(levels: string[]) { localStorage.setItem('SkippedLevels', levels.join(',')); },
+  get skipped() { return (store.get('SkippedLevels') ?? '').split(',').filter(Boolean); },
+  set skipped(levels: string[]) { store.set('SkippedLevels', levels.join(',')); },
 };

@@ -100,7 +100,7 @@ export class WarmupScene extends Phaser.Scene {
         return w.group !== group;
       });
     }
-    allowMusicLoading(this); // 3 MB, so last
+    allowMusicLoading(this); // 1.6 MB, so last
   }
 
   isReady(group: WarmupGroup) {

@@ -1,3 +1,5 @@
+import { store } from './storage';
+
 // Port of Translator.cs: translates.json is { key: { lang: text } }.
 type Table = Record<string, Record<string, string>>;
 
@@ -8,7 +10,7 @@ let locale = 'en';
 export function initI18n(translations: Table, languages: Record<string, string>) {
   table = translations;
   langs = languages;
-  const saved = localStorage.getItem('Locale');
+  const saved = store.get('Locale');
   const sys = navigator.language.slice(0, 2).toLowerCase();
   locale = saved ?? (sys in langs ? sys : 'en');
 }
@@ -22,5 +24,5 @@ export const getLanguages = () => langs;
 
 export function setLocale(lang: string) {
   locale = lang;
-  localStorage.setItem('Locale', lang);
+  store.set('Locale', lang);
 }
