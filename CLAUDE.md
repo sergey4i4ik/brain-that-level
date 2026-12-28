@@ -2,8 +2,7 @@
 
 A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Phaser 4.3 (Matter physics) + Capacitor 9 + Vite 8 + TypeScript**, built for Android. The goal is the released game first, all 78 levels of it (done, being play-tested), then new levels up to about 100.
 
-- The Unity project is in `TicTacToe/`. It is **gitignored and must never be committed**, and it will be deleted once the port is finished.
-- Recordings of the original game are in `TicTacToe/VideosPreview/`.
+- The Unity project was in `TicTacToe/` (gitignored, never to be committed). The port is finished and the folder was deleted on 2026-12-28; the owner keeps a full copy on their old laptop and can bring files if something has to be compared.
 
 ## Working with the owner
 
@@ -12,7 +11,6 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 - **Fidelity.** Follow the released game where it differs from the Unity source. Recordings of the original settle the question. When the owner sends a video, pull frames with `node_modules/ffmpeg-static/ffmpeg.exe` (for example `-vf "fps=2,scale=480:-1,tile=4x4"`).
 - **Assets.** Replace PNG and MP3 files from Unity with code, SVG or synthesized sounds.
   - A copied Unity asset may be deleted without asking once its replacement is in use and approved. Mention it when you do.
-  - Never delete anything in `TicTacToe/`.
 - **Sound choices** go through the dev picker in `src/dev/variants.ts`, so the owner can compare options.
 - **Product rules.**
   - Landscape only.
@@ -102,23 +100,18 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 | `src/storage.ts` | Prefs. Progress is kept as a level number |
 | `public/assets/` | SVG art (`objects/`, `objects/wood/`). `objects/menu/brain.svg` is the glowing brain of the menu; the app icon (`public/icon.svg` and the Android layers) is built from it by `node tools/app-icon.mjs`. No PNG is left. `fonts/` holds Rubik Distressed plus small fallback fonts with only the characters of the translations: **run `node tools/fonts.mjs` after changing `translates.json` or `languages.json`**, or new letters fall back to a system font |
 
-## Porting a Unity level
+## Level tools and rules
 
 **Tools** (run from the project root):
 
 | Command | Purpose |
 | --- | --- |
-| `bash tools/level-dump.sh N` | Compact dump of `LevelN.unity`: decor diff vs Level1, prefab instances with their overrides, canvas text |
-| `node tools/frame-mods.cjs N` | Frame.prefab overrides (moved / resized walls, floor, ceiling) |
-| `node tools/frame-removed.cjs TicTacToe/Assets/Scenes/LevelN.unity` | Frame parts removed per room (`m_RemovedGameObjects`) → set them to `null` in the layout |
 | `node tools/register-level.mjs <name> [place]` | Adds a level to `index.ts` and to `order.ts` at that place (or at the end) |
 | `node tools/shots.mjs <outDir> N...` | Screenshots with the physics outlines on |
 
 - `node tools/play/play.mjs solve <level>...` plays a level to the end without drawing it, from its script in `tools/play/levels/`; `monkey <level> <minutes>` plays at random to find ways round the puzzle. Run both after changing a new level. `replay [<level>...]` plays the recordings (all by default) and tells which no longer reach the finish: run it after changing anything the levels share.
-- `tools/unity/` holds the scene parser used by `level-dump.sh`.
-- Level logic lives in `TicTacToe/Assets/Scripts/Levels/LevelN.cs` (some levels reuse another level's script: check the `m_Script` guid). The prefab scripts are in `TicTacToe/Assets/Scripts/`.
 
-**Conversion rules learned so far:**
+**Rules learned while porting from Unity** (the port is done; the Unity names explain the numbers in the levels):
 - **Angles.** `angle = 2*asin(qz)` degrees, counter-clockwise.
 - **Buttons.** `y` = Unity Top y + 2.29. When Top/Bottom sit at the root, that is root y + 2.29.
 - **Spike direction.** PeakV with 90 points up and -90 down (rotation 90 with scale -0.8 also means down). The Peak prefab natively points right, so scale x -0.8 means 180.
@@ -127,7 +120,6 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 - **Restricted tags.** Only the first `Array.size` elements count. The prefab default is `[Magnet]`.
 - **Parent scales multiply.** An override on a parent transform scales its children. Example: Magnet's `Track` scale 3.5 × Line 3 = a track 10.5 wide.
 - **Multi-room levels.** MainZone (1) is at x = 22. Use `rooms: [{ x: 22, frame: {...} }]` and `moreBoys`.
-- **Blocks added by hand.** Walls, floors and ceilings like `RightWall (1)` or `Floor (1)` are plain objects added inside the Frame instance; neither `level-dump.sh` nor `frame-mods.cjs` prints them. Search the scene for `BoxCollider2D` and put them in `extraFrame` (world coordinates).
 - **Per-frame level scripts.** Use `scene.events.on('update', fn)` and remove the listener on shutdown.
 - **Draw order is creation order.** There are no explicit depths in most objects. Match Unity sorting orders by the order you create things, or with `scene.children.moveBelow`. Examples: spikes behind planks; black hole (2) < key (4) < boy (5).
 - **Collisions.**
@@ -137,22 +129,12 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 - **Bodies.** `staticRect` already adds the body to the world. Re-adding it creates an invisible duplicate.
 
 - **Control buttons.** A level that needs the special button, or hides others, says so itself: `controls: { special: true }`.
-- The game installed on the owner's phone has 75 levels: Level76-78.unity were made later and never rebuilt, so for them the scenes are the only source.
-- Level79.unity is an unfinished draft outside the Unity build.
 
 ## Status
 
-- **Levels.** All 78 levels are ported. The last commit with the port is `c251863`. The owner is play-testing on the phone and reporting bugs, which are fixed one at a time.
+- **Levels.** All 100 levels (78 from Unity, 22 new) are done, played and approved by the owner, each with its recording. Since 2026-12-28 testers play them on pages.dev; their remarks are fixed one at a time.
 - **New levels** (not from Unity: `rope`, `mirrors`, `wind`, `bomb` and the 18 that combine these with the old parts) are mixed in among the others. All 100 are ordered by difficulty and variety: short and easy first, long ones with several rooms last, no two alike side by side, and each new part turns up in a simple level (`rope` 13, `wind` 20, `mirrors` 22, `bomb` 33, `laser-fuse` 59) before the ones that build on it. Keep to that when moving a level.
 - Level numbers in this file are the Unity ones; find the level by `LevelN.unity` in `src/levels/`.
-- **Not yet verified in play:**
-  - lever line switching (72);
-  - carrying boxes through teleports (69, 76);
-  - starting the second boy (76);
-  - mines (74);
-  - darkness (62);
-  - the magnet levels 33/48/54 after the track fix;
-  - upside-down level 38.
 - **Known deviations, chosen on purpose:**
   - 74: the level restarts when the boy leaves the screen.
   - 69: the scales compare weights rounded to 0.1.
