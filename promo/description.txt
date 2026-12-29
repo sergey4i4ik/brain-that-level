@@ -1,0 +1,31 @@
+One small room. One door. And a trick you did not expect.
+
+Brain That Level is a puzzle platformer with 100 hand-made levels. Each one has an idea of its own: buttons that lie, floors that fall, gravity that flips, ropes, wind, lasers, mirrors, magnets and bombs. There are no hints in words: look around, try, fail, laugh, try again.
+
+IN DEVELOPMENT
+All 100 levels can be played from start to finish, but the game is still being tested and polished. If something breaks, or a level drives you mad, please write in the comments: the level number and your browser or phone help a lot.
+
+FEATURES
+- 100 levels, from a few seconds to several rooms
+- Stuck? After enough honest tries a skip button appears and the boy shows you the way
+- Plays in the browser, on a computer and on a phone (hold it sideways)
+- Keyboard or gamepad on a computer, touch on a phone
+- 16 languages
+- Free, no ads
+
+CONTROLS
+- A D or arrows: walk
+- Space, W or up arrow: jump
+- E or Shift: action (the round button, on the levels that have it)
+- 4 5 6: joystick, when you stand next to one
+- P or Esc: pause
+- H in the menu or on pause: all the keys
+- Gamepad: left stick or D-pad to walk, bottom button to jump, Start to pause
+On a phone, use the buttons on the screen.
+
+Your progress is saved in your browser.
+
+CREDITS
+Music: "Neon Gaming" by dopestuff (Pixabay), https://pixabay.com/music/synthwave-neon-gaming-128925/
+
+Inspired by That Level Again by IamTagir, a game I love. This is an independent project with its own levels and code, not connected with the author.

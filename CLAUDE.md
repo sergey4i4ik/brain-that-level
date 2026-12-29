@@ -64,9 +64,10 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 **Not done yet:**
 - remove the temporary level switching (not in builds, but still in the code; keys 1 = previous, 2 = next; two-finger swipe right = previous, left = next; `addLevelKeys` in `LevelScene.ts`, dev only) before release;
 - **PWA (required by the owner):** the manifest, icons (`public/icons/`, made by `tools/app-icon.mjs`) and meta tags are ready. Left for the release: the service worker (cache and offline play; web build only, not in the APK), `screenshots` in the manifest, and link previews (`og:` tags need the site's address). Don't connect a service worker before that: it would serve old files while everything still changes;
-- **the testers' site (pages.dev):** built with `npm run build:testers` into `dist-testers/`, the only build that carries `noindex`. The release is built with `npm run build`: check before publishing that its `index.html` has no `noindex`. Delete the pages.dev project once the tests are over (the owner does it or says so);
+- **`noindex`:** the testers' site on pages.dev is deleted (2026-12-28), its build (`npm run build:testers`, the only one that carries `noindex`) is still in the code. What is published is built with `npm run build`: check that its `index.html` has no `noindex`;
 - **credit for the music (required by the owner):** the itch.io page must say: Music: "Neon Gaming" by dopestuff (Pixabay), https://pixabay.com/music/synthwave-neon-gaming-128925/ (also in `public/assets/data/CREDITS.txt`, which goes with every build);
-- release signing.
+- release signing;
+- **other platforms (after the release, one by one):** the owner's list with the order, conditions and links is in the memory note `other-platforms.md`. Some portals need a second web build, without "Support me" and external links.
 
 ## Code map
 
@@ -111,6 +112,8 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 | Command | Purpose |
 | --- | --- |
 | `node tools/register-level.mjs <name> [place]` | Adds a level to `index.ts` and to `order.ts` at that place (or at the end) |
+| `node promo/pictures.mjs` | Pictures for the game's pages on itch.io and other sites, into `promo/` (wide cover, logo, social image, favicon; not part of the build). Another size is a line in its `PICTURES`. `promo/page.md` keeps all the texts, tags and settings of the itch.io page: change it together with the page |
+| `node promo/screenshots.mjs` | Takes the pages' screenshots (`promo/screenshots/`) anew from the levels' recordings, after a change in how things look; `look <level> <out.jpg>` helps to choose another moment. Needs the dev server |
 | `node tools/shots.mjs <outDir> N...` | Screenshots with the physics outlines on |
 
 - `node tools/play/play.mjs solve <level>...` plays a level to the end without drawing it, from its script in `tools/play/levels/`; `monkey <level> <minutes>` plays at random to find ways round the puzzle. Run both after changing a new level. `replay [<level>...]` plays the recordings (all by default) and tells which no longer reach the finish: run it after changing anything the levels share.
@@ -136,7 +139,7 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 
 ## Status
 
-- **Levels.** All 100 levels (78 from Unity, 22 new) are done, played and approved by the owner, each with its recording. Since 2026-12-28 testers play them on pages.dev; their remarks are fixed one at a time.
+- **Levels.** All 100 levels (78 from Unity, 22 new) are done, played and approved by the owner, each with its recording. Since 2026-12-28 the game is public on itch.io (https://sergey4i4ik.itch.io/brain-that-level) as "In development"; players' remarks are fixed one at a time.
 - **New levels** (not from Unity: `rope`, `mirrors`, `wind`, `bomb` and the 18 that combine these with the old parts) are mixed in among the others. All 100 are ordered by difficulty and variety: short and easy first, long ones with several rooms last, no two alike side by side, and each new part turns up in a simple level (`rope` 13, `wind` 20, `mirrors` 22, `bomb` 33, `laser-fuse` 59) before the ones that build on it. Keep to that when moving a level.
 - Level numbers in this file are the Unity ones; find the level by `LevelN.unity` in `src/levels/`.
 - **Known deviations, chosen on purpose:**
