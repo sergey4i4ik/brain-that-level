@@ -55,6 +55,11 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 3. In PowerShell, with `JAVA_HOME` / `ANDROID_HOME` / `GRADLE_USER_HOME` set, run `android\gradlew.bat assembleDebug`.
 4. The result is `android/app/build/outputs/apk/debug/app-debug.apk`.
 
+**Release APK.** The same steps with `assembleRelease`; the result is `android/app/build/outputs/apk/release/app-release.apk`.
+- It is signed with the key in `D:\Keys\brain-that-level\` (`release.p12`, passwords in `signing.properties`; another place: `BTL_SIGNING`). Never copy the key or the passwords into the project (the repository is public) and never print them. Every version must be signed with this key, or it won't install over the one before.
+- The version is `version` in `package.json` (0.9.0 gives versionCode 900): raise it for every APK given out (`npm version X.Y.Z --no-git-tag-version`). The full release is 1.0.0.
+- A debug APK and a release one don't install over each other: the old one has to be removed, with its progress.
+
 **Installing on the phone.** Run `node tools/apk-serve.cjs` and the phone downloads the APK from `http://<pc-lan-ip>:8080/`.
 - Never put the APK in `public/`: everything there ends up inside the next APK.
 
@@ -63,7 +68,6 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 **Not done yet:**
 - **PWA (required by the owner):** the manifest, icons (`public/icons/`, made by `tools/app-icon.mjs`) and meta tags are ready. Left for the release: the service worker (cache and offline play; web build only, not in the APK), `screenshots` in the manifest, and link previews (`og:` tags need the site's address). Don't connect a service worker before that: it would serve old files while everything still changes;
 - **credit for the music (required by the owner):** the itch.io page must say: Music: "Neon Gaming" by dopestuff (Pixabay), https://pixabay.com/music/synthwave-neon-gaming-128925/ (also in `public/assets/data/CREDITS.txt`, which goes with every build);
-- release signing;
 - **other platforms (after the release, one by one):** the owner's list with the order, conditions and links is in the memory note `other-platforms.md`. Some portals need a second web build, without "Support me" and external links.
 
 ## Code map
