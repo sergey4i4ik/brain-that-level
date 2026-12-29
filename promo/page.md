@@ -86,3 +86,14 @@ You asked, so here it is: the game can now be played with a gamepad.
 - All the buttons are shown in the game: press "?" in the menu and scroll down
 
 Connect the gamepad and press any button on it to wake it up. If something does not work, write in the comments which gamepad and browser you have.
+
+### Update 4: a new magnet and new rails
+
+A small update for the eyes:
+
+- The magnet now looks like a real crane magnet: it rides on wheels under a girder and hangs on two cables.
+- The triangles slide along polished steel rails with red stops at the ends.
+
+You will meet them on levels 35, 65, 84 and 90. The puzzles are the same, and your progress is safe.
+
+Found something odd? Write the level number in the comments. Thank you for playing!
