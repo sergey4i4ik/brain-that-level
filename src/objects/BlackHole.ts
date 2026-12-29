@@ -73,7 +73,7 @@ export class BlackHole {
   update(boys: Boy[]) {
     if (!this.active) return;
     const circle = new Phaser.Geom.Circle(this.image.x, this.image.y, wu(SIZE) / 2);
-    const boy = boys.find((b) => b.alive && !b.draggedBy && Phaser.Geom.Intersects.CircleToRectangle(circle, b.rect));
+    const boy = boys.find((b) => b.alive && Phaser.Geom.Intersects.CircleToRectangle(circle, b.rect));
     if (!boy) return;
     this.active = false;
     this.sucked = true;

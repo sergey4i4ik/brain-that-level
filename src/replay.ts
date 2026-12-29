@@ -1,7 +1,7 @@
 import { newSeed } from './random';
 
-// A run of a level: what was pressed and at which step. Recorded in the dev build (?record in the
-// address) when the owner plays a level to the end, and played back by the skip icon.
+// A run of a level: what was pressed and at which step. The recordings
+// (src/replays) are played back by the skip icon; tools/play/play.mjs makes new ones.
 
 /**
  * What can be pressed. L R 0: left, right, neither; J j: jump down, up; S: the special button.
@@ -22,8 +22,6 @@ export interface Replay {
 export class Run {
   readonly seed: number;
   readonly demo?: Replay;
-  /** Something no recording can repeat has happened (dev: the boy was dragged). */
-  spoiled = false;
   private step = 0;
   private next = 0;
   private waiting: Press[] = [];
@@ -63,10 +61,5 @@ const FILES = import.meta.glob<Replay>('./replays/*.json', { import: 'default' }
 
 /** The recording of a level, if there is one. */
 export async function loadReplay(level: string): Promise<Replay | undefined> {
-  if (import.meta.env.DEV) {
-    // Straight from the dev server: it knows the files added and deleted since it started.
-    const r = await fetch(`/__replay/${level}`);
-    return r.status === 200 ? r.json() : undefined;
-  }
   return FILES[`./replays/${level}.json`]?.();
 }

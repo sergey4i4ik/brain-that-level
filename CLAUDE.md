@@ -11,10 +11,9 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 - **Fidelity.** Follow the released game where it differs from the Unity source. Recordings of the original settle the question. When the owner sends a video, pull frames with `node_modules/ffmpeg-static/ffmpeg.exe` (for example `-vf "fps=2,scale=480:-1,tile=4x4"`).
 - **Assets.** Replace PNG and MP3 files from Unity with code, SVG or synthesized sounds.
   - A copied Unity asset may be deleted without asking once its replacement is in use and approved. Mention it when you do.
-- **Sound choices** go through the dev picker in `src/dev/variants.ts`, so the owner can compare options.
 - **Product rules.**
   - Landscape only.
-  - No text hints. A "skip" icon is in the corner opposite the pause (`addSkip` in `ControlsScene.ts`): the level starts over, the boy plays it by himself from its recording (`src/replay.ts`), it counts as passed and the next one opens. Without a recording it does nothing. A level gone past this way is marked dull red in the level menu until he passes it himself (`prefs.skipped`, by level name). It turns up only after a way of 6 crossings of level 1 walked and jumped, adding up over the tries until he leaves the level (deaths don't matter); on a level already passed it is there at once (`src/tries.ts`); in the dev build it is always there unless the address has `?tries`, which also shows the count at the top.
+  - No text hints. A "skip" icon is in the corner opposite the pause (`addSkip` in `ControlsScene.ts`): the level starts over, the boy plays it by himself from its recording (`src/replay.ts`), it counts as passed and the next one opens. Without a recording it does nothing. A level gone past this way is marked dull red in the level menu until he passes it himself (`prefs.skipped`, by level name). It turns up only after a way of 6 crossings of level 1 walked and jumped, adding up over the tries until he leaves the level (deaths don't matter); on a level already passed it is there at once (`src/tries.ts`).
   - The game is free: no ads, no purchases. The menu's "Support me" (`SupportScene.ts`) thanks the player and opens the owner's PayPal page. It goes to itch.io first (web build and an APK), not to Google Play.
 
 ## Dev workflow
@@ -24,11 +23,11 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
   - There is no auto-reload, so tell the owner to press F5 after a change.
   - If the phone shows ERR_ADDRESS_UNREACHABLE, toggling the phone's Wi-Fi fixes it.
 - **Start level.** The game always starts with the splash and the menu, as in release. The only shortcut is `?level=N` or `?level=name` (dev only), which opens that level at once. Give the owner that link when working on a level; add no other start redirects.
-- **Recording levels.** With `?record` in the address (`/?record` or `/?level=N&record`) a level played until he touches the finish wall is saved by the dev server as `src/replays/<level>.json`; a mark at the top of the screen tells the state. A death or a restart starts the recording over, dragging the boy spoils it. An existing file is never overwritten: to record a level again, delete its file (when the owner asks). A level that has been changed may need a new recording.
+- **Recording levels.** The skip icon plays `src/replays/<level>.json`. A level that has been changed may need a new recording: delete its file (when the owner asks) and make another with `PLAY_RECORD=src/replays node tools/play/play.mjs solve <level>` from the level's script. The owner's own way of recording (`?record`) was taken out on 2026-12-29 with the rest of the test code; it is in git before that (`src/dev/recorder.ts`).
 - **Type check.** Run `npx tsc --noEmit -p .` after every change.
   - It does **not** catch a missing `import Phaser from 'phaser'`: the global `Phaser` namespace type-checks, but it is undefined at runtime. Any file that calls `Phaser.*` at runtime (Geom, Math and so on) must import it.
 - **Browser checks.** Drive the running game with puppeteer-core and headless Chrome.
-  - Reach the scene with `window.__game.scene.getScene('Level')`.
+  - Reach the scene with `window.__game.scene.getScene('Level')` (`__game` is there in the dev build only; the tools need it too).
   - Open another scene with `window.__game.scene.getScene('Menu').scene.start('Settings')`.
   - Simulate input with `getScene('Controls').handlers` (`move(dir)`, `jump()`, `special()`).
   - Units are 1 unit = 146.34 px, with the origin at (1127, 540) and y pointing up.
@@ -62,9 +61,7 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 **Native settings.** `MainActivity.java` sets immersive full screen, keeps the screen on, and uses the display cutout. The manifest sets `sensorLandscape`.
 
 **Not done yet:**
-- remove the temporary level switching (not in builds, but still in the code; keys 1 = previous, 2 = next; two-finger swipe right = previous, left = next; `addLevelKeys` in `LevelScene.ts`, dev only) before release;
 - **PWA (required by the owner):** the manifest, icons (`public/icons/`, made by `tools/app-icon.mjs`) and meta tags are ready. Left for the release: the service worker (cache and offline play; web build only, not in the APK), `screenshots` in the manifest, and link previews (`og:` tags need the site's address). Don't connect a service worker before that: it would serve old files while everything still changes;
-- **`noindex`:** the testers' site on pages.dev is deleted (2026-12-28), its build (`npm run build:testers`, the only one that carries `noindex`) is still in the code. What is published is built with `npm run build`: check that its `index.html` has no `noindex`;
 - **credit for the music (required by the owner):** the itch.io page must say: Music: "Neon Gaming" by dopestuff (Pixabay), https://pixabay.com/music/synthwave-neon-gaming-128925/ (also in `public/assets/data/CREDITS.txt`, which goes with every build);
 - release signing;
 - **other platforms (after the release, one by one):** the owner's list with the order, conditions and links is in the memory note `other-platforms.md`. Some portals need a second web build, without "Support me" and external links.
@@ -83,7 +80,7 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 | `src/fullscreen.ts` | In full screen the browser keeps Esc for itself: P pauses and Backspace goes back as well, and leaving full screen pauses the level. On a computer the arrows and the jump button are not there at all (`IS_MOBILE` in `src/device.ts`, `MOBILE_ONLY` in `ControlsScene.ts`) |
 | `src/gamepad.ts` | A gamepad presses the game's own keys (sends key events), so scenes need nothing for it; only the pause menu listens to `PAD_EVENT` to choose an icon. A new key that matters needs a button here too |
 | `src/scenes/HelpScene.ts` | The window with all the keys (`SECTIONS`), over the menu or the pause: the "?" icons or H. A key added or changed anywhere must be changed here too |
-| `src/scenes/EndingScene.ts` | The end after the last level (the owner's choice of four): he walks in from the left, sits down at the end of the land and looks at the brain, the moon. To see it: `?level=100`, then key 2 |
+| `src/scenes/EndingScene.ts` | The end after the last level (the owner's choice of four): he walks in from the left, sits down at the end of the land and looks at the brain, the moon. To see it: `window.__game.scene.getScene('Menu').scene.start('Ending')` |
 | `src/levels/layout.ts` | `LevelLayout` / `LevelApi` types: every feature a level can declare |
 | `src/levels/<name>.ts` | One file per level, named after what it is about (`push-box.ts` exports `pushBox`), never after its number. Its header comment names the Unity scene (`LevelN.unity`) |
 | `src/levels/order.ts` | **The playing order**: an array of level names. A level's number is its place there; move a line to move the level |
@@ -115,7 +112,6 @@ A port of the owner's Unity mobile puzzle-platformer "Brain That Level" to **Pha
 | `node tools/register-level.mjs <name> [place]` | Adds a level to `index.ts` and to `order.ts` at that place (or at the end) |
 | `node promo/pictures.mjs` | Pictures for the game's pages on itch.io and other sites, into `promo/` (wide cover, logo, social image, favicon; not part of the build). Another size is a line in its `PICTURES`. `promo/page.md` keeps all the texts, tags and settings of the itch.io page: change it together with the page |
 | `node promo/screenshots.mjs` | Takes the pages' screenshots (`promo/screenshots/`) anew from the levels' recordings, after a change in how things look; `look <level> <out.jpg>` helps to choose another moment. Needs the dev server |
-| `node tools/shots.mjs <outDir> N...` | Screenshots with the physics outlines on |
 
 - `node tools/play/play.mjs solve <level>...` plays a level to the end without drawing it, from its script in `tools/play/levels/`; `monkey <level> <minutes>` plays at random to find ways round the puzzle. Run both after changing a new level. `replay [<level>...]` plays the recordings (all by default) and tells which no longer reach the finish: run it after changing anything the levels share.
 

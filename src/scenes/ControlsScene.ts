@@ -54,10 +54,6 @@ const JUMP = { x: 6.1, zoneLeft: 4.7 };
 const SPECIAL = { x: 3.5, zoneLeft: 2.5, zoneRight: 4.5 };
 const PAUSE = { x: -7.1, y: 2.8, icon: 0.7 * 0.9, zone: 1.6 };
 const SKIP_X = -PAUSE.x; // the opposite corner, level with the pause
-// For testing (dev only, for now): touch zones only just around each icon, so taps elsewhere on
-// the screen (dragging the boy) are not taken as presses.
-const TIGHT_ZONES = import.meta.env.DEV;
-const TIGHT_MARGIN = 0.08;
 
 // Icon sizes (the original play triangle was 0.5 x 0.95). Unity put each icon on a scaled-up grey copy,
 // which made the grey edge uneven; here every icon gets the same grey halo all round instead.
@@ -99,7 +95,7 @@ export class ControlsScene extends Phaser.Scene {
   private views = new Map<ControlButton, Pressable>();
   /** Buttons recoloured by the level (kept across a rebuild). */
   private colors = new Map<ControlButton, number>();
-  private zones = new Map<'pad' | 'pad2' | 'jump' | 'special' | 'pause' | 'skip', Phaser.GameObjects.Zone>();
+  private zones = new Map<'pad' | 'jump' | 'special' | 'pause' | 'skip', Phaser.GameObjects.Zone>();
   /** Screen x of each arrow, to pick the direction under the finger. */
   private arrowX = { left: 0, right: 0 };
 
@@ -246,25 +242,16 @@ export class ControlsScene extends Phaser.Scene {
     this.views.set('special', this.drawButton(X(SPECIAL.x), y, 'circle', this.colors.get('special') ?? 0xffffff));
     this.views.set('jump', this.drawButton(X(JUMP.x), y, 'up', 0xe0e0e0));
 
-    /** Zone hugging an icon of the given size (world units) centred at (x, y). */
-    const around = (x: number, w: number, h: number) =>
-      this.add.zone(x, y, wu(w + 2 * TIGHT_MARGIN), wu(h + 2 * TIGHT_MARGIN)).setInteractive();
     const onPad = (p: Phaser.Input.Pointer) => {
       if (this.padTouch) return;
       this.padTouch = { id: p.id, dir: this.dirAt(p.x) };
       tapFeedback();
       this.updateMove();
     };
-    if (TIGHT_ZONES) {
-      // Left arrow in 'pad', right arrow in 'pad2'; sliding between them still steers.
-      this.zones.set('pad', around(this.arrowX.left, SIDE.len, SIDE.base).on('pointerdown', onPad));
-      this.zones.set('pad2', around(this.arrowX.right, SIDE.len, SIDE.base).on('pointerdown', onPad));
-    } else {
-      this.zones.set('pad', zone(edge, X(ARROWS.padRight)).on('pointerdown', onPad));
-    }
-    const jump = TIGHT_ZONES ? around(X(JUMP.x), UP.base, UP.len) : zone(X(JUMP.zoneLeft), farEdge);
+    this.zones.set('pad', zone(edge, X(ARROWS.padRight)).on('pointerdown', onPad));
+    const jump = zone(X(JUMP.zoneLeft), farEdge);
     jump.on('pointerdown', (p: Phaser.Input.Pointer) => this.press('jump', p.id));
-    const special = TIGHT_ZONES ? around(X(SPECIAL.x), CIRCLE.d, CIRCLE.d) : zone(X(SPECIAL.zoneLeft), X(SPECIAL.zoneRight));
+    const special = zone(X(SPECIAL.zoneLeft), X(SPECIAL.zoneRight));
     special.on('pointerdown', (p: Phaser.Input.Pointer) => this.press('special', p.id));
     this.zones.set('jump', jump).set('special', special);
 
@@ -274,27 +261,15 @@ export class ControlsScene extends Phaser.Scene {
     for (const name of Object.keys(this.visible) as ControlButton[]) this.showView(name);
     this.syncZones();
     this.redrawPressed();
-
-    // Dev: ?zones=1 shows the touch zones.
-    if (import.meta.env.DEV && new URLSearchParams(location.search).has('zones')) {
-      const g = this.add.graphics();
-      for (const z of this.zones.values()) {
-        g.fillStyle(0xff0000, z.input?.enabled ? 0.25 : 0.05).fillRect(z.x - z.width / 2, z.y - z.height / 2, z.width, z.height);
-        g.lineStyle(2, 0xff0000).strokeRect(z.x - z.width / 2, z.y - z.height / 2, z.width, z.height);
-      }
-    }
   }
 
   /** Zones follow button visibility. */
   private syncZones() {
-    const enable = (key: 'pad' | 'pad2' | 'jump' | 'special' | 'pause' | 'skip', on: boolean) => {
+    const enable = (key: 'pad' | 'jump' | 'special' | 'pause' | 'skip', on: boolean) => {
       const z = this.zones.get(key);
       if (z?.input) z.input.enabled = on && (key === 'pause' || !this.demo);
     };
-    if (TIGHT_ZONES) {
-      enable('pad', IS_MOBILE && this.visible.left);
-      enable('pad2', IS_MOBILE && this.visible.right);
-    } else enable('pad', IS_MOBILE && (this.visible.left || this.visible.right));
+    enable('pad', IS_MOBILE && (this.visible.left || this.visible.right));
     enable('jump', IS_MOBILE && this.visible.jump);
     enable('special', this.visible.special);
     enable('pause', this.visible.pause);
@@ -360,7 +335,7 @@ export class ControlsScene extends Phaser.Scene {
     const s = wu(PAUSE.icon);
     // pause.png: 5px border on 70px.
     const icon = this.add.container(x, y, [frameBox(this, 0, 0, s, s, (s * 5) / 70), glyph(this, name, s)]);
-    const size = wu(TIGHT_ZONES ? PAUSE.icon + 2 * TIGHT_MARGIN : PAUSE.zone);
+    const size = wu(PAUSE.zone);
     const zone = this.add.zone(x, y, size, size).setInteractive({ useHandCursor: true });
     zone.on('pointerdown', () => icon.setAlpha(PAUSE_PRESSED_ALPHA));
     this.views.set(name, { objects: [icon], draw: () => {} });

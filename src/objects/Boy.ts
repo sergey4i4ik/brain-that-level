@@ -138,9 +138,6 @@ export class Boy {
   private scene: Phaser.Scene;
   /** Picture centre above the body centre (px). */
   private lift: number;
-  private dragging = false;
-  /** Dev: the finger holding him, and where on him it is (px). */
-  private grip?: { pointer: Phaser.Input.Pointer; dx: number; dy: number };
   private lastGrounded = 0;
   /** Holding a rope: which side of him it is on, and how far (px) he still is from his place on it. */
   private hanging?: { side: -1 | 1; dx: number; dy: number; fresh: boolean };
@@ -259,48 +256,9 @@ export class Boy {
     setWalkingSound(false);
   }
 
-  /** Dev: hold him with the mouse or a finger and drop him anywhere. */
-  enableDrag() {
-    const sprite = this.sprite;
-    sprite.setInteractive({ draggable: true, useHandCursor: true });
-    const body = this.body as MBody & { ignoreGravity: boolean };
-    sprite.on('dragstart', (pointer: Phaser.Input.Pointer) => {
-      if (!this.alive) return;
-      const at = pointer.positionToCamera(this.scene.cameras.main) as Phaser.Math.Vector2;
-      this.grip = { pointer, dx: sprite.x - at.x, dy: sprite.y - at.y };
-      this.dropRope();
-      this.airVx = 0;
-      this.started = true;
-      this.doomed = false;
-      this.dragging = true;
-      body.ignoreGravity = true;
-    });
-    sprite.on('drag', () => this.followFinger());
-    sprite.on('dragend', () => {
-      this.dragging = false;
-      this.grip = undefined;
-      body.ignoreGravity = false;
-      this.setVelocity(0, 0);
-    });
-  }
-
-  /** Dev: the finger dragging him, if any. */
-  get draggedBy() {
-    return this.grip?.pointer;
-  }
-
-  /** Dev: under the finger holding him, wherever the camera is now. */
-  followFinger() {
-    if (!this.grip || !this.alive) return;
-    const { pointer, dx, dy } = this.grip;
-    const at = pointer.positionToCamera(this.scene.cameras.main) as Phaser.Math.Vector2;
-    Body.setPosition(this.body, { x: at.x + dx, y: at.y + dy + this.lift });
-    this.setVelocity(0, 0);
-  }
-
   /** Can hold a rope: in play, at the controls and the right way up. */
   get canHang() {
-    return !this.frozen && this.started && this.controlled && !this.held && !this.dragging && !this.antigravity;
+    return !this.frozen && this.started && this.controlled && !this.held && !this.antigravity;
   }
 
   get isHanging() {
@@ -540,7 +498,7 @@ export class Boy {
     const grounded = this.isGrounded;
     if (this.move !== 0) this.sprite.setFlipX(this.move < 0);
 
-    let vy = this.dragging ? 0 : this.body.velocity.y;
+    let vy = this.body.velocity.y;
     // Unity jumps only on the very frame he stands. Touch input and the eye lag a few frames, so
     // a press just after he steps off an edge still jumps (COYOTE_MS). A press in the air does
     // nothing: he must land first.

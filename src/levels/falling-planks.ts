@@ -71,7 +71,7 @@ function start(lv: LevelApi) {
         if (p.trap && !p.falling && touching.has(p.body)) {
           p.falling = true;
           // Stepped on, it takes him down: a quick jump used to save him (the owner's choice).
-          if (boy && under.has(p.body) && !boy.draggedBy) boy.doomed = true;
+          if (boy && under.has(p.body)) boy.doomed = true;
           Body.setStatic(p.body, false);
           Body.setMass(p.body, 1);
           Body.setInertia(p.body, Infinity);

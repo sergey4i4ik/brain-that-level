@@ -20,18 +20,6 @@ const TAIL_STEPS = 60;
 const MAX_STEP = 0.4;
 /** Less than this in a step (units) is not going sideways. */
 const SIDEWAYS = 0.005;
-/**
- * Dev: with ?tries in the address the rule holds as for the players, and the count is shown. Passed
- * then means since the page was opened, whatever has been opened before.
- */
-const TESTING = import.meta.env.DEV && new URLSearchParams(location.search).has('tries');
-
-const passedHere = new Set<number>();
-
-/** The boy has reached the finish of this level. */
-export const markPassed = (level: number) => void passedHere.add(level);
-
-const passed = (level: number) => passedHere.has(level) || (!TESTING && level < prefs.reachedLevel);
 
 /** The level being played and what has been done on it. Another level, the menu or closing the game: from zero. */
 let now = { level: '', way: 0 };
@@ -42,20 +30,7 @@ export function leaveLevel() {
 
 /** The skip icon may be shown on this level. */
 export function maySkip(level: number) {
-  // Dev: always there, for recording and testing.
-  if (import.meta.env.DEV && !TESTING) return true;
-  return passed(level) || now.way >= NEED_WAY;
-}
-
-let counter: HTMLElement | undefined;
-
-/** Dev: "way 41/78" at the top of the screen. */
-function showCount() {
-  if (!counter) {
-    counter = document.body.appendChild(document.createElement('div'));
-    counter.style.cssText = 'position:fixed;top:4px;left:50%;transform:translateX(-50%);font:bold 13px sans-serif;color:#ff9f0a;pointer-events:none;z-index:10';
-  }
-  counter.textContent = `way ${Math.min(Math.floor(now.way), NEED_WAY)}/${NEED_WAY}`;
+  return level < prefs.reachedLevel || now.way >= NEED_WAY;
 }
 
 /** The way made in one attempt at a level. */
@@ -91,7 +66,5 @@ export class Way {
       if (Math.max(dx, dy) <= MAX_STEP) most = Math.max(most, dx > SIDEWAYS ? dx : dy);
     }
     if (this.idle < TAIL_STEPS) now.way += most;
-
-    if (TESTING) showCount();
   }
 }

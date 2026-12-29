@@ -4,9 +4,8 @@ import { playSound, setWalkingSound, setWindSound } from '../audio';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { t } from '../i18n';
 import { createLevelBackground } from '../levelBackground';
-import { recordingStarts, recordingStops, saveRecording } from '../dev/recorder';
 import { IS_MOBILE } from '../device';
-import { runInFixedSteps, STEP_MS } from '../fixedStep';
+import { runInFixedSteps } from '../fixedStep';
 import { layoutFor, levelName, TOTAL_LEVELS } from '../levels';
 import type { LevelAction, LevelApi, LevelLayout } from '../levels/layout';
 import { Bomb, CrackedWall } from '../objects/Bomb';
@@ -44,7 +43,7 @@ import { seedRandom } from '../random';
 import { loadReplay, type PanelKey, type Press, type Replay, Run } from '../replay';
 import type { JoystickPanel } from '../objects/Joystick';
 import { prefs } from '../storage';
-import { markPassed, maySkip, Way } from '../tries';
+import { maySkip, Way } from '../tries';
 import { label } from '../ui';
 import { wu, wx, wy } from '../world';
 import type { ControlsData, ControlsHandlers, ControlsScene } from './ControlsScene';
@@ -64,8 +63,6 @@ const OY = GAME_HEIGHT / 2;
 // Level*.unity > Bg: an 1800 x 1060 px texture (100 px/unit) scaled 0.86 x 0.7, tinted 195.
 // The texture is generated in code (levelBackground.ts).
 const BG = { w: 18 * 0.86, h: 10.6 * 0.7, tint: 0xc3c3c3 };
-// Dev, dragging the boy: how near an edge (share of the screen) the finger moves the camera, units/s.
-const PAN = { edge: 0.12, speed: 6 };
 
 // Frame.prefab: black unit squares around the play field (centre x, y, width, height). Ceil,
 // the walls and the floor are solid; LeftOver / RightOver are only black paint, so the boy can
@@ -105,8 +102,6 @@ export class LevelScene extends Phaser.Scene {
   private roomX = 0;
   /** A wide level's camera range along x (world units, from 0), or undefined. */
   private scrollMax?: number;
-  /** Dev: the camera is on its way back to the boy after a drag. */
-  private catchingUp = false;
   /** MovingLevel going up too (Level59): the camera follows y between 0 and this. */
   private scrollMaxY = 0;
   private roomY = 0;
@@ -172,8 +167,6 @@ export class LevelScene extends Phaser.Scene {
           gravity: { x: 0, y: MATTER_GRAVITY_Y },
           positionIterations: 10,
           velocityIterations: 8,
-          // Dev: ?physics=1 outlines the bodies.
-          debug: import.meta.env.DEV && new URLSearchParams(location.search).has('physics'),
         },
       },
     });
@@ -189,7 +182,6 @@ export class LevelScene extends Phaser.Scene {
     this.boy = undefined;
     this.rock = undefined;
     this.zoomed = false;
-    this.catchingUp = false;
     this.roomXs = [0];
     this.roomX = 0;
     this.scrollMax = undefined;
@@ -326,11 +318,6 @@ export class LevelScene extends Phaser.Scene {
       },
     };
     this.scene.launch('Controls', data);
-    if (import.meta.env.DEV) {
-      this.addLevelKeys();
-      if (!run.demo) void recordingStarts(levelName(this.level));
-      this.events.once('shutdown', recordingStops);
-    }
 
     // The controls follow the level: paused, resumed and stopped with it.
     this.events.on('pause', () => {
@@ -347,57 +334,10 @@ export class LevelScene extends Phaser.Scene {
     this.scale.on('resize', this.centerCamera, this);
   }
 
-  /**
-   * TEMPORARY, remove before release: key 1 opens the previous level, key 2 the next one. On the
-   * phone, a swipe with two fingers: to the left the next level, to the right the previous one.
-   */
-  private addLevelKeys() {
-    const go = (step: number) => {
-      const level = this.level + step;
-      if (!this.scene.isActive() || level < 1) return;
-      if (level > TOTAL_LEVELS) this.scene.start('Ending');
-      else this.scene.start('Level', { level });
-    };
-    const onKey = (step: number) => (e: KeyboardEvent) => !e.repeat && go(step);
-    for (const key of ['ONE', 'NUMPAD_ONE']) this.input.keyboard?.on(`keydown-${key}`, onKey(-1));
-    for (const key of ['TWO', 'NUMPAD_TWO']) this.input.keyboard?.on(`keydown-${key}`, onKey(1));
-
-    // Both fingers must go the same way, so holding an arrow and the jump button is not a swipe.
-    let from: Map<number, Touch> | undefined;
-    const onStart = (e: TouchEvent) => {
-      from = e.touches.length === 2 ? new Map([...e.touches].map((t) => [t.identifier, t])) : undefined;
-    };
-    const onSwipe = (e: TouchEvent) => {
-      if (!from || e.touches.length !== 2) return;
-      const need = window.innerWidth * 0.12;
-      const dirs = [...e.touches].map((t) => {
-        const start = from?.get(t.identifier);
-        if (!start) return 0;
-        const dx = t.clientX - start.clientX;
-        return Math.abs(dx) > need && Math.abs(dx) > 2 * Math.abs(t.clientY - start.clientY) ? Math.sign(dx) : 0;
-      });
-      if (!dirs[0] || dirs[0] !== dirs[1]) return;
-      from = undefined;
-      go(-dirs[0]);
-    };
-    const onEnd = () => (from = undefined);
-    window.addEventListener('touchstart', onStart);
-    window.addEventListener('touchmove', onSwipe);
-    window.addEventListener('touchend', onEnd);
-    window.addEventListener('touchcancel', onEnd);
-    this.events.once('shutdown', () => {
-      window.removeEventListener('touchstart', onStart);
-      window.removeEventListener('touchmove', onSwipe);
-      window.removeEventListener('touchend', onEnd);
-      window.removeEventListener('touchcancel', onEnd);
-    });
-  }
-
   /** Presses wait for the next step, so that a recording can make them at the very same moment. */
   private beforeStep() {
     const { run } = this;
     for (const p of this.panels) p.watchFinger();
-    if (this.boys.some((b) => b.draggedBy)) run.spoiled = true;
     const pressed = run.take();
     if (!run.demo && !this.finished && !this.dying) {
       this.way.step(pressed, this.boys);
@@ -529,7 +469,6 @@ export class LevelScene extends Phaser.Scene {
     b.setControlled(false);
     b.sprite.setAlpha(0);
     this.tweens.add({ targets: b.sprite, alpha: 1, duration: 300 });
-    if (import.meta.env.DEV) b.enableDrag();
     this.boys.push(b);
     const current = this.controlled;
     current.setControlled(false);
@@ -618,8 +557,7 @@ export class LevelScene extends Phaser.Scene {
 
   /** One boy dies: the level restarts (once, however many boys there are). */
   private die(boy: Boy) {
-    // Dev: nothing kills him while a finger holds him.
-    if (this.dying || boy.draggedBy) return;
+    if (this.dying) return;
     this.dying = true;
     boy.die(() => this.scene.restart({ level: this.level }));
   }
@@ -653,43 +591,14 @@ export class LevelScene extends Phaser.Scene {
     });
   }
 
-  /**
-   * Dev: dragged with a finger, he must not pull the camera along (it would move the place under
-   * the finger, and he would run away from it). It moves only while the finger is near an edge.
-   */
-  private panWhileDragging(boy: Boy, finger: Phaser.Input.Pointer) {
-    const { width, height } = this.cameras.main;
-    const step = (PAN.speed * STEP_MS) / 1000;
-    const side = (at: number, size: number) => (at < size * PAN.edge ? -1 : at > size * (1 - PAN.edge) ? 1 : 0);
-    this.roomX = Phaser.Math.Clamp(this.roomX + side(finger.x, width) * step, 0, this.scrollMax!);
-    this.roomY = Phaser.Math.Clamp(this.roomY - side(finger.y, height) * step, 0, this.scrollMaxY);
-    this.catchingUp = true;
-    this.centerCamera();
-    boy.followFinger();
-  }
-
   /** MultiLevel.AdjustCameraPos: the camera on the room nearest the boy. */
   private followRoom() {
-    if (this.zoomed && this.boy && !!this.boy.draggedBy !== this.catchingUp) {
-      // Dev: a zoomed level's camera lets go of him too while a finger holds him.
-      this.catchingUp = !this.catchingUp;
-      if (this.catchingUp) this.cameras.main.stopFollow();
-      else this.cameras.main.startFollow(this.boy.sprite, true);
-    }
     if (this.scrollMax !== undefined && this.boy) {
-      if (this.boy.draggedBy) return this.panWhileDragging(this.boy, this.boy.draggedBy);
       // MovingLevel.Update: the camera on the boy's x, kept within 0..maxX.
       const bx = (this.boy.body.position.x - OX) / wu(1);
-      const from = { x: this.roomX, y: this.roomY };
       this.roomX = Phaser.Math.Clamp(bx, 0, this.scrollMax);
       const by = -(this.boy.body.position.y - OY) / wu(1);
       this.roomY = Phaser.Math.Clamp(by, 0, this.scrollMaxY);
-      if (this.catchingUp) {
-        // Let go after a drag: glides to him instead of jumping.
-        this.catchingUp = Math.hypot(this.roomX - from.x, this.roomY - from.y) > 0.05;
-        this.roomX = Phaser.Math.Linear(from.x, this.roomX, 0.15);
-        this.roomY = Phaser.Math.Linear(from.y, this.roomY, 0.15);
-      }
       this.centerCamera();
       return;
     }
@@ -952,7 +861,6 @@ export class LevelScene extends Phaser.Scene {
       this.boys.push(b);
     }
     if (layout.switchBoys) this.controlled = this.boy;
-    if (import.meta.env.DEV) for (const b of this.boys) b.enableDrag();
     if (layout.blinkingBoy) {
       // Level14.ShowHideBoy: shown 2.3 s, fades out (0.3 s), hidden 2 s, fades in, shown 2 s...
       this.tweens.add({ targets: this.boy.sprite, alpha: 0, duration: 300, delay: 2300, hold: 2000, yoyo: true, repeatDelay: 2000, repeat: -1 });
@@ -1115,8 +1023,6 @@ export class LevelScene extends Phaser.Scene {
     this.finished = true;
     for (const b of this.boys) b.freeze();
     playSound('finish');
-    if (import.meta.env.DEV && !this.run.demo) void saveRecording(levelName(this.level), this.run.recording, this.run.spoiled);
-    markPassed(this.level);
     const next = this.level + 1;
     // Skipped, if he had not passed it before; no longer, once he has done it himself.
     const name = levelName(this.level);

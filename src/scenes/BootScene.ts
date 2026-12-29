@@ -24,8 +24,6 @@ export class BootScene extends Phaser.Scene {
     await loadMainFont();
     this.scene.launch('Warmup'); // loads the rest in the background
     if (import.meta.env.DEV) {
-      // Words for side-by-side comparisons across the top (see dev/variants.ts), over everything.
-      this.scene.launch('DevPicker');
       // ?level=61 or ?level=magnet skips the splash and the menu and opens that level.
       const level = findLevel(new URLSearchParams(location.search).get('level') ?? '');
       if (level) {

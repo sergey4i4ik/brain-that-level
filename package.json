@@ -6,7 +6,6 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "build:testers": "tsc && vite build --mode testers",
     "preview": "vite preview",
     "sync": "npm run build && cap sync",
     "android": "npm run build && cap sync android && cap open android",
