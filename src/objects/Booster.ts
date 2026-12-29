@@ -3,11 +3,12 @@ import { boundsOf, contactsOf, type MBody, staticPolygon } from '../physics';
 import { wu, wx, wy } from '../world';
 import type { Boy } from './Boy';
 import { JoystickPanel, panelX } from './Joystick';
+import { Rail } from './Rails';
 import { addWood } from './wood';
 
 // woods/Booster.prefab: a black right triangle (wood_38, 0.82 x 0.84), solid (its polygon
 // collider below), tag Booster: a bouncing ball hitting it is thrown up (Bouncing). It slides
-// along a thin red line under it (0.15 short of either end): pushed by the boy walking into it
+// along a rail behind it (Rails.ts; 0.15 short of either end): pushed by the boy walking into it
 // (moveable), or driven from a joystick (left / right; the middle button turns it 10° clockwise,
 // and on and on while it is kept pressed: new in the port).
 
@@ -18,7 +19,7 @@ const TRIANGLE = [
 ];
 // DOMoveX by 1 every 0.83 s.
 const SPEED = 1 / 0.83;
-const LINE = { h: 0.1, color: 0xa40f00, alpha: 0.78, inset: 0.15 };
+const LINE = { inset: 0.15 };
 // OnCollisionExit2D: stops 0.1 s after the boy lets go of it.
 const LET_GO_MS = 100;
 const TURN = 10;
@@ -44,6 +45,7 @@ export class Booster {
   body: MBody;
   private scene: Phaser.Scene;
   private image: Phaser.GameObjects.Image;
+  private rail: Rail;
   private angle: number;
   /** The angle it is turning to, and whether it goes on from there. */
   private goal: number;
@@ -64,7 +66,7 @@ export class Booster {
     this.moveable = !!p.moveable;
     this.angle = this.goal = p.angle;
     const [lx, ly, lw] = p.line;
-    scene.add.rectangle(ox + wx(lx), oy + wy(ly), wu(lw), wu(LINE.h), LINE.color, LINE.alpha);
+    this.rail = new Rail(scene, ox + wx(lx), oy + wy(ly), wu(lw));
     const half = lw / 2 - LINE.inset;
     this.min = ox + wx(lx - half);
     this.max = ox + wx(lx + half);
@@ -73,6 +75,7 @@ export class Booster {
     this.x = this.image.x;
     this.y = this.image.y;
     this.body = this.build();
+    this.rail.update(this.x);
     if (p.joystick) {
       const j = p.joystick;
       this.controls = new JoystickPanel(scene, ox + wx(j.x), oy + wy(j.y), ox + wx(panelX(j.panel.x)), oy + wy(j.panel.y), {
@@ -129,6 +132,7 @@ export class Booster {
   /** Called every frame: pushed by the boy or driven, it slides along its line. */
   update(delta: number, boy: Boy | undefined, boyRect: Phaser.Geom.Rectangle | undefined) {
     this.controls?.update(boyRect);
+    this.rail.update(this.x);
     this.turn(delta);
     if (this.moveable && boy?.alive) this.push(boy);
     if (!this.dir) return;
@@ -137,6 +141,7 @@ export class Booster {
     if (x === this.x) return;
     this.x = x;
     this.rebuild();
+    this.rail.update(x);
   }
 
   /** Booster.OnCollisionStay2D: the boy, standing, walking into its side, shoves it his way. */

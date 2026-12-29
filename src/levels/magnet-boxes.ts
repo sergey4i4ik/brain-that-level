@@ -65,7 +65,7 @@ export const magnetBoxes: LevelLayout = {
   // Track: its Track parent scaled 3.5 (Line 3 x 3.5, groove 2.92 x 3.5); 10.8 s end to end (Unity: 14,
   // too slow for so long a track: the owner's choice). The panel
   // where the magnet level has it.
-  magnet: { x: -0.91, y: 3.184, track: { w: 10.5, groove: 10.22 }, fullTime: 10.8, joystick: { x: 6.121, y: 0.128 }, panel: { x: -5.1, y: -0.55 } },
+  magnet: { x: -0.91, y: 3.184, track: { w: 10.5 }, fullTime: 10.8, joystick: { x: 6.121, y: 0.128 }, panel: { x: -5.1, y: -0.55 } },
   switchers: [{ x: -6.19, y: 0.78, twoSides: true, action: (lv) => setButtons(lv, !lv.toggles[0].visible) }],
   // Button.prefab with Top / Bottom moved to its root: 2.29 higher in prefab terms.
   buttons: [-2.06, 0.7, 3.23].map((x) => ({ x, y: -0.1 + GY + 2.29, action: 'openDoor' as const, noBoy: true })),

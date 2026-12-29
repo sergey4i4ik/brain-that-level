@@ -1,13 +1,12 @@
 import Phaser from 'phaser';
 import { setMagnetSound } from '../audio';
 import { JoystickPanel, panelX, preloadJoystick } from './Joystick';
+import { Crane } from './Rails';
 import { Body, type MBody, staticRect } from '../physics';
 import { wu, wx, wy } from '../world';
 
-// Magnet.prefab, drawn in code, in units from its root: a black track under the ceiling
-// (Line: 3 x 0.2, 0.22 up) with a grey groove (2.85 x 0.03, 0.24 up); hanging from it the
-// magnet: a black rope (Canat: 0.2 wide, 0.27 long, centred on the head's centre) and a red
-// head (Handle: 0.4 x 0.1, 0.14 below), solid (0.366 x 0.082).
+// Magnet.prefab, in units from its root: a track under the ceiling (Line: 3 x 0.2, 0.22 up) and the
+// magnet hanging from it, its head solid (0.366 x 0.082, 0.14 below). Its looks are in Rails.ts.
 //
 // Magnet.cs: left and right it glides along the track (up to 1.3 either side: half the track
 // less the rope's width), the whole way in 4 s; it stops when the arrow is let go. Down, it
@@ -16,9 +15,7 @@ import { wu, wx, wy } from '../world';
 // carries it; the next press lets it fall.
 
 const TRACK = { y: 0.22, w: 3, h: 0.2 };
-const GROOVE = { y: 0.24, w: 2.85, h: 0.03, color: 0x8c8b8e };
 const ROPE = { w: 0.2, h: 0.27 };
-const HEAD = { y: -0.14, w: 0.4, h: 0.1, color: 0x9e0d00 };
 const HEAD_BODY = { y: -0.1389, w: 0.3663, h: 0.0823 };
 const FULL_MS = 4000;
 const GRAVITY = 9.81 * 0.5;
@@ -35,8 +32,8 @@ export function preloadMagnet(load: Phaser.Loader.LoaderPlugin) {
 export interface MagnetPlacement {
   x: number;
   y: number;
-  /** Track (Line) width and its groove's in units, the Track parent's scale included (default 3 and 2.85). */
-  track?: { w: number; groove: number };
+  /** Track (Line) width in units, the Track parent's scale included (default 3). */
+  track?: { w: number };
   /** Seconds for the whole way along the track (moveSpead, default 4). */
   fullTime?: number;
   joystick: { x: number; y: number };
@@ -50,7 +47,7 @@ export class Magnet {
   private y: number;
   private home: { x: number; topY: number };
   private head: MBody;
-  private gfx: Phaser.GameObjects.Graphics;
+  private view: Crane;
   readonly controls: JoystickPanel;
   private state: 'idle' | 'side' | 'falling' | 'rising' = 'idle';
   private fallStart = 0;
@@ -65,7 +62,7 @@ export class Magnet {
     this.x = ox + wx(p.x);
     this.y = oy + wy(p.y);
     this.home = { x: this.x, topY: this.y };
-    const track = p.track ?? { w: TRACK.w, groove: GROOVE.w };
+    const track = p.track ?? TRACK;
     this.way = track.w / 2 - ROPE.w;
     this.fullMs = (p.fullTime ?? FULL_MS / 1000) * 1000;
     // Silent while the game is paused and once the level is left (update stops being called).
@@ -75,12 +72,7 @@ export class Magnet {
       hush();
       scene.events.off('pause', hush);
     });
-    this.gfx = scene.add.graphics();
-    const line = scene.add.graphics();
-    const rect = (g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, color: number) =>
-      g.fillStyle(color).fillRect(x - wu(w) / 2, y - wu(h) / 2, wu(w), wu(h));
-    rect(line, this.x, this.y + wy(TRACK.y), track.w, TRACK.h, 0x000000);
-    rect(line, this.x, this.y + wy(GROOVE.y), track.groove, GROOVE.h, GROOVE.color);
+    this.view = new Crane(scene, this.x, this.y + wy(TRACK.y), wu(track.w));
     this.head = staticRect(scene, this.x, this.y + wy(HEAD_BODY.y), wu(HEAD_BODY.w), wu(HEAD_BODY.h), 'magnet');
 
     this.controls = new JoystickPanel(scene, ox + wx(p.joystick.x), oy + wy(p.joystick.y), ox + wx(panelX(p.panel.x)), oy + wy(p.panel.y), {
@@ -184,11 +176,6 @@ export class Magnet {
   }
 
   private draw() {
-    const g = this.gfx.clear();
-    // The rope from the track down to the head.
-    const top = this.home.topY - wu(ROPE.h) / 2;
-    const bottom = this.y + wu(ROPE.h) / 2;
-    g.fillStyle(0x000000).fillRect(this.x - wu(ROPE.w) / 2, top, wu(ROPE.w), bottom - top);
-    g.fillStyle(HEAD.color).fillRect(this.x - wu(HEAD.w) / 2, this.y + wy(HEAD.y) - wu(HEAD.h) / 2, wu(HEAD.w), wu(HEAD.h));
+    this.view.update(this.x, this.y);
   }
 }

@@ -51,6 +51,6 @@ export const magnetPlanks: LevelLayout = {
   ].map((c) => ({ ...c, plank: { scaleX: 1.1 } })),
   // Track parent scaled 3.5: Line 3.4 x 3.5, groove 3.3 x 3.5. As fast as in magnet-boxes (Unity: 14 s,
   // too slow: the owner's choice). The panel over the arrows, as in the other magnet levels.
-  magnet: { x: 0, y: 3.184, track: { w: 11.9, groove: 11.55 }, fullTime: 12.3, joystick: { x: -6.19, y: 0.517 }, panel: { x: -5.1, y: -0.55 } },
+  magnet: { x: 0, y: 3.184, track: { w: 11.9 }, fullTime: 12.3, joystick: { x: -6.19, y: 0.517 }, panel: { x: -5.1, y: -0.55 } },
   boy: BOY_START,
 };
