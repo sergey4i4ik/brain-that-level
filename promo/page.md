@@ -46,6 +46,13 @@ HTML, embedded in the page, 960 x 460, landscape, mobile friendly, fullscreen bu
 
 The wide cover, the social image, the logo and the favicon are made by `node promo/pictures.mjs` (other sizes: its `PICTURES`; `--scene` takes the scene anew). The screenshots are taken from the levels' recordings by `node promo/screenshots.mjs`: run it after a change in how things look (needs the dev server). Both run from the project root.
 
+## Where things come from
+
+If a site asks for the rights to the music or the pictures. The same is in `public/assets/data/CREDITS.txt`.
+
+- **Music:** "Neon Gaming" by dopestuff, https://pixabay.com/music/synthwave-neon-gaming-128925/ , Pixabay Content License (https://pixabay.com/service/license-summary/).
+- **Brain:** redrawn from "Brain Outline", https://purepng.com/photo/28398/clipart-brain-outline : free for commercial use, no attribution required. A similar one, public domain (CC0): https://svgsilh.com/ru/image/2729782.html . How both pages looked on 2026-12-28: [license-proof/](license-proof/) (the browser's tabs and bookmarks are cut off).
+
 ## Posts
 
 ### Update 1: quieter music, volume sliders, better keyboard play
