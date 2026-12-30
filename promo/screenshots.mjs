@@ -62,8 +62,8 @@ async function capture(browser, level, steps, type) {
       const { run } = level();
       return steps.map((step) => {
         for (let i = 0; i < 9000 && run.recording.steps < step - 1 && level().run === run && !level().finished; i++) frame();
-        // As on a computer: no arrows on the screen.
-        for (const b of ['left', 'right', 'jump']) game.scene.getScene('Controls').setButtonVisible(b, false);
+        // As on a computer: no buttons on the screen.
+        for (const b of ['left', 'right', 'jump', 'special']) game.scene.getScene('Controls').setButtonVisible(b, false);
         frame(true);
         if (run.recording.steps !== step) throw new Error(`stopped at step ${run.recording.steps} instead of ${step}`);
         return game.canvas.toDataURL(type, 0.8).split(',')[1];

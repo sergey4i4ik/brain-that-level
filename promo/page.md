@@ -112,3 +112,13 @@ The game picks your language by itself on the first start. You can change it any
 There are not many words in the game, but I want them to be right. If something sounds strange in your language, please tell me in the comments.
 
 The levels are the same, and your progress is safe. Happy New Year, and thank you for playing!
+
+### Update 6: a clearer action key, and a camera on level 38
+
+- **The action key.** On a computer, levels that use the action key now show it for a few seconds when you enter: E / Shift. If you play with a gamepad, you will see its buttons. The lonely round button is gone from the screen. On a phone everything is where it was.
+- **Level 38.** You can now see that you are being recorded, and hear the steps and jumps while you play. It should be much easier to understand where you are.
+- **Skip button on level 38.** It did not appear there, however long you tried. Fixed.
+
+The other levels are the same, and your progress is safe.
+
+If something looks odd or breaks, write in the comments: the level number and your browser or phone help a lot. Thank you for playing!

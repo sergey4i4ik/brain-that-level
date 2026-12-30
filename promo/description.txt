@@ -16,7 +16,7 @@ FEATURES
 CONTROLS
 - A D or arrows: walk
 - Space, W or up arrow: jump
-- E or Shift: action (the round button, on the levels that have it)
+- E or Shift: action (the level tells you when you need it)
 - 4 5 6: joystick, when you stand next to one
 - P or Esc: pause
 - H in the menu or on pause: all the keys
