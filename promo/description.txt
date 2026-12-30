@@ -10,7 +10,7 @@ FEATURES
 - Stuck? After enough honest tries a skip button appears and the boy shows you the way
 - Plays in the browser, on a computer and on a phone (hold it sideways)
 - Keyboard or gamepad on a computer, touch on a phone
-- 16 languages
+- 20 languages
 - Free, no ads
 
 CONTROLS

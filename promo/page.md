@@ -1,6 +1,6 @@
 # Texts and settings of the game's page
 
-What is filled in on itch.io (https://sergey4i4ik.itch.io/brain-that-level, as of 2026-12-29), kept to be used again on other sites. When the page changes, change it here too.
+What is filled in on itch.io (https://sergey4i4ik.itch.io/brain-that-level, as of 2026-12-30), kept to be used again on other sites. When the page changes, change it here too.
 
 ## Texts
 
@@ -20,7 +20,7 @@ What is filled in on itch.io (https://sergey4i4ik.itch.io/brain-that-level, as o
 | Input methods | Keyboard, Gamepad (any), Xbox controller, Touchscreen |
 | Average session | A few minutes |
 | Players | 1 |
-| Languages | English, Russian, Romanian, Chinese (Simplified), French, Vietnamese, Spanish, Arabic, German, Japanese, Portuguese (Brazil), Hindi, Italian, Korean, Turkish, Polish |
+| Languages | English, Russian, Romanian, Chinese (Simplified), Chinese (Traditional), French, Vietnamese, Spanish, Arabic, German, Japanese, Portuguese (Brazil), Hindi, Italian, Korean, Turkish, Polish, Ukrainian, Indonesian, Thai |
 | Engine | Phaser |
 | AI disclosure | Yes: code, graphics, sounds, text |
 | Sensitive content | No |
@@ -97,3 +97,18 @@ A small update for the eyes:
 You will meet them on levels 35, 65, 84 and 90. The puzzles are the same, and your progress is safe.
 
 Found something odd? Write the level number in the comments. Thank you for playing!
+
+### Update 5: four new languages
+
+The game now speaks 20 languages! New in this update:
+
+- 繁體中文 (Traditional Chinese)
+- Українська (Ukrainian)
+- Bahasa Indonesia (Indonesian)
+- ไทย (Thai)
+
+The game picks your language by itself on the first start. You can change it any time: Settings, then Language.
+
+There are not many words in the game, but I want them to be right. If something sounds strange in your language, please tell me in the comments.
+
+The levels are the same, and your progress is safe. Happy New Year, and thank you for playing!
