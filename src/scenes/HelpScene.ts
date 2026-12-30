@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
 import { playClick } from '../audio';
 import { t } from '../i18n';
-import { drawn, plate, word } from '../objects/HangingBoard';
+import { IS_MOBILE } from '../device';
+import { plate, word } from '../objects/HangingBoard';
+import { drawKeys, KEY } from '../objects/Keycaps';
 import { type DragScroll, dragScroll } from '../scroll';
-import { BACK, button, label, UIScene } from '../ui';
+import { BACK, button, UIScene } from '../ui';
 import { needs } from './WarmupScene';
 
 /*
@@ -13,12 +15,14 @@ import { needs } from './WarmupScene';
  */
 
 interface Row {
-  /** Names from ARROWS or PAD, or as written on the key; '' leaves a gap. */
+  /** As drawKeys takes them. */
   keys: string[];
   /** A second line of keys, under the first. */
   below?: string[];
   text: string;
 }
+/** On a computer there is no round button (ActionHint). */
+const ACTION = IS_MOBILE ? 'help_action' : 'action';
 /** title: several words are put side by side. */
 const SECTIONS: { title: string[]; rows: Row[] }[] = [
   {
@@ -26,7 +30,7 @@ const SECTIONS: { title: string[]; rows: Row[] }[] = [
     rows: [
       { keys: ['A', 'D', '', 'left', 'right'], text: 'help_move' },
       { keys: ['Space', 'W', 'up'], text: 'help_jump' },
-      { keys: ['E', 'Shift', 'S', 'down'], text: 'help_action' },
+      { keys: ['E', 'Shift', 'S', 'down'], text: ACTION },
       { keys: ['4', '6'], text: 'help_joy_side' },
       { keys: ['5'], text: 'help_joy_middle' },
       { keys: ['N'], text: 'help_skip' },
@@ -59,7 +63,7 @@ const SECTIONS: { title: string[]; rows: Row[] }[] = [
     rows: [
       { keys: ['cross', 'stick-L'], text: 'help_move' },
       { keys: ['pad-down'], text: 'help_jump' },
-      { keys: ['pad-left', 'pad-right'], text: 'help_action' },
+      { keys: ['pad-left', 'pad-right'], text: ACTION },
       { keys: ['stick-R'], text: 'help_joy_side' },
       { keys: ['pad-up'], text: 'help_joy_middle' },
       { keys: ['Select'], text: 'help_skip' },
@@ -76,12 +80,6 @@ const SECTIONS: { title: string[]; rows: Row[] }[] = [
     ],
   },
 ];
-/** Which way an arrow key points, degrees from the right. */
-const ARROWS: Record<string, number> = { right: 0, down: 90, left: 180, up: -90 };
-
-/** Parts of a gamepad, drawn. The round buttons go by place, as their names differ from pad to pad. */
-const PAD = /^(cross|stick-[LR]|pad-(down|right|left|up))$/;
-
 const BOX = { w: 1800, h: 980 };
 const SHADE = 0.8;
 const TITLE = { y: -412, size: 78 };
@@ -92,7 +90,6 @@ const VIEW = { x: -870, y: -345, w: 1740, h: 810 };
 const DASH = { x: 526, w: 34, h: 6, room: 52 };
 const ROW = { step: 104, size: 52, maxWidth: 1020 };
 const SECTION = { height: 130, size: 66, gap: 30, line: 420 };
-const KEY = { h: 78, w: 78, wide: 44, gap: 12, space: 26, size: 42, lip: 9 };
 const FADE = 70;
 const BAR = { x: 1712, w: 8 };
 /** The scrolling part stands here in the world, away from the rest. */
@@ -201,82 +198,13 @@ export class HelpScene extends UIScene {
         const height = ROW.step + (row.below ? line : 0);
         const at = y + height / 2;
         const lines = row.below ? [row.keys, row.below] : [row.keys];
-        lines.forEach((keys, i) => this.keys(FAR + DASH.x - DASH.room, at + (i - (lines.length - 1) / 2) * line, keys));
+        lines.forEach((keys, i) => drawKeys(this, FAR + DASH.x - DASH.room, at + (i - (lines.length - 1) / 2) * line, keys));
         this.add.graphics().fillStyle(0xffffff, 0.6).fillRect(FAR + DASH.x - DASH.w / 2, at - DASH.h / 2, DASH.w, DASH.h);
         word(this, FAR + DASH.x + DASH.room, at, t(row.text), ROW.size, ROW.maxWidth, 0);
         y += height;
       }
     }
     return y + 20;
-  }
-
-  /** Keys side by side, the last one ending at right. */
-  private keys(right: number, y: number, names: string[]) {
-    let x = right;
-    for (const name of [...names].reverse()) {
-      if (!name) {
-        x -= KEY.space;
-        continue;
-      }
-      if (PAD.test(name)) {
-        this.padPart(x - KEY.w / 2, y, name);
-        x -= KEY.w + KEY.gap;
-        continue;
-      }
-      const arrow = ARROWS[name];
-      const text = arrow === undefined ? label(this, 0, y - KEY.lip / 2, name, KEY.size, { bold: false, lang: 'en' }) : undefined;
-      const w = name.length > 1 && text ? Math.round(text.width - 32 + KEY.wide) : KEY.w;
-      const cap = this.cap(x - w / 2, y, w);
-      if (text) {
-        text.x = x - w / 2;
-        this.children.moveAbove(text, cap);
-      } else {
-        const g = this.add.graphics({ x: x - w / 2, y: y - KEY.lip / 2 }).setAngle(arrow);
-        g.lineStyle(7, 0xffffff).lineBetween(-17, 0, 8, 0);
-        g.fillStyle(0xffffff).fillTriangle(2, -14, 2, 14, 20, 0);
-      }
-      x -= w + KEY.gap;
-    }
-  }
-
-  /** A part of a gamepad, as big as a key. */
-  private padPart(x: number, y: number, name: string) {
-    const g = this.add.graphics({ x, y });
-    const [dark, light] = [0x3a3a3d, 0xd0d0d4];
-    if (name === 'cross') {
-      const [r, a] = [36, 13];
-      const points = [[-a, -r], [a, -r], [a, -a], [r, -a], [r, a], [a, a], [a, r], [-a, r], [-a, a], [-r, a], [-r, -a], [-a, -a]];
-      const shape = points.map(([px, py]) => new Phaser.Math.Vector2(px, py));
-      g.fillStyle(dark).fillPoints(shape, true).lineStyle(4, light).strokePoints(shape, true, true);
-    } else if (name.startsWith('stick')) {
-      g.fillStyle(dark).fillCircle(0, 0, 36).lineStyle(4, light).strokeCircle(0, 0, 36).strokeCircle(0, 0, 25);
-      label(this, x, y, name.slice(-1), 34, { bold: false, lang: 'en' });
-    } else {
-      // Four round buttons, the one meant is white.
-      for (const [side, dx, dy] of [['down', 0, 1], ['right', 1, 0], ['left', -1, 0], ['up', 0, -1]] as const) {
-        const here = name === `pad-${side}`;
-        g.fillStyle(here ? 0xffffff : dark).fillCircle(dx * 25, dy * 25, here ? 15 : 12);
-        if (!here) g.lineStyle(3, 0x8a8a8e).strokeCircle(dx * 25, dy * 25, 12);
-      }
-    }
-  }
-
-  /** An empty key: a cap standing a little above its base. */
-  private cap(x: number, y: number, w: number) {
-    const { h, lip } = KEY;
-    return drawn(this, x, y, `keycap-${w}`, w + 8, h + 8, (c) => {
-      const part = (top: number, height: number, fill: string, stroke: string) => {
-        c.beginPath();
-        c.roundRect(-w / 2 + 2, top, w - 4, height, 14);
-        c.fillStyle = fill;
-        c.strokeStyle = stroke;
-        c.lineWidth = 4;
-        c.fill();
-        c.stroke();
-      };
-      part(-h / 2 + lip, h - lip - 2, '#77777b', '#77777b');
-      part(-h / 2 + 2, h - lip - 4, '#3a3a3d', '#d0d0d4');
-    });
   }
 
   private setScroll(y: number) {

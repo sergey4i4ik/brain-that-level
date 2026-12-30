@@ -30,8 +30,8 @@ const IDLE = { friction: 0.4, frictionStatic: 0.5, damping: 10 };
 const BALL_LEAN = 12;
 // BoyScript: walking speed, jump velocity (units/s); at the start he walks in at speed + 0.5
 // until he is 1 unit past the spawn point.
-const SPEED = 1.65;
-const JUMP = 5.7;
+export const SPEED = 1.65;
+export const JUMP = 5.7;
 const WALK_IN = { speed: SPEED + 0.5, distance: 1 };
 // A jump only starts from the ground while barely moving vertically (BoyScript: |vy| < 0.5).
 const JUMP_MAX_VY = 0.5;
@@ -39,7 +39,7 @@ const JUMP_MAX_VY = 0.5;
 // on the ground this long after the last one (ms).
 const GROUND_GRACE_MS = 80;
 /** A jump pressed this long after stepping off an edge still goes off. */
-const COYOTE_MS = 100;
+export const COYOTE_MS = 100;
 /** Out of contact this short a time (ms) and this slow (px per step) he still counts as standing: isSettled. */
 const SETTLE_MS = 200;
 const SETTLE_VY = 1.5;
@@ -129,6 +129,10 @@ export class Boy {
   multiJump = false;
   /** Stands still whatever the controls say (BoyScript.Freeze: Level71 while it records). */
   held = false;
+  /** Held, and yet his steps are heard: he walks unseen (UnseenWalk). */
+  unseenSteps = false;
+  /** Where he is on that walk (px): it counts as way made (tries.ts). */
+  unseenAt?: { x: number; y: number };
   /** Reaching the exit finishes the level (BoyScript.canFinish: Level76 leaves it to the other boy). */
   canFinish = true;
   /** The last time he stood where he could jump from. */
@@ -491,7 +495,7 @@ export class Boy {
       this.move = 0;
       this.wantJump = false;
       this.setVelocity(0, this.body.velocity.y);
-      setWalkingSound(false);
+      setWalkingSound(this.unseenSteps);
       this.animate(0, 0);
       return;
     }

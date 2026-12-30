@@ -308,6 +308,7 @@ export class LevelScene extends Phaser.Scene {
       config: { left: true, right: true, jump: true, special: false, ...layoutFor(this.level)?.controls },
       demo: !!run.demo,
       canSkip: maySkip(this.level),
+      canWalk: () => !!this.boy?.started,
       handlers: {
         move: (dir) => run.press(dir < 0 ? 'L' : dir > 0 ? 'R' : '0'),
         jump: () => run.press('J'),

@@ -21,12 +21,25 @@ const MAX_STEP = 0.4;
 /** Less than this in a step (units) is not going sideways. */
 const SIDEWAYS = 0.005;
 
+/** The hint with the special button's key (ActionHint): how long it has been on, and when it goes (ms). */
+export interface HintTime {
+  shown: number;
+  end: number;
+}
+
+function visit(level: string) {
+  return { level, way: 0, hint: { shown: 0, end: Infinity } as HintTime };
+}
+
 /** The level being played and what has been done on it. Another level, the menu or closing the game: from zero. */
-let now = { level: '', way: 0 };
+let now = visit('');
 
 export function leaveLevel() {
-  now = { level: '', way: 0 };
+  now = visit('');
 }
+
+/** The hint on the level being played: once a visit, however often he dies. */
+export const hintTime = () => now.hint;
 
 /** The skip icon may be shown on this level. */
 export function maySkip(level: number) {
@@ -40,7 +53,7 @@ export class Way {
   private at = new Map<Boy, { x: number; y: number }>();
 
   constructor(level: string) {
-    if (level !== now.level) now = { level, way: 0 };
+    if (level !== now.level) now = visit(level);
   }
 
   /** Every step. */
@@ -56,7 +69,7 @@ export class Way {
     // Boys moving together make one way, not several.
     let most = 0;
     for (const boy of boys) {
-      const { x, y } = boy.body.position;
+      const { x, y } = boy.unseenAt ?? boy.body.position;
       const from = this.at.get(boy);
       this.at.set(boy, { x, y });
       if (!from) continue;

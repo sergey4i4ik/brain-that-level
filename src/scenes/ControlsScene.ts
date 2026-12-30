@@ -6,7 +6,9 @@ import { IS_MOBILE } from '../device';
 import { onLeaveFullscreen } from '../fullscreen';
 import { HALO_COLOR, haloTexture } from '../halo';
 import type { Press } from '../replay';
+import { ActionHint, hintDue } from '../objects/ActionHint';
 import { prefs } from '../storage';
+import { hintTime } from '../tries';
 import { frameBox, glyph, linearAlpha } from '../ui';
 import { wu, wx, wy } from '../world';
 
@@ -33,6 +35,8 @@ export interface ControlsData {
   demo?: boolean;
   /** The skip icon is there from the start (tries.ts). */
   canSkip?: boolean;
+  /** The boy obeys already: at the start he walks in by himself. */
+  canWalk(): boolean;
 }
 
 /*
@@ -68,11 +72,8 @@ const PAUSE_PRESSED_ALPHA = linearAlpha(62 / 255); // SpriteButtonScript pressed
 /** How long a tap of the special button is shown when the boy plays by himself. */
 const TAP_MS = 180;
 
-/**
- * Not there on a computer, which has keys for them. The special button stays: it tells that the level
- * has something to do with it.
- */
-const MOBILE_ONLY: ControlButton[] = ['left', 'right', 'jump'];
+/** Not there on a computer, which has keys for them. The special button's key is named at the start of the level (ActionHint). */
+const MOBILE_ONLY: ControlButton[] = ['left', 'right', 'jump', 'special'];
 
 type Shape = 'left' | 'right' | 'up' | 'circle';
 
@@ -91,6 +92,8 @@ export class ControlsScene extends Phaser.Scene {
   private handlers!: ControlsHandlers;
   private demo = false;
   private canSkip = false;
+  private canWalk: ControlsData['canWalk'] = () => false;
+  private hint?: ActionHint;
   private visible: Record<ControlButton, boolean> = { left: true, right: true, jump: true, special: false, pause: true, skip: true };
   private views = new Map<ControlButton, Pressable>();
   /** Buttons recoloured by the level (kept across a rebuild). */
@@ -115,6 +118,8 @@ export class ControlsScene extends Phaser.Scene {
     this.demo = !!data.demo;
     this.canSkip = !!data.canSkip && !this.demo;
     this.visible = { ...data.config, pause: true, skip: this.canSkip };
+    this.canWalk = data.canWalk;
+    this.hint = undefined;
     this.padTouch = null;
     this.keyDirs = [];
     this.moveDir = 0;
@@ -140,6 +145,10 @@ export class ControlsScene extends Phaser.Scene {
     });
   }
 
+  update(_time: number, delta: number) {
+    if (this.hint && !this.hint.update(delta, this.moveDir !== 0 && this.canWalk())) this.hint = undefined;
+  }
+
   /** Show or hide one button (some levels keep only part of the controls). */
   setButtonVisible(name: ControlButton, visible: boolean) {
     this.visible[name] = visible;
@@ -155,9 +164,14 @@ export class ControlsScene extends Phaser.Scene {
     this.syncZones();
   }
 
+  /** On a computer most are not drawn, and cannot be clicked. */
+  private onScreen(name: ControlButton) {
+    return IS_MOBILE || !MOBILE_ONLY.includes(name);
+  }
+
   /** Draws a button or not. When the boy plays by himself they all show, for what is pressed. */
   private showView(name: ControlButton) {
-    const shown = this.visible[name] && (this.demo || IS_MOBILE || !MOBILE_ONLY.includes(name));
+    const shown = this.visible[name] && (this.demo || this.onScreen(name));
     this.views.get(name)?.objects.forEach((o) => (o as unknown as Phaser.GameObjects.Components.Visible).setVisible(shown));
   }
 
@@ -261,6 +275,9 @@ export class ControlsScene extends Phaser.Scene {
     for (const name of Object.keys(this.visible) as ControlButton[]) this.showView(name);
     this.syncZones();
     this.redrawPressed();
+
+    const time = hintTime();
+    this.hint = !IS_MOBILE && !this.demo && this.visible.special && hintDue(time) ? new ActionHint(this, time) : undefined;
   }
 
   /** Zones follow button visibility. */
@@ -269,9 +286,9 @@ export class ControlsScene extends Phaser.Scene {
       const z = this.zones.get(key);
       if (z?.input) z.input.enabled = on && (key === 'pause' || !this.demo);
     };
-    enable('pad', IS_MOBILE && (this.visible.left || this.visible.right));
-    enable('jump', IS_MOBILE && this.visible.jump);
-    enable('special', this.visible.special);
+    enable('pad', this.onScreen('left') && (this.visible.left || this.visible.right));
+    enable('jump', this.onScreen('jump') && this.visible.jump);
+    enable('special', this.onScreen('special') && this.visible.special);
     enable('pause', this.visible.pause);
     enable('skip', this.visible.skip);
   }
@@ -400,6 +417,7 @@ export class ControlsScene extends Phaser.Scene {
     if (by !== 'key') tapFeedback();
     this.redrawPressed();
     if (name === 'jump') this.handlers.jump();
+    else this.hint?.pressed();
   }
 
   private release(name: 'jump' | 'special', fire = true) {

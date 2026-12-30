@@ -122,7 +122,7 @@ export type PlateState = 'plain' | 'glow' | 'dim' | 'skipped';
 /** Different hand-cut outlines; mirroring them gives four times as many. */
 const PLATE_SHAPES = 4;
 
-function plateOutline(w: number, h: number, shape: number) {
+export function plateOutline(w: number, h: number, shape: number) {
   const rnd = new Phaser.Math.RandomDataGenerator([`plate${shape}`]);
   const j = () => rnd.realInRange(-3.5, 3.5);
   const [r, d, q] = [w / 2, h / 2, 12];

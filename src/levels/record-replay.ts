@@ -1,3 +1,7 @@
+import { GAME_WIDTH } from '../config';
+import { RecSign } from '../objects/RecSign';
+import { UnseenWalk } from '../objects/UnseenWalk';
+import { wx } from '../world';
 import { BOY_START, prefab, ROOM_DECOR } from './common';
 import type { LevelApi, LevelLayout } from './layout';
 
@@ -8,33 +12,45 @@ let inputs: Input[] = [];
 let recordStart = -1;
 let lastMove: -1 | 0 | 1 = 0;
 let replaying = false;
+/** He is heard doing what is being recorded. */
+let unseen: UnseenWalk | undefined;
+let sign: RecSign | undefined;
+/** Past the way out (units). */
+const OUT_X = 8.6;
 
-/** Level71.Reset / Update: once he has walked in, the boy stands frozen while the controls are recorded. */
+/** Level71.Reset / Update: once he has walked in, the boy stands frozen while the controls are recorded, and is only heard. */
 function start(lv: LevelApi) {
   inputs = [];
   recordStart = -1;
   lastMove = 0;
   replaying = false;
+  unseen = undefined;
+  sign = undefined;
   const { scene } = lv;
-  const freeze = () => {
+  const step = () => {
     const boy = lv.boy;
-    if (!boy?.started) return;
+    if (!boy?.started || replaying) return;
     boy.held = true;
-    scene.events.off('update', freeze);
+    unseen ??= new UnseenWalk(scene, boy, GAME_WIDTH / 2 + wx(OUT_X));
+    unseen.update();
+    sign?.update(scene.time.now - recordStart);
   };
-  scene.events.on('update', freeze);
-  scene.events.once('shutdown', () => scene.events.off('update', freeze));
+  scene.events.on('update', step);
+  scene.events.once('shutdown', () => scene.events.off('update', step));
 }
 
-/** Level71.CheckStartRecording: the first press after the freeze starts it; the special button turns red. */
+/** Level71.CheckStartRecording: the first press after the freeze starts it; the special button turns red, and the picture becomes a camera's. */
 function record(lv: LevelApi, input: Omit<Input, 't'>) {
   if (replaying || !lv.boy?.held) return;
   const now = lv.scene.time.now;
   if (recordStart < 0) {
     recordStart = now;
     lv.controls.setButtonColor('special', 0xff0000);
+    sign = new RecSign(lv.scene);
   }
   inputs.push({ t: now - recordStart, ...input });
+  if (input.jump) unseen?.jump();
+  else unseen?.move(input.move ?? 0);
 }
 
 /**
@@ -46,6 +62,8 @@ function replay(lv: LevelApi) {
   const boy = lv.boy;
   if (!boy) return;
   replaying = true;
+  unseen?.stop();
+  sign?.destroy();
   const { scene } = lv;
   const length = scene.time.now - recordStart;
   lv.controls.setAllVisible(false);

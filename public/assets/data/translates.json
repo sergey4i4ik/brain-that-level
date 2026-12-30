@@ -483,6 +483,28 @@
     "id": "Lompat",
     "th": "กระโดด"
     },
+    "action": {
+    "en": "Action",
+    "ru": "Действие",
+    "ro": "Acțiune",
+    "zh": "动作",
+    "fr": "Action",
+    "vi": "Hành động",
+    "es": "Acción",
+    "ar": "الحركة",
+    "de": "Aktion",
+    "ja": "アクション",
+    "pt": "Ação",
+    "hi": "क्रिया",
+    "it": "Azione",
+    "ko": "동작",
+    "tr": "Hareket",
+    "pl": "Akcja",
+    "zh-Hant": "動作",
+    "uk": "Дія",
+    "id": "Aksi",
+    "th": "แอ็กชัน"
+    },
     "help_action": {
     "en": "Action (round button)",
     "ru": "Действие (круглая кнопка)",
