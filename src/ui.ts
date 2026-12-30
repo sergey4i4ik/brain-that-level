@@ -14,7 +14,7 @@ export const linearAlpha = (a: number) => (a <= 0.0031308 ? 12.92 * a : 1.055 * 
 const BOLD_SPACING = 0.09;
 
 /** Scripts whose letters join up: spacing would tear the words apart. */
-const JOINED = /[\u0600-\u06ff\u0900-\u097f]/;
+const JOINED = /[\u0600-\u06ff\u0900-\u097f\u0e00-\u0e7f]/;
 const ARABIC = /[\u0600-\u06ff]/;
 
 export interface LabelOptions {

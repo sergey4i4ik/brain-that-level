@@ -15,7 +15,11 @@
     "it": "Gioca",
     "ko": "플레이",
     "tr": "Oyna",
-    "pl": "Graj"
+    "pl": "Graj",
+    "zh-Hant": "開始",
+    "uk": "Грати",
+    "id": "Main",
+    "th": "เล่น"
     },
     "settings": {
     "en": "Settings",
@@ -33,7 +37,11 @@
     "it": "Impostazioni",
     "ko": "설정",
     "tr": "Ayarlar",
-    "pl": "Ustawienia"
+    "pl": "Ustawienia",
+    "zh-Hant": "設定",
+    "uk": "Налаштування",
+    "id": "Pengaturan",
+    "th": "การตั้งค่า"
     },
     "levels": {
     "en": "Levels",
@@ -51,7 +59,11 @@
     "it": "Livelli",
     "ko": "레벨",
     "tr": "Seviyeler",
-    "pl": "Poziomy"
+    "pl": "Poziomy",
+    "zh-Hant": "關卡",
+    "uk": "Рівні",
+    "id": "Level",
+    "th": "ด่าน"
     },
     "support": {
     "en": "Support me",
@@ -69,7 +81,11 @@
     "it": "Sostienimi",
     "ko": "후원하기",
     "tr": "Destek ol",
-    "pl": "Wesprzyj"
+    "pl": "Wesprzyj",
+    "zh-Hant": "支持作者",
+    "uk": "Підтримати",
+    "id": "Dukung saya",
+    "th": "สนับสนุน"
     },
     "support_text": {
     "en": "If you enjoyed the game, I am very glad!\nThank you for playing.\nAnd if you really liked it,\nyou can buy me a coffee.",
@@ -87,7 +103,11 @@
     "it": "Se il gioco ti è piaciuto, ne sono felice!\nGrazie per aver giocato.\nE se ti è piaciuto davvero,\npuoi offrirmi un caffè.",
     "ko": "게임이 마음에 드셨다면 정말 기쁩니다!\n플레이해 주셔서 감사합니다.\n정말 마음에 드셨다면\n커피 한 잔 사주셔도 좋아요.",
     "tr": "Oyunu beğendiysen çok sevindim!\nOynadığın için teşekkürler.\nGerçekten beğendiysen\nbana bir kahve ısmarlayabilirsin.",
-    "pl": "Jeśli gra ci się podoba, bardzo się cieszę!\nDziękuję, że grasz.\nA jeśli podoba ci się naprawdę,\nmożesz postawić mi kawę."
+    "pl": "Jeśli gra ci się podoba, bardzo się cieszę!\nDziękuję, że grasz.\nA jeśli podoba ci się naprawdę,\nmożesz postawić mi kawę.",
+    "zh-Hant": "如果你喜歡這個遊戲，我非常高興！\n感謝你的遊玩。\n如果你真的很喜歡，\n可以請我喝杯咖啡。",
+    "uk": "Якщо гра вам сподобалася, я дуже радий!\nДякую, що граєте.\nА якщо сподобалася по-справжньому,\nможете купити мені каву.",
+    "id": "Kalau kamu suka game ini, aku senang sekali!\nTerima kasih sudah bermain.\nDan kalau kamu benar-benar suka,\nkamu bisa traktir aku kopi.",
+    "th": "ถ้าคุณชอบเกมนี้ ผมดีใจมาก!\nขอบคุณที่เล่น\nและถ้าคุณชอบมากจริง ๆ\nเลี้ยงกาแฟผมสักแก้วได้นะ"
     },
     "buy_coffee": {
     "en": "Buy a coffee",
@@ -105,7 +125,11 @@
     "it": "Offri un caffè",
     "ko": "커피 사주기",
     "tr": "Kahve ısmarla",
-    "pl": "Postaw kawę"
+    "pl": "Postaw kawę",
+    "zh-Hant": "請我喝咖啡",
+    "uk": "Купити каву",
+    "id": "Traktir kopi",
+    "th": "เลี้ยงกาแฟ"
     },
     "back": {
     "en": "Back",
@@ -123,7 +147,11 @@
     "it": "Indietro",
     "ko": "뒤로",
     "tr": "Geri",
-    "pl": "Wstecz"
+    "pl": "Wstecz",
+    "zh-Hant": "返回",
+    "uk": "Назад",
+    "id": "Kembali",
+    "th": "กลับ"
     },
     "language": {
     "en": "Language",
@@ -141,7 +169,11 @@
     "it": "Lingua",
     "ko": "언어",
     "tr": "Dil",
-    "pl": "Język"
+    "pl": "Język",
+    "zh-Hant": "語言",
+    "uk": "Мова",
+    "id": "Bahasa",
+    "th": "ภาษา"
     },
     "music": {
     "en": "Music",
@@ -159,7 +191,11 @@
     "it": "Musica",
     "ko": "음악",
     "tr": "Müzik",
-    "pl": "Muzyka"
+    "pl": "Muzyka",
+    "zh-Hant": "音樂",
+    "uk": "Музика",
+    "id": "Musik",
+    "th": "ดนตรี"
     },
     "sound": {
     "en": "Sound effects",
@@ -177,7 +213,11 @@
     "it": "Effetti sonori",
     "ko": "음향 효과",
     "tr": "Ses Efektleri",
-    "pl": "Efekty dźwiękowe"
+    "pl": "Efekty dźwiękowe",
+    "zh-Hant": "音效",
+    "uk": "Звукові ефекти",
+    "id": "Efek suara",
+    "th": "เสียงเอฟเฟกต์"
     },
     "story_end": {
     "en": "End of story",
@@ -195,7 +235,11 @@
     "it": "Fine della storia",
     "ko": "이야기의 끝",
     "tr": "Hikaye sonu",
-    "pl": "Koniec historii"
+    "pl": "Koniec historii",
+    "zh-Hant": "故事結束",
+    "uk": "Кінець історії",
+    "id": "Akhir cerita",
+    "th": "จบเรื่อง"
     },
     "level": {
     "en": "Level",
@@ -213,7 +257,11 @@
     "it": "Livello",
     "ko": "레벨",
     "tr": "Seviye",
-    "pl": "Poziom"
+    "pl": "Poziom",
+    "zh-Hant": "關卡",
+    "uk": "Рівень",
+    "id": "Level",
+    "th": "ด่าน"
     },
     "right_handed": {
     "en": "Control (Right-handed)",
@@ -231,7 +279,11 @@
     "it": "Comandi (Destro)",
     "ko": "조작 (오른손잡이)",
     "tr": "Kontrol (Sağ elini kullanan)",
-    "pl": "Sterowanie (Praworęczny)"
+    "pl": "Sterowanie (Praworęczny)",
+    "zh-Hant": "控制（右撇子）",
+    "uk": "Керування (Правша)",
+    "id": "Kontrol (Tangan kanan)",
+    "th": "การควบคุม (ถนัดขวา)"
     },
     "languages": {
     "en": "Languages",
@@ -249,7 +301,11 @@
     "it": "Lingue",
     "ko": "언어",
     "tr": "Diller",
-    "pl": "Języki"
+    "pl": "Języki",
+    "zh-Hant": "語言",
+    "uk": "Мови",
+    "id": "Bahasa",
+    "th": "ภาษา"
     },
     "theEnd": {
     "en": "The End",
@@ -267,7 +323,11 @@
     "it": "Fine",
     "ko": "끝",
     "tr": "Son",
-    "pl": "Koniec"
+    "pl": "Koniec",
+    "zh-Hant": "劇終",
+    "uk": "Кінець",
+    "id": "Tamat",
+    "th": "จบ"
     },
     "controls": {
     "en": "Controls",
@@ -285,7 +345,11 @@
     "it": "Comandi",
     "ko": "조작법",
     "tr": "Kontroller",
-    "pl": "Sterowanie"
+    "pl": "Sterowanie",
+    "zh-Hant": "操作說明",
+    "uk": "Керування",
+    "id": "Kontrol",
+    "th": "การควบคุม"
     },
     "help_game": {
     "en": "Game",
@@ -303,7 +367,11 @@
     "it": "Gioco",
     "ko": "게임",
     "tr": "Oyun",
-    "pl": "Gra"
+    "pl": "Gra",
+    "zh-Hant": "遊戲",
+    "uk": "Гра",
+    "id": "Game",
+    "th": "เกม"
     },
     "help_menu": {
     "en": "Menu",
@@ -321,7 +389,11 @@
     "it": "Menu",
     "ko": "메뉴",
     "tr": "Menü",
-    "pl": "Menu"
+    "pl": "Menu",
+    "zh-Hant": "選單",
+    "uk": "Меню",
+    "id": "Menu",
+    "th": "เมนู"
     },
     "help_pause": {
     "en": "Pause",
@@ -339,7 +411,11 @@
     "it": "Pausa",
     "ko": "일시정지",
     "tr": "Duraklat",
-    "pl": "Pauza"
+    "pl": "Pauza",
+    "zh-Hant": "暫停",
+    "uk": "Пауза",
+    "id": "Jeda",
+    "th": "หยุดชั่วคราว"
     },
     "help_pad": {
     "en": "Gamepad",
@@ -357,7 +433,11 @@
     "it": "Gamepad",
     "ko": "게임패드",
     "tr": "Oyun kolu",
-    "pl": "Gamepad"
+    "pl": "Gamepad",
+    "zh-Hant": "手把",
+    "uk": "Геймпад",
+    "id": "Gamepad",
+    "th": "จอยเกม"
     },
     "help_move": {
     "en": "Walk left / right",
@@ -375,7 +455,11 @@
     "it": "Cammina a sinistra / destra",
     "ko": "왼쪽 / 오른쪽으로 걷기",
     "tr": "Sola / sağa yürü",
-    "pl": "Idź w lewo / w prawo"
+    "pl": "Idź w lewo / w prawo",
+    "zh-Hant": "向左 / 向右走",
+    "uk": "Іти вліво / вправо",
+    "id": "Jalan ke kiri / kanan",
+    "th": "เดินซ้าย / ขวา"
     },
     "help_jump": {
     "en": "Jump",
@@ -393,7 +477,11 @@
     "it": "Salta",
     "ko": "점프",
     "tr": "Zıpla",
-    "pl": "Skok"
+    "pl": "Skok",
+    "zh-Hant": "跳躍",
+    "uk": "Стрибок",
+    "id": "Lompat",
+    "th": "กระโดด"
     },
     "help_action": {
     "en": "Action (round button)",
@@ -411,7 +499,11 @@
     "it": "Azione (pulsante rotondo)",
     "ko": "동작 (둥근 버튼)",
     "tr": "Hareket (yuvarlak düğme)",
-    "pl": "Akcja (okrągły przycisk)"
+    "pl": "Akcja (okrągły przycisk)",
+    "zh-Hant": "動作（圓形按鈕）",
+    "uk": "Дія (кругла кнопка)",
+    "id": "Aksi (tombol bulat)",
+    "th": "แอ็กชัน (ปุ่มกลม)"
     },
     "help_joy_side": {
     "en": "Joystick: left / right",
@@ -429,7 +521,11 @@
     "it": "Joystick: sinistra / destra",
     "ko": "조이스틱: 왼쪽 / 오른쪽",
     "tr": "Kumanda kolu: sol / sağ",
-    "pl": "Joystick: lewo / prawo"
+    "pl": "Joystick: lewo / prawo",
+    "zh-Hant": "搖桿：左 / 右",
+    "uk": "Джойстик: вліво / вправо",
+    "id": "Joystick: kiri / kanan",
+    "th": "จอยสติ๊ก: ซ้าย / ขวา"
     },
     "help_joy_middle": {
     "en": "Joystick: middle button",
@@ -447,7 +543,11 @@
     "it": "Joystick: pulsante centrale",
     "ko": "조이스틱: 가운데 버튼",
     "tr": "Kumanda kolu: orta düğme",
-    "pl": "Joystick: środkowy przycisk"
+    "pl": "Joystick: środkowy przycisk",
+    "zh-Hant": "搖桿：中間按鈕",
+    "uk": "Джойстик: середня кнопка",
+    "id": "Joystick: tombol tengah",
+    "th": "จอยสติ๊ก: ปุ่มกลาง"
     },
     "help_skip": {
     "en": "Skip the level",
@@ -465,7 +565,11 @@
     "it": "Salta il livello",
     "ko": "레벨 건너뛰기",
     "tr": "Seviyeyi atla",
-    "pl": "Pomiń poziom"
+    "pl": "Pomiń poziom",
+    "zh-Hant": "跳過關卡",
+    "uk": "Пропустити рівень",
+    "id": "Lewati level",
+    "th": "ข้ามด่าน"
     },
     "help_choose": {
     "en": "Choose",
@@ -483,7 +587,11 @@
     "it": "Scegli",
     "ko": "선택",
     "tr": "Seç",
-    "pl": "Wybierz"
+    "pl": "Wybierz",
+    "zh-Hant": "選擇",
+    "uk": "Вибрати",
+    "id": "Pilih",
+    "th": "เลือก"
     },
     "help_press": {
     "en": "Press the chosen button",
@@ -501,7 +609,11 @@
     "it": "Premi il pulsante scelto",
     "ko": "선택한 버튼 누르기",
     "tr": "Seçilen düğmeye bas",
-    "pl": "Naciśnij wybrany przycisk"
+    "pl": "Naciśnij wybrany przycisk",
+    "zh-Hant": "按下所選按鈕",
+    "uk": "Натиснути вибране",
+    "id": "Tekan tombol yang dipilih",
+    "th": "กดปุ่มที่เลือก"
     },
     "help_continue": {
     "en": "Continue",
@@ -519,7 +631,11 @@
     "it": "Continua",
     "ko": "계속하기",
     "tr": "Devam et",
-    "pl": "Kontynuuj"
+    "pl": "Kontynuuj",
+    "zh-Hant": "繼續",
+    "uk": "Продовжити",
+    "id": "Lanjutkan",
+    "th": "เล่นต่อ"
     },
     "help_restart": {
     "en": "Restart the level",
@@ -537,7 +653,11 @@
     "it": "Ricomincia il livello",
     "ko": "레벨 다시 시작",
     "tr": "Seviyeyi yeniden başlat",
-    "pl": "Zacznij poziom od nowa"
+    "pl": "Zacznij poziom od nowa",
+    "zh-Hant": "重新開始關卡",
+    "uk": "Почати рівень заново",
+    "id": "Ulangi level",
+    "th": "เริ่มด่านใหม่"
     },
     "help_music": {
     "en": "Music on / off",
@@ -555,7 +675,11 @@
     "it": "Musica sì / no",
     "ko": "음악 켜기 / 끄기",
     "tr": "Müzik açık / kapalı",
-    "pl": "Muzyka wł. / wył."
+    "pl": "Muzyka wł. / wył.",
+    "zh-Hant": "音樂 開 / 關",
+    "uk": "Музика увімк. / вимк.",
+    "id": "Musik nyala / mati",
+    "th": "เปิด / ปิดดนตรี"
     },
     "help_sounds": {
     "en": "Sounds on / off",
@@ -573,7 +697,11 @@
     "it": "Suoni sì / no",
     "ko": "효과음 켜기 / 끄기",
     "tr": "Sesler açık / kapalı",
-    "pl": "Dźwięki wł. / wył."
+    "pl": "Dźwięki wł. / wył.",
+    "zh-Hant": "音效 開 / 關",
+    "uk": "Звуки увімк. / вимк.",
+    "id": "Suara nyala / mati",
+    "th": "เปิด / ปิดเสียง"
     },
     "help_exit": {
     "en": "Exit to the menu",
@@ -591,7 +719,11 @@
     "it": "Torna al menu",
     "ko": "메뉴로 나가기",
     "tr": "Menüye dön",
-    "pl": "Wyjdź do menu"
+    "pl": "Wyjdź do menu",
+    "zh-Hant": "返回選單",
+    "uk": "Вийти в меню",
+    "id": "Keluar ke menu",
+    "th": "ออกไปที่เมนู"
     },
     "help_help": {
     "en": "Help / controls",
@@ -609,6 +741,10 @@
     "it": "Aiuto / comandi",
     "ko": "도움말 / 조작법",
     "tr": "Yardım / kontroller",
-    "pl": "Pomoc / sterowanie"
+    "pl": "Pomoc / sterowanie",
+    "zh-Hant": "說明 / 操作",
+    "uk": "Допомога / керування",
+    "id": "Bantuan / kontrol",
+    "th": "ช่วยเหลือ / การควบคุม"
     }
 }

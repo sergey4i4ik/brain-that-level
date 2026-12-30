@@ -15,6 +15,8 @@ const MAIN = { dir: 'rubikdistressed', name: 'Rubik Distressed' }; // used whole
 const FONTS = [
   { file: 'Rubik', name: 'Rubik', dir: 'rubik', source: 'Rubik[wght].ttf', langs: ['ar'], axes: { wght: 900 } },
   { file: 'NotoSans', name: 'Noto Sans', dir: 'notosans', source: 'NotoSans[wdth,wght].ttf', langs: ['hi', 'vi'], axes: { wght: 900, wdth: 100 } },
+  { file: 'NotoSansThai', name: 'Noto Sans Thai', dir: 'notosansthai', source: 'NotoSansThai[wdth,wght].ttf', langs: ['th'], axes: { wght: 900, wdth: 100 } },
+  { file: 'NotoSansTC', name: 'Noto Sans TC', dir: 'notosanstc', source: 'NotoSansTC[wght].ttf', langs: ['zh-Hant'], axes: { wght: 900 } },
   { file: 'NotoSansSC', name: 'Noto Sans SC', dir: 'notosanssc', source: 'NotoSansSC[wght].ttf', langs: ['zh'], axes: { wght: 900 } },
   { file: 'NotoSansJP', name: 'Noto Sans JP', dir: 'notosansjp', source: 'NotoSansJP[wght].ttf', langs: ['ja'], axes: { wght: 900 } },
   { file: 'BlackHanSans', name: 'Black Han Sans', dir: 'blackhansans', source: 'BlackHanSans-Regular.ttf', langs: ['ko'] },

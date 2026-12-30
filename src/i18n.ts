@@ -11,7 +11,8 @@ export function initI18n(translations: Table, languages: Record<string, string>)
   table = translations;
   langs = languages;
   const saved = store.get('Locale');
-  const sys = navigator.language.slice(0, 2).toLowerCase();
+  // Taiwan, Hong Kong and Macau write Chinese in the traditional characters.
+  const sys = /^zh.*-(hant|tw|hk|mo)\b/i.test(navigator.language) && !/hans/i.test(navigator.language) ? 'zh-Hant' : navigator.language.slice(0, 2).toLowerCase();
   locale = saved ?? (sys in langs ? sys : 'en');
 }
 

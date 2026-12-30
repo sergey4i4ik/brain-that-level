@@ -5,9 +5,9 @@ import { UIScene, button } from '../ui';
 import { needs, waitFor } from './WarmupScene';
 
 const COLS = 4;
-const CELL = { w: 362, h: 124, stepX: 400, stepY: 164 };
-const FIRST = { x: BOARD.left + 227, y: BOARD.top + 99 };
-const TEXT = { size: 60, maxWidth: 316 };
+const CELL = { w: 362, h: 100, stepX: 400, stepY: 132 };
+const FIRST = { x: BOARD.left + 227, y: BOARD.top + 81 };
+const TEXT = { size: 52, maxWidth: 316 };
 
 export class LanguagesScene extends UIScene {
   constructor() {
@@ -20,7 +20,7 @@ export class LanguagesScene extends UIScene {
 
   preload() {
     needs(this, 'screens');
-    // Every language is written in its own letters. Loaded only here (~60 KB): most players never
+    // Every language is written in its own letters. Loaded only here (~120 KB): most players never
     // come, and the language they pick then switches at once.
     waitFor(this, 'fonts', loadAllFonts());
   }

@@ -1,5 +1,5 @@
 /*
- * The game's font is Rubik Distressed. It has no Arabic, Hindi, Chinese, Japanese, Korean and
+ * The game's font is Rubik Distressed. It has no Arabic, Hindi, Thai, Chinese, Japanese, Korean and
  * lacks some Vietnamese letters; those come from the other fonts, in their heaviest weight to
  * match its thick letters. Their files hold only the characters of our translations: run
  * `node tools/fonts.mjs` after changing those.
@@ -8,7 +8,9 @@ const FONTS: Record<string, string> = {
   RubikDistressed: 'assets/fonts/RubikDistressed.ttf',
   Rubik: 'assets/fonts/Rubik.woff2', // Arabic
   NotoSans: 'assets/fonts/NotoSans.woff2', // Hindi, Vietnamese
-  NotoSansSC: 'assets/fonts/NotoSansSC.woff2', // Chinese
+  NotoSansThai: 'assets/fonts/NotoSansThai.woff2', // Thai
+  NotoSansSC: 'assets/fonts/NotoSansSC.woff2', // Chinese, simplified
+  NotoSansTC: 'assets/fonts/NotoSansTC.woff2', // Chinese, traditional
   NotoSansJP: 'assets/fonts/NotoSansJP.woff2', // Japanese
   BlackHanSans: 'assets/fonts/BlackHanSans.woff2', // Korean
 };
@@ -19,6 +21,8 @@ const FALLBACKS: Record<string, string> = {
   ko: 'BlackHanSans',
   ja: 'NotoSansJP',
   zh: 'NotoSansSC',
+  'zh-Hant': 'NotoSansTC',
+  th: 'NotoSansThai',
 };
 
 /** Every text asks for this weight; the fonts of one weight declare it too, so that they are not smeared. */

@@ -7,8 +7,8 @@ import Phaser from 'phaser';
 
 /** Dense characters: weaker scratches, or they are hard to read. */
 const DENSE = /[\u3000-\u30ff\u3400-\u9fff\uac00-\ud7af\uff00-\uffef]/;
-/** Arabic, Hindi and the Vietnamese letters with two marks. */
-const OPEN = /[\u0600-\u06ff\u0900-\u097f\u01a0\u01a1\u01af\u01b0\u1ea0-\u1ef9]/;
+/** Arabic, Hindi, Thai and the Vietnamese letters with two marks. */
+const OPEN = /[\u0600-\u06ff\u0900-\u097f\u0e00-\u0e7f\u01a0\u01a1\u01af\u01b0\u1ea0-\u1ef9]/;
 
 const TILE = 512;
 /** Letter size the scratches are drawn for; they grow with the letters. */
@@ -78,4 +78,4 @@ export function scuff(text: Phaser.GameObjects.Text, size: number) {
 }
 
 /** Whether a text of this language can need scratches. */
-export const needsScuffs = (lang: string) => ['ar', 'hi', 'vi', 'zh', 'ja', 'ko'].includes(lang);
+export const needsScuffs = (lang: string) => ['ar', 'hi', 'vi', 'th', 'zh', 'zh-Hant', 'ja', 'ko'].includes(lang);
